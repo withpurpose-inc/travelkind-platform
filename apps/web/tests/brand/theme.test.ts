@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { compile } from "tailwindcss";
 import { beforeAll, describe, expect, it } from "vitest";
+import { WIDE_QUERY } from "../../src/ui/breakpoint";
 import { FONT_LOADER_FILE, readSource, readTokens, TOKENS_FILE, webRoot } from "./css";
 
 const require = createRequire(import.meta.url);
@@ -30,7 +31,7 @@ let css = "";
 
 beforeAll(async () => {
   const compiler = await compile(readSource("app/globals.css"), { base: appDir, loadStylesheet });
-  css = compiler.build([...UTILITIES.map(([name]) => name), ...DEFAULT_PALETTE]);
+  css = compiler.build([...UTILITIES.map(([name]) => name), ...DEFAULT_PALETTE, "tap-target"]);
 });
 
 const rule = (utility: string) => new RegExp(`\\.${utility} \\{([^}]*)\\}`).exec(css)?.[1].trim();
@@ -54,6 +55,20 @@ describe("brand theme", () => {
     const used = [...readSource("ui/theme.css").matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]);
     expect(used.length).toBeGreaterThan(30);
     expect(used.filter((name) => !tokens.has(name))).toEqual([]);
+  });
+
+  it("makes a tap target at least 44px each way", () => {
+    const block = /\.tap-target \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(block).toContain("min-height: var(--tap-target)");
+    expect(block).toContain("min-width: var(--tap-target)");
+    const rem = readTokens(readSource(TOKENS_FILE)).get("--tap-target") ?? "";
+    expect(Number.parseFloat(rem) * 16).toBeGreaterThanOrEqual(44);
+    expect(rem).toMatch(/rem$/);
+  });
+
+  it("changes layout where the components expect it to", () => {
+    const breakpoint = /--breakpoint-wide:\s*([^;]+);/.exec(readSource("ui/theme.css"))?.[1];
+    expect(WIDE_QUERY).toBe(`(min-width: ${breakpoint})`);
   });
 
   it("defines no dark theme", () => {

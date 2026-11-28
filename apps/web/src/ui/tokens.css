@@ -109,6 +109,35 @@
   --tracking-display: -0.005em;
   --tracking-eyebrow: 0.12em;
 
+  /* Sizes the wireframe's pages use. "narrow" applies below the wide breakpoint. */
+  --text-eyebrow: 0.6875rem;
+  --text-note: 0.8125rem;
+  --text-step: 1.125rem;
+  --text-lead: 1.25rem;
+  --text-heading: 1.875rem;
+  --text-heading-narrow: 1.625rem;
+  --text-hero: clamp(2.625rem, 6vw, 4.5rem);
+  --text-wordmark: 2.75rem;
+  --text-wordmark-narrow: 2.25rem;
+  --text-wordmark-footer: 2.125rem;
+  --text-wordmark-footer-narrow: 2rem;
+  --lh-hero: 1.06;
+  --lh-heading: 1.2;
+  --lh-subheading: 1.35;
+  --tracking-hero: -0.125rem;
+  --tracking-hero-narrow: -0.0625rem;
+  --tracking-heading: -0.04375rem;
+  --tracking-subheading: -0.01875rem;
+
+  /* ---- page column and focus ---- */
+  --layout-width: 70rem;
+  --layout-gutter: 4rem;
+  --layout-gutter-narrow: 2.25rem;
+  --focus-width: 3px;
+  --focus-offset: 5px;
+  /* The smallest height and width of anything tapped: 44px. */
+  --tap-target: 2.75rem;
+
   /* ---- space, shape, elevation ---- */
   --space-1: 4px;
   --space-2: 8px;
@@ -125,8 +154,4 @@
   --radius-card: 6px;
   --radius-pill: 999px;
   --shadow-overlay: 0 8px 24px rgba(38, 61, 71, 0.12);
-
-  /* ---- breakpoints, for reference in media queries ---- */
-  --bp-md: 600px;
-  --bp-lg: 1024px;
 }

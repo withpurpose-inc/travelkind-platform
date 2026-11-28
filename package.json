@@ -29,6 +29,7 @@
     "@vitest/coverage-v8": "catalog:",
     "dependency-cruiser": "^18.9.0",
     "eslint": "catalog:",
+    "happy-dom": "catalog:",
     "jscpd": "catalog:",
     "knip": "catalog:",
     "prettier": "catalog:",

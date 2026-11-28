@@ -2,11 +2,37 @@
 @import "../ui/tokens.css";
 @import "../ui/theme.css";
 
+/* The centred content column. */
+@utility page-column {
+  width: min(var(--layout-width), 100% - var(--layout-gutter-narrow));
+  margin-inline: auto;
+  @variant wide {
+    width: min(var(--layout-width), 100% - var(--layout-gutter));
+  }
+}
+
+/* Anything tapped is at least this large each way. */
+@utility tap-target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  min-width: var(--tap-target);
+}
+
 @layer base {
   body {
     background: var(--surface-page);
     color: var(--text-primary);
     font-family: var(--font-sans);
     line-height: var(--lh-base);
+  }
+
+  p {
+    color: var(--text-body);
+  }
+
+  :focus-visible {
+    outline: var(--focus-width) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 }

@@ -47,3 +47,10 @@ describe("font loading", () => {
     expect(loaders).toEqual([FONT_LOADER_FILE]);
   });
 });
+
+describe("the wordmark font", () => {
+  it("is used by the brand lockup only", () => {
+    const users = sources.filter((file) => /font-wordmark|--font-wordmark/.test(readSource(file)));
+    expect(users.sort()).toEqual(["ui/brand-lockup.tsx", "ui/theme.css", TOKENS_FILE]);
+  });
+});

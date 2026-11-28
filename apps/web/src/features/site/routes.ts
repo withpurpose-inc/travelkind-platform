@@ -1,0 +1,35 @@
+// The public addresses and the navigation built from them.
+import type { NavItem } from "@/ui/site-nav";
+import { siteCopy } from "./copy";
+
+export const routes = {
+  home: "/",
+  placements: "/placements",
+  forHosts: "/for-hosts",
+  signIn: "/sign-in",
+  contact: "/contact",
+  terms: "/terms",
+  privacy: "/privacy",
+} as const;
+
+export const homeSections = { howItWorks: "how-it-works", about: "about" } as const;
+export const MAIN_ID = "main";
+
+const { links } = siteCopy;
+
+export const headerLinks: ReadonlyArray<NavItem> = [
+  { href: routes.placements, label: links.placements },
+  { href: `${routes.home}#${homeSections.howItWorks}`, label: links.howItWorks },
+  { href: `${routes.home}#${homeSections.about}`, label: links.about },
+  { href: routes.forHosts, label: links.forHosts },
+  { href: routes.signIn, label: links.signIn, emphasis: true },
+];
+
+export const footerLinks: ReadonlyArray<NavItem> = [
+  { href: routes.home, label: links.home },
+  { href: routes.signIn, label: links.signIn },
+  { href: routes.forHosts, label: links.forHosts },
+  { href: routes.contact, label: links.contact },
+  { href: routes.terms, label: links.terms },
+  { href: routes.privacy, label: links.privacy },
+];

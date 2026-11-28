@@ -8,7 +8,7 @@ const names = [...tokens.keys()];
 // WCAG 2.2 AA: 4.5:1 for normal text, 3:1 for focus indicators.
 const TEXT_MINIMUM = 4.5;
 const NON_TEXT_MINIMUM = 3;
-const SIZE = /^[\d.]+(rem|px|em)$/;
+const SIZE = /^(-?[\d.]+(rem|px|em)|clamp\(.+\))$/;
 
 const SURFACES = ["page", "raised", "sunken", "accent"].map((name) => `--surface-${name}`);
 const TEXT = ["primary", "secondary", "body", "link", "danger", "success"].map(

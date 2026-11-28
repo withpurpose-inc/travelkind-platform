@@ -45,6 +45,32 @@
   --radius-pill: var(--radius-pill);
   --shadow-overlay: var(--shadow-overlay);
 
+  /* The wireframe changes layout at 700px, and tightens the header up to 1050px. */
+  --breakpoint-wide: 701px;
+  --breakpoint-roomy: 1051px;
+
+  --text-caption: var(--text-caption);
+  --text-small: var(--text-small);
+  --text-eyebrow: var(--text-eyebrow);
+  --text-note: var(--text-note);
+  --text-step: var(--text-step);
+  --text-lead: var(--text-lead);
+  --text-heading: var(--text-heading);
+  --text-heading-narrow: var(--text-heading-narrow);
+  --text-hero: var(--text-hero);
+  --text-wordmark: var(--text-wordmark);
+  --text-wordmark-narrow: var(--text-wordmark-narrow);
+  --text-wordmark-footer: var(--text-wordmark-footer);
+  --text-wordmark-footer-narrow: var(--text-wordmark-footer-narrow);
+  --leading-hero: var(--lh-hero);
+  --leading-heading: var(--lh-heading);
+  --leading-subheading: var(--lh-subheading);
+  --tracking-eyebrow: var(--tracking-eyebrow);
+  --tracking-hero: var(--tracking-hero);
+  --tracking-hero-narrow: var(--tracking-hero-narrow);
+  --tracking-heading: var(--tracking-heading);
+  --tracking-subheading: var(--tracking-subheading);
+
   --font-sans: var(--font-sans);
   --font-wordmark: var(--font-wordmark);
 }
