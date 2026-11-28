@@ -9,9 +9,13 @@ The build plan is in [`../docs/`](../docs/README.md), outside this repository.
 | `apps/web` | Next.js app |
 | `apps/worker` | Start-up file for the `worker` job mode |
 | `packages/core` | Business rules and adapter interfaces |
-| `packages/infra` | Database, adapters, job handlers, configuration |
+| `packages/db` | Database tables, repositories, migrations |
+| `packages/infra` | Provider adapters, job handlers, configuration |
+| `tools` | The import rules and their tests |
 
-Dependencies point one way: `web` and `worker` → `infra` → `core`.
+Dependencies point one way: `web` and `worker` → `infra` → `db` → `core`.
+`pnpm lint` fails on an import that crosses a boundary. The rules are
+explained in `../docs/02-architecture.md` §2.
 
 ## Commands
 
@@ -21,6 +25,7 @@ Needs Node 22.12 or later and pnpm.
 pnpm install
 pnpm dev          # web app on http://localhost:3000
 pnpm typecheck
-pnpm lint         # web app only so far
+pnpm lint         # code rules and import boundaries
+pnpm test         # tests of the lint rules
 pnpm build
 ```

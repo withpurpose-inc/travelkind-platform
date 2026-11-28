@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@travelkind/core": "workspace:*"
+    "@travelkind/core": "workspace:*",
+    "@travelkind/db": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

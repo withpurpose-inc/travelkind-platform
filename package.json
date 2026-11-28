@@ -11,7 +11,17 @@
     "build": "pnpm -r build",
     "start:web": "pnpm --filter @travelkind/web start",
     "start:worker": "pnpm --filter @travelkind/worker start",
-    "lint": "pnpm -r lint",
-    "typecheck": "pnpm -r typecheck"
+    "lint": "pnpm lint:root && pnpm --filter @travelkind/web lint && pnpm lint:boundaries",
+    "typecheck": "pnpm -r typecheck",
+    "lint:root": "eslint .",
+    "lint:boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "test": "node --test tools/*.test.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
   }
 }
