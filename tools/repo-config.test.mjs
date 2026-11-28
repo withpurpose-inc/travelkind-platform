@@ -10,6 +10,21 @@ const workspaces = ["apps", "packages"].flatMap((group) =>
 );
 const manifests = ["package.json", ...workspaces.map((dir) => `${dir}/package.json`)];
 
+// Every root script that `pnpm verify` runs, directly or through another.
+function scriptsReachedFromVerify(scripts) {
+  const reached = new Set();
+  const follow = (name) => {
+    for (const [, next] of scripts[name].matchAll(/pnpm ([a-z][\w:-]*)/g)) {
+      if (next in scripts && !reached.has(next)) {
+        reached.add(next);
+        follow(next);
+      }
+    }
+  };
+  follow("verify");
+  return reached;
+}
+
 describe("workspace configuration", () => {
   it("takes every dependency used twice from the catalog", () => {
     const uses = new Map();
@@ -30,19 +45,28 @@ describe("workspace configuration", () => {
   it("runs every root check script from verify", () => {
     const { scripts } = read("package.json");
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
-    const reached = new Set();
-    const follow = (name) => {
-      for (const [, next] of scripts[name].matchAll(/pnpm ([a-z][\w:-]*)/g)) {
-        if (next in scripts && !reached.has(next)) {
-          reached.add(next);
-          follow(next);
-        }
-      }
-    };
-    follow("verify");
+    const reached = scriptsReachedFromVerify(scripts);
     const skipped = Object.keys(scripts).filter(
       (name) => !notChecks.includes(name) && !reached.has(name),
     );
+    expect(skipped).toEqual([]);
+  });
+
+  it("runs every workspace check from verify", () => {
+    const { scripts } = read("package.json");
+    const run = new Set(
+      [...scriptsReachedFromVerify(scripts)].flatMap((name) =>
+        scripts[name].split("&&").map((command) => command.trim()),
+      ),
+    );
+    const skipped = workspaces.flatMap((dir) => {
+      const { name, scripts: own = {} } = read(`${dir}/package.json`);
+      return Object.keys(own)
+        .filter((script) => !["dev", "start"].includes(script))
+        .filter((script) => !run.has(`pnpm -r ${script}`))
+        .filter((script) => !run.has(`pnpm --filter ${name} ${script}`))
+        .map((script) => `${name}: ${script}`);
+    });
     expect(skipped).toEqual([]);
   });
 
