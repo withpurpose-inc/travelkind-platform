@@ -1,0 +1,50 @@
+/* Tailwind utilities for the design tokens. "reference" emits no new variables,
+   so a utility resolves straight to its token. The default palette is removed:
+   colours come from tokens.css only. */
+@theme inline reference {
+  --color-*: initial;
+
+  --color-page: var(--surface-page);
+  --color-raised: var(--surface-raised);
+  --color-sunken: var(--surface-sunken);
+  --color-inverse: var(--surface-inverse);
+  --color-accent: var(--surface-accent);
+
+  --color-ink: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-body: var(--text-body);
+  --color-link: var(--text-link);
+  --color-danger: var(--text-danger);
+  --color-success: var(--text-success);
+  --color-on-inverse: var(--text-on-inverse);
+
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+  --color-line-danger: var(--border-danger);
+  --color-focus: var(--focus-ring);
+
+  --color-action: var(--action-primary-bg);
+  --color-action-hover: var(--action-primary-bg-hover);
+  --color-action-ink: var(--action-primary-text);
+
+  --color-status-neutral: var(--status-neutral-bg);
+  --color-status-neutral-ink: var(--status-neutral-text);
+  --color-status-progress: var(--status-progress-bg);
+  --color-status-progress-ink: var(--status-progress-text);
+  --color-status-attention: var(--status-attention-bg);
+  --color-status-attention-ink: var(--status-attention-text);
+  --color-status-positive: var(--status-positive-bg);
+  --color-status-positive-ink: var(--status-positive-text);
+  --color-status-negative: var(--status-negative-bg);
+  --color-status-negative-ink: var(--status-negative-text);
+  --color-status-active: var(--status-active-bg);
+  --color-status-active-ink: var(--status-active-text);
+
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-pill: var(--radius-pill);
+  --shadow-overlay: var(--shadow-overlay);
+
+  --font-sans: var(--font-sans);
+  --font-wordmark: var(--font-wordmark);
+}
