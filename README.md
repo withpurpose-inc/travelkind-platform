@@ -24,8 +24,13 @@ Needs Node 22.12 or later and pnpm.
 ```sh
 pnpm install
 pnpm dev          # web app on http://localhost:3000
+pnpm verify       # everything below, as CI runs it
+pnpm lint         # code rules, import boundaries, file size
 pnpm typecheck
-pnpm lint         # code rules and import boundaries
-pnpm test         # tests of the lint rules
+pnpm test         # tests and coverage
+pnpm unused       # unused files, exports and dependencies
+pnpm duplicates   # copied blocks of code
 pnpm build
 ```
+
+Shared dependency versions are in `pnpm-workspace.yaml`.

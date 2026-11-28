@@ -15,7 +15,7 @@
     "@travelkind/core": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22",
-    "typescript": "^5"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

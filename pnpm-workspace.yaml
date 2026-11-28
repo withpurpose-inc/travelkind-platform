@@ -2,6 +2,17 @@ packages:
   - apps/*
   - packages/*
 
+catalog:
+  '@types/node': ^22
+  '@vitest/coverage-v8': ^5.1.2
+  eslint: ^9.39.5
+  jscpd: ^5.4.3
+  knip: ^6.49.0
+  typescript: ^5.9.3
+  vitest: ^5.1.2
+
+catalogMode: strict
+
 ignoredBuiltDependencies:
   - esbuild
   - sharp

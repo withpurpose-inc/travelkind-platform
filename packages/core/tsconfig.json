@@ -3,5 +3,8 @@
   "compilerOptions": {
     "types": []
   },
-  "include": ["src"]
+  "include": [
+    "src",
+    "tests"
+  ]
 }

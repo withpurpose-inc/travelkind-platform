@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { after, before, describe, it } from "node:test";
+import { afterAll, beforeAll, describe, it } from "vitest";
 import { allowed, cyclePartner, rejected, targets } from "./boundary-cases.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
@@ -51,11 +51,12 @@ function buildFixture() {
     write(`node_modules/${name}/package.json`, JSON.stringify({ name, main: "index.js" }));
     write(`node_modules/${name}/index.js`, "module.exports = {};\n");
   }
-  const tsconfig = "apps/web/tsconfig.json";
-  write(tsconfig, fs.readFileSync(path.join(repo, tsconfig), "utf8"));
+  for (const tsconfig of ["tsconfig.base.json", "apps/web/tsconfig.json"]) {
+    write(tsconfig, fs.readFileSync(path.join(repo, tsconfig), "utf8"));
+  }
 }
 
-before(() => {
+beforeAll(() => {
   root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "tk-bounds-")));
   buildFixture();
   const run = spawnSync(
@@ -67,7 +68,7 @@ before(() => {
   violations = JSON.parse(run.stdout).summary.violations;
 });
 
-after(() => fs.rmSync(root, { recursive: true, force: true }));
+afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe("dependency rules", () => {
   for (const [rule, file, specifier] of rejected) {

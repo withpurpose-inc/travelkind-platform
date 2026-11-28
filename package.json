@@ -11,17 +11,26 @@
     "build": "pnpm -r build",
     "start:web": "pnpm --filter @travelkind/web start",
     "start:worker": "pnpm --filter @travelkind/worker start",
-    "lint": "pnpm lint:root && pnpm --filter @travelkind/web lint && pnpm lint:boundaries",
-    "typecheck": "pnpm -r typecheck",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm unused && pnpm duplicates && pnpm build",
+    "lint": "pnpm lint:root && pnpm --filter @travelkind/web lint && pnpm lint:boundaries && pnpm lint:size",
     "lint:root": "eslint .",
     "lint:boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
-    "test": "node --test tools/*.test.mjs"
+    "lint:size": "node tools/check-file-size.mjs",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "unused": "knip --treat-config-hints-as-errors",
+    "duplicates": "jscpd"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@vitest/coverage-v8": "catalog:",
     "dependency-cruiser": "^18.9.0",
-    "eslint": "^9.39.5",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.74.0"
+    "eslint": "catalog:",
+    "jscpd": "catalog:",
+    "knip": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "catalog:"
   }
 }

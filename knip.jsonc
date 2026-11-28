@@ -1,0 +1,22 @@
+// Unused files, exports and dependencies.
+// The ignored workspace packages are wired up ahead of their first import. Knip reports an
+// entry here as soon as it is no longer needed: delete it then.
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "workspaces": {
+    "apps/web": {
+      "entry": ["src/server/index.ts"],
+      // Next.js provides "server-only" itself; it is not installed.
+      "ignoreDependencies": ["@travelkind/core", "@travelkind/infra", "server-only"]
+    },
+    "apps/worker": {
+      "ignoreDependencies": ["@travelkind/infra"]
+    },
+    "packages/db": {
+      "ignoreDependencies": ["@travelkind/core"]
+    },
+    "packages/infra": {
+      "ignoreDependencies": ["@travelkind/core", "@travelkind/db"]
+    }
+  }
+}

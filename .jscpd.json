@@ -1,0 +1,9 @@
+{
+  "path": ["apps", "packages", "tools"],
+  "format": ["typescript", "tsx", "javascript", "jsx", "css"],
+  "ignore": ["**/node_modules/**", "**/.next/**", "**/dist/**", "**/coverage/**", "**/drizzle/**", "**/next-env.d.ts"],
+  "minTokens": 50,
+  "threshold": 0,
+  "exitCode": 1,
+  "reporters": ["console"]
+}
