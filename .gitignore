@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.next/
+*.tsbuildinfo
+.DS_Store
+*.pem
+*.log
+
+# env files: only the example is tracked
+.env*
+!.env.example
