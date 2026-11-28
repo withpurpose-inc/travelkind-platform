@@ -1,0 +1,8 @@
+# Generated files. Prettier also skips everything in the root .gitignore.
+pnpm-lock.yaml
+# pnpm rewrites this file in its own style whenever a dependency changes.
+pnpm-workspace.yaml
+next-env.d.ts
+# Written and rewritten by `next dev`.
+apps/web/AGENTS.md
+packages/db/drizzle/

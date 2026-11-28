@@ -2,9 +2,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readJson, repoRoot as repo } from "./repo-files.mjs";
 
-const repo = path.resolve(import.meta.dirname, "..");
-const read = (file) => JSON.parse(fs.readFileSync(path.join(repo, file), "utf8"));
+const read = (file) => readJson(repo, file);
 const workspaces = ["apps", "packages"].flatMap((group) =>
   fs.readdirSync(path.join(repo, group)).map((name) => `${group}/${name}`),
 );
@@ -25,6 +25,25 @@ describe("workspace configuration", () => {
       .flat()
       .filter((use) => !use.endsWith(" catalog:"));
     expect(repeated).toEqual([]);
+  });
+
+  it("runs every root check script from verify", () => {
+    const { scripts } = read("package.json");
+    const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
+    const reached = new Set();
+    const follow = (name) => {
+      for (const [, next] of scripts[name].matchAll(/pnpm ([a-z][\w:-]*)/g)) {
+        if (next in scripts && !reached.has(next)) {
+          reached.add(next);
+          follow(next);
+        }
+      }
+    };
+    follow("verify");
+    const skipped = Object.keys(scripts).filter(
+      (name) => !notChecks.includes(name) && !reached.has(name),
+    );
+    expect(skipped).toEqual([]);
   });
 
   it("builds every TypeScript config on the shared base", () => {

@@ -1,6 +1,7 @@
 # TravelKind platform
 
 Read before writing code:
+
 - `../docs/02-architecture.md` §2: folders, import rules, and where each fact lives.
 - `../docs/README.md`: the business rules the build must never break.
 - `apps/web/AGENTS.md`: read the bundled Next.js docs before changing the web app.
@@ -13,13 +14,13 @@ purpose, with its failing example.
 
 ## Where code goes
 
-| Code | Place |
-|---|---|
-| Business rules, permissions, interfaces | `packages/core/src/<feature>/` |
-| Tables, repositories, migrations | `packages/db` |
-| Provider SDKs | `packages/infra/src/adapters/<port>/<provider>/` |
-| Job handlers, wiring | `packages/infra/src/` |
-| Pages and actions | `apps/web/src/app/<role>/…` |
+| Code                                    | Place                                            |
+| --------------------------------------- | ------------------------------------------------ |
+| Business rules, permissions, interfaces | `packages/core/src/<feature>/`                   |
+| Tables, repositories, migrations        | `packages/db`                                    |
+| Provider SDKs                           | `packages/infra/src/adapters/<port>/<provider>/` |
+| Job handlers, wiring                    | `packages/infra/src/`                            |
+| Pages and actions                       | `apps/web/src/app/<role>/…`                      |
 
 ## Rules the tools can't check
 

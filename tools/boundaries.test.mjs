@@ -7,13 +7,21 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { allowed, cyclePartner, rejected, targets } from "./boundary-cases.mjs";
+import { repoRoot as repo } from "./repo-files.mjs";
 
-const repo = path.resolve(import.meta.dirname, "..");
 const config = path.join(repo, ".dependency-cruiser.cjs");
 const cli = path.join(repo, "node_modules/dependency-cruiser/bin/dependency-cruiser.mjs");
 const STUBS = [
-  "drizzle-orm", "pg", "stripe", "better-auth", "pg-boss",
-  "mailgun.js", "nodemailer", "next", "zod", "@aws-sdk/client-s3",
+  "drizzle-orm",
+  "pg",
+  "stripe",
+  "better-auth",
+  "pg-boss",
+  "mailgun.js",
+  "nodemailer",
+  "next",
+  "zod",
+  "@aws-sdk/client-s3",
 ];
 let root;
 let violations;
@@ -26,8 +34,7 @@ function write(file, content) {
 
 // Web server files carry the guard, except the case that tests its absence.
 function source(file, specifiers) {
-  const guarded =
-    file.startsWith("apps/web/src/server/") && !file.endsWith("unguarded.ts");
+  const guarded = file.startsWith("apps/web/src/server/") && !file.endsWith("unguarded.ts");
   const imports = [...(guarded ? ["server-only"] : []), ...specifiers];
   const lines = imports.filter(Boolean).map((name) => `import "${name}";`);
   return [...lines, "export {};", ""].join("\n");
@@ -94,6 +101,9 @@ describe("dependency rules", () => {
     const names = [...loaded.forbidden, ...loaded.required].map((rule) => rule.name);
     const covered = new Set(rejected.map(([rule]) => rule));
     // The first feature level has nothing above it, so it has no layer rule.
-    assert.deepEqual(names.filter((name) => !covered.has(name)), []);
+    assert.deepEqual(
+      names.filter((name) => !covered.has(name)),
+      [],
+    );
   });
 });

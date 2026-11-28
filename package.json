@@ -11,7 +11,9 @@
     "build": "pnpm -r build",
     "start:web": "pnpm --filter @travelkind/web start",
     "start:worker": "pnpm --filter @travelkind/worker start",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm unused && pnpm duplicates && pnpm build",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm unused && pnpm duplicates && pnpm build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint": "pnpm lint:root && pnpm --filter @travelkind/web lint && pnpm lint:boundaries && pnpm lint:size",
     "lint:root": "eslint .",
     "lint:boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
@@ -29,6 +31,7 @@
     "eslint": "catalog:",
     "jscpd": "catalog:",
     "knip": "catalog:",
+    "prettier": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "^8.74.0",
     "vitest": "catalog:"

@@ -12,9 +12,7 @@ export const targets = [
   ...["application", "placement", "fee", "preparation", "organisation"].map(
     (name) => `${CORE}/${name}/index.ts`,
   ),
-  ...["identity", "content", "notification", "audit"].map(
-    (name) => `${CORE}/${name}/index.ts`,
-  ),
+  ...["identity", "content", "notification", "audit"].map((name) => `${CORE}/${name}/index.ts`),
   `${CORE}/organisation/state.ts`,
   `${CORE}/newthing/index.ts`,
   `${DB}/index.ts`,

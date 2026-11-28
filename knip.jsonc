@@ -7,16 +7,16 @@
     "apps/web": {
       "entry": ["src/server/index.ts"],
       // Next.js provides "server-only" itself; it is not installed.
-      "ignoreDependencies": ["@travelkind/core", "@travelkind/infra", "server-only"]
+      "ignoreDependencies": ["@travelkind/core", "@travelkind/infra", "server-only"],
     },
     "apps/worker": {
-      "ignoreDependencies": ["@travelkind/infra"]
+      "ignoreDependencies": ["@travelkind/infra"],
     },
     "packages/db": {
-      "ignoreDependencies": ["@travelkind/core"]
+      "ignoreDependencies": ["@travelkind/core"],
     },
     "packages/infra": {
-      "ignoreDependencies": ["@travelkind/core", "@travelkind/db"]
-    }
-  }
+      "ignoreDependencies": ["@travelkind/core", "@travelkind/db"],
+    },
+  },
 }
