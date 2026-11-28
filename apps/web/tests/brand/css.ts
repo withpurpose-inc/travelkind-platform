@@ -5,6 +5,13 @@ import path from "node:path";
 export const webRoot = path.resolve(import.meta.dirname, "../..");
 export const read = (file: string): string => fs.readFileSync(path.join(webRoot, file), "utf8");
 
+// Every stylesheet and component under src, as paths relative to it.
+export const sources: ReadonlyArray<string> = fs
+  .readdirSync(path.join(webRoot, "src"), { recursive: true, encoding: "utf8" })
+  .filter((file) => /\.(css|tsx?)$/.test(file));
+
+export const TOKENS_FILE = "ui/tokens.css";
+
 export type Tokens = ReadonlyMap<string, string>;
 
 export function readTokens(css: string): Tokens {

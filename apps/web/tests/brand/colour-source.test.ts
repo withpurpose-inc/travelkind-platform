@@ -1,8 +1,6 @@
 // Colours are written in ui/tokens.css and nowhere else.
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { read, webRoot } from "./css";
+import { read, sources, TOKENS_FILE } from "./css";
 
 const NAMED = [
   "black white red green blue yellow orange purple gray grey pink brown navy teal",
@@ -25,12 +23,6 @@ const LITERAL = new RegExp(
   ].join("|"),
   "i",
 );
-const TOKENS = "ui/tokens.css";
-
-const sources = fs
-  .readdirSync(path.join(webRoot, "src"), { recursive: true, encoding: "utf8" })
-  .filter((file) => /\.(css|tsx?)$/.test(file));
-
 describe("colour literals", () => {
   it.each([
     "color: #fff;",
@@ -61,13 +53,15 @@ describe("colour literals", () => {
   });
 
   it("are scanned for in every stylesheet and component", () => {
-    expect(sources).toEqual(expect.arrayContaining(["app/globals.css", "app/layout.tsx", TOKENS]));
-    expect(LITERAL.test(read(`src/${TOKENS}`))).toBe(true);
+    expect(sources).toEqual(
+      expect.arrayContaining(["app/globals.css", "app/layout.tsx", TOKENS_FILE]),
+    );
+    expect(LITERAL.test(read(`src/${TOKENS_FILE}`))).toBe(true);
   });
 
   it("appear only in the tokens", () => {
     const offending = sources
-      .filter((file) => file !== TOKENS)
+      .filter((file) => file !== TOKENS_FILE)
       .filter((file) => LITERAL.test(read(`src/${file}`)));
     expect(offending).toEqual([]);
   });
