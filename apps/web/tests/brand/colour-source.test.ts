@@ -1,6 +1,6 @@
 // Colours are written in ui/tokens.css and nowhere else.
 import { describe, expect, it } from "vitest";
-import { read, sources, TOKENS_FILE } from "./css";
+import { readSource, sources, TOKENS_FILE } from "./css";
 
 const NAMED = [
   "black white red green blue yellow orange purple gray grey pink brown navy teal",
@@ -23,6 +23,7 @@ const LITERAL = new RegExp(
   ].join("|"),
   "i",
 );
+
 describe("colour literals", () => {
   it.each([
     "color: #fff;",
@@ -56,13 +57,13 @@ describe("colour literals", () => {
     expect(sources).toEqual(
       expect.arrayContaining(["app/globals.css", "app/layout.tsx", TOKENS_FILE]),
     );
-    expect(LITERAL.test(read(`src/${TOKENS_FILE}`))).toBe(true);
+    expect(LITERAL.test(readSource(TOKENS_FILE))).toBe(true);
   });
 
   it("appear only in the tokens", () => {
     const offending = sources
       .filter((file) => file !== TOKENS_FILE)
-      .filter((file) => LITERAL.test(read(`src/${file}`)));
+      .filter((file) => LITERAL.test(readSource(file)));
     expect(offending).toEqual([]);
   });
 });

@@ -1,8 +1,6 @@
 // Fonts are chosen in ui/tokens.css and loaded in app/fonts.ts, nowhere else.
 import { describe, expect, it } from "vitest";
-import { read, sources, TOKENS_FILE } from "./css";
-
-const LOADER = "app/fonts.ts";
+import { FONT_LOADER_FILE, readSource, sources, TOKENS_FILE } from "./css";
 
 // A family written by hand instead of taken from a --font-… token.
 const OWN_FAMILY = {
@@ -38,14 +36,14 @@ describe("hand-written font families", () => {
   it("appear only in the tokens", () => {
     const offending = sources
       .filter((file) => file !== TOKENS_FILE)
-      .filter((file) => ownFamily(file).test(read(`src/${file}`)));
+      .filter((file) => ownFamily(file).test(readSource(file)));
     expect(offending).toEqual([]);
   });
 });
 
 describe("font loading", () => {
   it("happens only in the font loader", () => {
-    const loaders = sources.filter((file) => /from ["']next\/font\//.test(read(`src/${file}`)));
-    expect(loaders).toEqual([LOADER]);
+    const loaders = sources.filter((file) => /from ["']next\/font\//.test(readSource(file)));
+    expect(loaders).toEqual([FONT_LOADER_FILE]);
   });
 });

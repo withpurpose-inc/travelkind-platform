@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { compile } from "tailwindcss";
 import { beforeAll, describe, expect, it } from "vitest";
-import { read, readTokens, webRoot } from "./css";
+import { FONT_LOADER_FILE, readSource, readTokens, TOKENS_FILE, webRoot } from "./css";
 
 const require = createRequire(import.meta.url);
 const appDir = path.join(webRoot, "src/app");
@@ -29,7 +29,7 @@ const DEFAULT_PALETTE = ["bg-zinc-50", "text-red-500", "border-blue-600", "bg-wh
 let css = "";
 
 beforeAll(async () => {
-  const compiler = await compile(read("src/app/globals.css"), { base: appDir, loadStylesheet });
+  const compiler = await compile(readSource("app/globals.css"), { base: appDir, loadStylesheet });
   css = compiler.build([...UTILITIES.map(([name]) => name), ...DEFAULT_PALETTE]);
 });
 
@@ -50,8 +50,8 @@ describe("brand theme", () => {
   });
 
   it("maps only tokens that exist", () => {
-    const tokens = readTokens(read("src/ui/tokens.css"));
-    const used = [...read("src/ui/theme.css").matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]);
+    const tokens = readTokens(readSource(TOKENS_FILE));
+    const used = [...readSource("ui/theme.css").matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]);
     expect(used.length).toBeGreaterThan(30);
     expect(used.filter((name) => !tokens.has(name))).toEqual([]);
   });
@@ -63,9 +63,9 @@ describe("brand theme", () => {
 });
 
 describe("font variables", () => {
-  const loader = read("src/app/fonts.ts");
-  const layout = read("src/app/layout.tsx");
-  const tokensCss = read("src/ui/tokens.css");
+  const loader = readSource(FONT_LOADER_FILE);
+  const layout = readSource("app/layout.tsx");
+  const tokensCss = readSource(TOKENS_FILE);
   // Font variables the tokens read but don't declare come from the font loader.
   const external = [...tokensCss.matchAll(/var\((--font-[\w-]+)/g)]
     .map((match) => match[1])

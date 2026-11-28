@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { read, webRoot } from "./css";
+import { FONT_LOADER_FILE, readSource, webRoot } from "./css";
 
 const sha256 = (file: string) =>
   createHash("sha256")
@@ -36,7 +36,7 @@ describe("brand files", () => {
   });
 
   it("loads each weight of the wordmark from the matching file", () => {
-    const loader = read("src/app/fonts.ts");
+    const loader = readSource(FONT_LOADER_FILE);
     expect(loader).toContain('{ path: "./_fonts/BebasNeue-Bold.ttf", weight: "700"');
     expect(loader).toContain('{ path: "./_fonts/BebasNeue-Book.ttf", weight: "300"');
   });

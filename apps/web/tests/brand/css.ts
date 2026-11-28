@@ -3,14 +3,18 @@ import fs from "node:fs";
 import path from "node:path";
 
 export const webRoot = path.resolve(import.meta.dirname, "../..");
-export const read = (file: string): string => fs.readFileSync(path.join(webRoot, file), "utf8");
+const read = (file: string): string => fs.readFileSync(path.join(webRoot, file), "utf8");
 
 // Every stylesheet and component under src, as paths relative to it.
 export const sources: ReadonlyArray<string> = fs
   .readdirSync(path.join(webRoot, "src"), { recursive: true, encoding: "utf8" })
   .filter((file) => /\.(css|tsx?)$/.test(file));
 
+// Paths under src of the two files that own the brand choices.
 export const TOKENS_FILE = "ui/tokens.css";
+export const FONT_LOADER_FILE = "app/fonts.ts";
+
+export const readSource = (file: string): string => read(`src/${file}`);
 
 export type Tokens = ReadonlyMap<string, string>;
 

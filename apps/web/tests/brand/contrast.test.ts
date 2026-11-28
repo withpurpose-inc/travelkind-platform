@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { contrast, read, readTokens, resolveToken } from "./css";
+import { contrast, readSource, readTokens, resolveToken, TOKENS_FILE } from "./css";
 
-const tokens = readTokens(read("src/ui/tokens.css"));
+const tokens = readTokens(readSource(TOKENS_FILE));
 const colour = (name: string) => resolveToken(tokens, name);
 const names = [...tokens.keys()];
 
