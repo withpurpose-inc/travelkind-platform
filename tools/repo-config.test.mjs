@@ -70,6 +70,17 @@ describe("workspace configuration", () => {
     expect(skipped).toEqual([]);
   });
 
+  it("lets no check failure pass silently", () => {
+    const { scripts } = read("package.json");
+    const commands = [
+      ...["verify", ...scriptsReachedFromVerify(scripts)].map((name) => scripts[name]),
+      ...workspaces.flatMap((dir) => Object.values(read(`${dir}/package.json`).scripts ?? {})),
+    ];
+    // Only "&&" may join commands. ";", "||", "|" and "&" can hide a failure.
+    const joinedUnsafely = commands.filter((command) => /[;|&]/.test(command.replaceAll("&&", "")));
+    expect(joinedUnsafely).toEqual([]);
+  });
+
   it("builds every TypeScript config on the shared base", () => {
     const chains = workspaces.map((dir) => {
       let file = path.join(repo, dir, "tsconfig.json");
