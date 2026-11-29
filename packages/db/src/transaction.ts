@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 
-type Session = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
+export type Session = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
 
 const handles = transactionHandles<Session>();
 
