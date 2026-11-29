@@ -1,2 +1,4 @@
 // What the business rules need from the outside world (ADR-00).
-export type { Transaction, TransactionContext } from "./transaction";
+export type { EmailMessage, EmailSender } from "./email-sender";
+export type { Job, JobData, JobHandlers, JobQueue, QueueName, Worker } from "./job-queue";
+export { transactionHandles, type Transaction, type TransactionContext } from "./transaction";

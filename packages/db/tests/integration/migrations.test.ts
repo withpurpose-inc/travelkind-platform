@@ -4,8 +4,8 @@ import path from "node:path";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import config from "../../drizzle.config";
-import { copyPackage, copyWithMigration, runMigrate } from "./migrate-command";
-import { createTestDatabase, databasePackage, query, type TestDatabase } from "./server";
+import { createTestDatabase, query, type TestDatabase } from "../../../../tools/test-database";
+import { copyPackage, copyWithMigration, databasePackage, runMigrate } from "./migrate-command";
 import { silentServer } from "./silent-server";
 
 // What the generator wrote, found where its configuration says. The migrate

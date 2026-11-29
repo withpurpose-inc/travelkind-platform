@@ -1,6 +1,7 @@
 // Which email adapter sends, and its settings (ADR-06). Mailgun arrives in M1.
 import { z } from "zod";
-import { FAKE, fakeAllowed, oneOf, required, wholeNumber } from "./fields";
+import { FAKE } from "../adapters/fake-provider";
+import { fakeAllowed, oneOf, required, wholeNumber } from "./fields";
 import type { Policy } from "./policy";
 
 const PROVIDERS = ["smtp", FAKE] as const;

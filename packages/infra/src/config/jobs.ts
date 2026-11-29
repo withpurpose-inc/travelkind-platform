@@ -1,6 +1,7 @@
 // Which job queue is used and how jobs are run (ADR-08).
 import { z } from "zod";
-import { choice, FAKE, fakeAllowed, oneOf, required } from "./fields";
+import { FAKE } from "../adapters/fake-provider";
+import { choice, fakeAllowed, oneOf, required } from "./fields";
 import type { Policy } from "./policy";
 
 const PROVIDERS = ["pg-boss", FAKE] as const;

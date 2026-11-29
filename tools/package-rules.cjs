@@ -19,6 +19,11 @@ const DB_INDEX = "^packages/db/src/index\\.ts$";
 const DB_AUTH_SCHEMA = "^packages/db/src/schema/auth\\.ts$";
 const DB_TRANSACTION = "^packages/db/src/transaction\\.ts$";
 
+// Contract and integration tests of the adapters work against the real database.
+const INFRA_TESTS = "packages/infra/tests/";
+// The one tool that connects to PostgreSQL, for integration tests.
+const TEST_DATABASE = "tools/test-database\\.ts$";
+
 const dbDoor = (name, file, allowedFrom) => ({
   name,
   from: { pathNot: `^(packages/db/|${allowedFrom})` },
@@ -56,9 +61,13 @@ const packageRules = [
     from: { pathNot: "^packages/core/" },
     to: { path: "^packages/core/", pathNot: "^packages/core/src/index\\.ts$" },
   },
-  dbDoor("db-index-only-from-config", DB_INDEX, "packages/infra/src/config/"),
+  dbDoor("db-index-only-from-config", DB_INDEX, `packages/infra/src/config/|${INFRA_TESTS}`),
   dbDoor("db-auth-schema-only-auth", DB_AUTH_SCHEMA, "packages/infra/src/adapters/auth/"),
-  dbDoor("db-transaction-only-jobs", DB_TRANSACTION, "packages/infra/src/adapters/jobs/"),
+  dbDoor(
+    "db-transaction-only-jobs",
+    DB_TRANSACTION,
+    `packages/infra/src/adapters/jobs/|${INFRA_TESTS}`,
+  ),
   {
     name: "db-no-deep-imports",
     from: { pathNot: "^packages/db/" },
@@ -69,8 +78,10 @@ const packageRules = [
   },
   {
     name: "database-libraries",
-    comment: "Only db, and the adapters that need it",
-    from: { pathNot: "^(packages/db/|packages/infra/src/adapters/(auth|jobs)/)" },
+    comment: "Only db, the adapters that need it, and tests against a real database",
+    from: {
+      pathNot: `^(packages/db/|packages/infra/src/adapters/(auth|jobs)/|${INFRA_TESTS}|${TEST_DATABASE})`,
+    },
     to: { path: lib(DATABASE_LIBS) },
   },
   ...Object.entries(PROVIDER_LIBS).map(([folder, names]) => ({

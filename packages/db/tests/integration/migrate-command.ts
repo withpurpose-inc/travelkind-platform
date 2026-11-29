@@ -3,7 +3,8 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { databasePackage } from "./server";
+
+export const databasePackage = path.resolve(import.meta.dirname, "../..");
 
 type Run = Readonly<{ status: number | null; output: string }>;
 

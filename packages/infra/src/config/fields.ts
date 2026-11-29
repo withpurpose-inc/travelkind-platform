@@ -1,10 +1,8 @@
 // The kinds of setting the sections are built from. Messages never repeat a
 // value, because it may be a secret.
 import { z } from "zod";
+import { FAKE } from "../adapters/fake-provider";
 import type { Policy } from "./policy";
-
-// The provider name of every in-memory stand-in.
-export const FAKE = "fake";
 
 export const required = () => z.string({ error: "is required" });
 

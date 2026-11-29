@@ -4,7 +4,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDatabase } from "../../src";
 import { sessionOf } from "../../src/transaction";
-import { createTestDatabase, query, type TestDatabase } from "./server";
+import { createTestDatabase, query, type TestDatabase } from "../../../../tools/test-database";
 import { silentServer } from "./silent-server";
 
 let server: TestDatabase;

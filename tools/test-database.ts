@@ -1,13 +1,11 @@
-// Each test file gets an empty database of its own on a real PostgreSQL server,
-// removed afterwards. The tests never touch any other database.
+// Each integration test file gets an empty database of its own on a real
+// PostgreSQL server, removed afterwards. No other database is changed.
 import { randomBytes } from "node:crypto";
-import path from "node:path";
 import { Client } from "pg";
-import { exampleEnv } from "../../../../tools/example-env";
+import { exampleEnv } from "./example-env";
 
 // The server compose.yaml starts, unless DATABASE_URL names another.
 const SERVER = process.env.DATABASE_URL ?? exampleEnv().DATABASE_URL ?? "";
-export const databasePackage = path.resolve(import.meta.dirname, "../..");
 
 export async function query<Row extends object>(url: string, sql: string): Promise<Row[]> {
   const client = new Client({ connectionString: url });

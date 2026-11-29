@@ -1,0 +1,49 @@
+// Work done after a change, outside the request that made it (ADR-08).
+import type { TransactionContext } from "./transaction";
+
+type NotificationJob = Readonly<{ notificationId: string }>;
+
+// Each queue and what its jobs carry. A feature adds its queue here.
+export type JobData = Readonly<{
+  // Send one notification (docs/05-notifications.md).
+  "email.send": NotificationJob;
+  // The email.send jobs that ran out of attempts.
+  "email.failed": NotificationJob;
+}>;
+
+export type QueueName = keyof JobData;
+
+export type Job<Name extends QueueName> = Readonly<{
+  data: JobData[Name];
+  // True when a failure now would not be retried.
+  lastAttempt: boolean;
+}>;
+
+export type JobHandlers = {
+  readonly [Name in QueueName]?: (job: Job<Name>) => Promise<void>;
+};
+
+export type Worker = Readonly<{
+  // Lets the job in progress finish, and starts no more. Calling it again is
+  // harmless.
+  stop: () => Promise<void>;
+}>;
+
+// Only queues with a handler are served. A handler that throws is run again
+// until the queue's attempts run out, and the job then moves to the queue's dead
+// letter queue, if it has one. A job can run more than once, so a handler checks
+// what has already been done.
+export interface JobQueue {
+  // Saves a job as part of the transaction: it exists only if that commits.
+  // With runAfter it is held back until then.
+  enqueue<Name extends QueueName>(
+    context: TransactionContext,
+    queue: Name,
+    data: JobData[Name],
+    options?: Readonly<{ runAfter: Date }>,
+  ): Promise<void>;
+  // Handles jobs as they arrive, until stopped.
+  work(handlers: JobHandlers): Promise<Worker>;
+  // Handles the jobs that are due, then returns. Starts none after the deadline.
+  drain(handlers: JobHandlers, deadline: Date): Promise<void>;
+}

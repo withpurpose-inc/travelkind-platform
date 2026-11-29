@@ -8,8 +8,5 @@
       // Next.js provides "server-only" itself; it is not installed.
       "ignoreDependencies": ["@travelkind/core", "server-only"],
     },
-    "packages/infra": {
-      "ignoreDependencies": ["@travelkind/core", "@travelkind/db"],
-    },
   },
 }

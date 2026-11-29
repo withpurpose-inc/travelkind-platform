@@ -11,7 +11,7 @@ The build plan is in [`../docs/`](../docs/README.md), outside this repository.
 | `packages/core`  | Business rules and adapter interfaces          |
 | `packages/db`    | Database tables, repositories, migrations      |
 | `packages/infra` | Provider adapters, job handlers, configuration |
-| `tools`          | Repository checks, their tests, test settings  |
+| `tools`          | Repository checks, their tests, test helpers   |
 
 Dependencies point one way: `web` and `worker` → `infra` → `db` → `core`.
 `pnpm lint` fails on an import that crosses a boundary. The rules are

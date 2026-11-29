@@ -1,19 +1,16 @@
 // Transactions on PostgreSQL. The job queue adapter also uses this module, to
 // write a job inside the same transaction as the change causing it (ADR-08).
-import type { Transaction, TransactionContext } from "@travelkind/core";
+import { transactionHandles, type Transaction } from "@travelkind/core";
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 
 type Session = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
 
-const sessions = new WeakMap<TransactionContext, Session>();
+const handles = transactionHandles<Session>();
 
-export function sessionOf(context: TransactionContext): Session {
-  const session = sessions.get(context);
-  if (!session) throw new Error("This transaction is no longer open");
-  return session;
-}
+// The session behind an open handle.
+export const sessionOf = handles.stateOf;
 
 export const createTransaction = (pool: Pool, reportLoss: (error: Error) => void): Transaction => ({
   async run(work) {
@@ -24,20 +21,15 @@ export const createTransaction = (pool: Pool, reportLoss: (error: Error) => void
     // process if nothing is listening.
     connection.on("error", reportLoss);
     try {
-      return await drizzle(connection).transaction(async (session) => {
-        // The handle carries nothing itself: it is only the key to the session.
-        const context = Object.freeze({}) as TransactionContext;
-        sessions.set(context, session);
-        try {
+      return await drizzle(connection).transaction((session) =>
+        handles.use(session, async (context) => {
           const result = await work(context);
           // After a refused statement PostgreSQL answers COMMIT with a silent
           // rollback. This statement fails instead, so the caller finds out.
           await session.execute(sql`SELECT 1`);
           return result;
-        } finally {
-          sessions.delete(context);
-        }
-      });
+        }),
+      );
     } finally {
       connection.off("error", reportLoss);
       // The pool throws away a connection that no longer works.
