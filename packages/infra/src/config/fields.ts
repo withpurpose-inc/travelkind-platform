@@ -1,0 +1,26 @@
+// The kinds of setting the sections are built from. Messages never repeat a
+// value, because it may be a secret.
+import { z } from "zod";
+import type { Policy } from "./policy";
+
+// The provider name of every in-memory stand-in.
+export const FAKE = "fake";
+
+export const required = () => z.string({ error: "is required" });
+
+export const oneOf = (options: ReadonlyArray<string>) => `must be one of ${options.join(", ")}`;
+
+export const choice = <const Options extends readonly [string, ...string[]]>(options: Options) =>
+  z.enum(options, { error: oneOf(options) });
+
+// Applied to a section: refuses the in-memory fake where it isn't allowed.
+export const fakeAllowed =
+  <Key extends string>(key: Key, policy: Policy) =>
+  (section: Readonly<Record<Key, string>>, context: z.RefinementCtx) => {
+    if (policy.fakesAllowed || section[key] !== FAKE) return;
+    context.addIssue({
+      code: "custom",
+      path: [key],
+      message: "the fake provider is not allowed in production",
+    });
+  };

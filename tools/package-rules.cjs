@@ -2,6 +2,8 @@
 const lib = (names) => `(^|node_modules/)(@types/)?(${names})(/|$)`;
 
 const DATABASE_LIBS = "drizzle-orm|drizzle-kit|pg|postgres";
+// General libraries infra may use outside its adapters.
+const INFRA_LIBS = "zod";
 
 // Each provider library is allowed in one adapter folder only.
 const PROVIDER_LIBS = {
@@ -89,7 +91,7 @@ const packageRules = [
     name: "infra-allowed-imports",
     comment: "Outside adapters, add a general library here before using it",
     from: { path: "^packages/infra/src/", pathNot: "^packages/infra/src/adapters/" },
-    to: { pathNot: "^packages/", dependencyTypesNot: ["core"] },
+    to: { pathNot: ["^packages/", lib(INFRA_LIBS)], dependencyTypesNot: ["core"] },
   },
 ];
 

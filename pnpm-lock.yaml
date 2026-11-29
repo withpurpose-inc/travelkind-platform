@@ -33,6 +33,9 @@ catalogs:
     vitest:
       specifier: ^5.1.2
       version: 5.1.2
+    zod:
+      specifier: ^4.6.7
+      version: 4.6.7
 
 importers:
 
@@ -158,6 +161,9 @@ importers:
       '@travelkind/db':
         specifier: workspace:*
         version: link:../db
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

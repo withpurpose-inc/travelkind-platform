@@ -5,12 +5,8 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "workspaces": {
     "apps/web": {
-      "entry": ["src/server/index.ts"],
       // Next.js provides "server-only" itself; it is not installed.
-      "ignoreDependencies": ["@travelkind/core", "@travelkind/infra", "server-only"],
-    },
-    "apps/worker": {
-      "ignoreDependencies": ["@travelkind/infra"],
+      "ignoreDependencies": ["@travelkind/core", "server-only"],
     },
     "packages/db": {
       "ignoreDependencies": ["@travelkind/core"],

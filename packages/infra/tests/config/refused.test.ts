@@ -1,0 +1,134 @@
+// Settings the app refuses to start with, and what it says about them.
+import { describe, expect, it } from "vitest";
+import { ConfigError, loadConfig } from "../../src";
+import { problemsWith } from "./problems";
+import { LOCAL, PRODUCTION, without } from "./settings";
+
+const refusal = (settings: Parameters<typeof problemsWith>[0]) => problemsWith(settings).join("\n");
+
+describe("missing settings", () => {
+  it.each(Object.keys(PRODUCTION))("refuses production without %s", (name) => {
+    expect(refusal(without(PRODUCTION, name))).toContain(`${name}: `);
+  });
+
+  it.each(["", "   "])("treats %j as missing", (blank) => {
+    expect(problemsWith({ ...LOCAL, DATABASE_URL: blank })).toEqual(["DATABASE_URL: is required"]);
+  });
+
+  it.each([
+    ["SMTP_USER", "SMTP_PASSWORD"],
+    ["SMTP_PASSWORD", "SMTP_USER"],
+  ])("wants %s when only %s is set, locally too", (missing, set) => {
+    const smtp = { ...PRODUCTION, APP_ENV: "local" };
+    expect(problemsWith(without(smtp, missing))).toEqual([
+      `${missing}: is required when ${set} is set`,
+    ]);
+  });
+
+  it("wants a trigger secret only in trigger mode", () => {
+    expect(refusal({ ...LOCAL, JOBS_MODE: "trigger" })).toContain(
+      "JOB_TRIGGER_SECRET: is required",
+    );
+  });
+});
+
+describe("unknown choices", () => {
+  it.each([
+    ["APP_ENV", "prod", "local, ci, staging, production"],
+    ["EMAIL_PROVIDER", "mailgun", "smtp, fake"],
+    ["JOBS_PROVIDER", "bull", "pg-boss, fake"],
+    ["JOBS_MODE", "cron", "worker, trigger"],
+  ])("refuses %s=%s and lists the choices", (name, value, choices) => {
+    expect(problemsWith({ ...LOCAL, [name]: value })).toEqual([
+      `${name}: must be one of ${choices}`,
+    ]);
+  });
+});
+
+describe("fake providers", () => {
+  it.each(["EMAIL_PROVIDER", "JOBS_PROVIDER"])("are refused in production: %s", (name) => {
+    expect(problemsWith({ ...PRODUCTION, [name]: "fake" })).toEqual([
+      `${name}: the fake provider is not allowed in production`,
+    ]);
+  });
+});
+
+describe("malformed values", () => {
+  it.each(["mysql://a:b@db.example.test/app", "db.example.test:5432", "https://db.example.test"])(
+    "refuses the database address %s",
+    (DATABASE_URL) => {
+      expect(problemsWith({ ...LOCAL, DATABASE_URL })).toEqual([
+        "DATABASE_URL: must be a postgres:// or postgresql:// address",
+      ]);
+    },
+  );
+
+  it.each([
+    ["staging", ""],
+    ["production", ""],
+    ["production", "?sslmode=disable"],
+    ["production", "?sslmode=prefer"],
+    ["production", "?sslmode=require&sslmode=disable"],
+    ["production", "?sslmode=disable&sslmode=require"],
+  ])("requires an encrypted database connection in %s%s", (APP_ENV, query) => {
+    const DATABASE_URL = `postgres://a:b@db.example.test/app${query}`;
+    expect(problemsWith({ ...PRODUCTION, APP_ENV, DATABASE_URL })).toEqual([
+      "DATABASE_URL: outside local and ci, sslmode must be one of require, verify-ca, verify-full",
+    ]);
+  });
+
+  it.each(["SMTP_USER", "SMTP_PASSWORD"])("requires %s in staging", (name) => {
+    const staging = { ...PRODUCTION, APP_ENV: "staging" };
+    const neither = without(without(staging, "SMTP_USER"), "SMTP_PASSWORD");
+    expect(refusal(neither)).toContain(`${name}: is required`);
+  });
+
+  it.each(["0", "65536", "abc", "25.5", "-25", "1e3"])("refuses mail port %s", (SMTP_PORT) => {
+    expect(problemsWith({ ...PRODUCTION, SMTP_PORT })).toEqual([
+      "SMTP_PORT: must be a whole number from 1 to 65535",
+    ]);
+  });
+
+  it("refuses a sender that is not an email address", () => {
+    expect(problemsWith({ ...PRODUCTION, EMAIL_FROM: "TravelKind" })).toEqual([
+      "EMAIL_FROM: must be an email address",
+    ]);
+  });
+
+  it("refuses a short trigger secret", () => {
+    const JOB_TRIGGER_SECRET = "x".repeat(31);
+    expect(problemsWith({ ...PRODUCTION, JOB_TRIGGER_SECRET })).toEqual([
+      "JOB_TRIGGER_SECRET: must be at least 32 characters",
+    ]);
+  });
+});
+
+describe("the refusal", () => {
+  it("names every problem at once", () => {
+    const names = problemsWith({ APP_ENV: "production", EMAIL_PROVIDER: "fake" }).map(
+      (problem) => problem.split(":")[0],
+    );
+    expect(names).toEqual(["DATABASE_URL", "EMAIL_PROVIDER", "JOBS_PROVIDER", "JOBS_MODE"]);
+  });
+
+  it("is one error whose message lists them", () => {
+    const settings = without(without(LOCAL, "DATABASE_URL"), "EMAIL_PROVIDER");
+    expect(() => loadConfig(settings)).toThrow(ConfigError);
+    expect(() => loadConfig(settings)).toThrow(
+      "Invalid configuration:\n- DATABASE_URL: is required\n- EMAIL_PROVIDER: must be one of smtp, fake",
+    );
+  });
+
+  it("never repeats a value, which may be a secret", () => {
+    const secrets = {
+      DATABASE_URL: "mysql://root:hunter2@db",
+      SMTP_PORT: "hunter3",
+      EMAIL_FROM: "hunter4",
+      JOB_TRIGGER_SECRET: "hunter5",
+      JOBS_PROVIDER: "hunter6",
+    };
+    const text = refusal({ ...PRODUCTION, ...secrets });
+    expect(text.split("\n")).toHaveLength(5);
+    expect(text).not.toContain("hunter");
+  });
+});

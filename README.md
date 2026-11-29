@@ -11,7 +11,7 @@ The build plan is in [`../docs/`](../docs/README.md), outside this repository.
 | `packages/core`  | Business rules and adapter interfaces          |
 | `packages/db`    | Database tables, repositories, migrations      |
 | `packages/infra` | Provider adapters, job handlers, configuration |
-| `tools`          | Repository checks and their tests              |
+| `tools`          | Repository checks, their tests, test settings  |
 
 Dependencies point one way: `web` and `worker` → `infra` → `db` → `core`.
 `pnpm lint` fails on an import that crosses a boundary. The rules are
@@ -23,6 +23,7 @@ Needs Node 22.12 or later and pnpm.
 
 ```sh
 pnpm install
+cp .env.example .env # settings for your machine
 pnpm dev          # web app on http://localhost:3000
 pnpm format       # rewrite files with Prettier
 pnpm verify       # everything below, as CI runs it
@@ -34,5 +35,8 @@ pnpm unused       # unused files, exports and dependencies
 pnpm duplicates   # copied blocks of code
 pnpm build
 ```
+
+Settings are listed in `.env.example`. The web server and the worker read
+`.env` at the repository root, and stop if a setting is missing or unsafe.
 
 Shared dependency versions are in `pnpm-workspace.yaml`.

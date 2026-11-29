@@ -1,0 +1,12 @@
+// What each deployment environment allows (docs/02-architecture.md, ADR-09).
+export const APP_ENVS = ["local", "ci", "staging", "production"] as const;
+
+export type AppEnv = (typeof APP_ENVS)[number];
+
+export type Policy = Readonly<{ fakesAllowed: boolean; secureTransport: boolean }>;
+
+export const policyFor = (appEnv: AppEnv): Policy => ({
+  fakesAllowed: appEnv !== "production",
+  // local and ci reach their database and mail catcher over a private network.
+  secureTransport: appEnv === "staging" || appEnv === "production",
+});

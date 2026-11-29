@@ -2,9 +2,19 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // The "@/" import alias of apps/web/tsconfig.json.
   resolve: {
-    alias: [{ find: /^@\//, replacement: path.join(import.meta.dirname, "apps/web/src/") }],
+    alias: [
+      // The "@/" import alias of apps/web/tsconfig.json.
+      { find: /^@\//, replacement: path.join(import.meta.dirname, "apps/web/src/") },
+      // Next.js supplies "server-only" itself. Server tests get its server version.
+      {
+        find: /^server-only$/,
+        replacement: path.join(
+          import.meta.dirname,
+          "apps/web/node_modules/next/dist/compiled/server-only/empty.js",
+        ),
+      },
+    ],
   },
   test: {
     include: ["{apps,packages}/*/{src,tests}/**/*.test.{ts,tsx}", "tools/**/*.test.mjs"],

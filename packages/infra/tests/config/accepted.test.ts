@@ -1,0 +1,65 @@
+// Settings the app starts with, and what the rest of the code is given.
+import { describe, expect, it } from "vitest";
+import { loadConfig } from "../../src";
+import { problemsWith } from "./problems";
+import { LOCAL, PRODUCTION, without, type Settings } from "./settings";
+
+describe("accepted settings", () => {
+  it("gives a complete production configuration", () => {
+    expect(loadConfig(PRODUCTION)).toEqual({
+      appEnv: "production",
+      database: { url: PRODUCTION.DATABASE_URL },
+      email: {
+        provider: "smtp",
+        from: "no-reply@example.test",
+        host: "mail.example.test",
+        port: 587,
+        credentials: { user: "mailer", password: "smtp-pass" },
+      },
+      jobs: {
+        provider: "pg-boss",
+        mode: "trigger",
+        triggerSecret: PRODUCTION.JOB_TRIGGER_SECRET,
+      },
+    });
+  });
+
+  it("gives a minimal local configuration", () => {
+    expect(loadConfig(LOCAL)).toEqual({
+      appEnv: "local",
+      database: { url: LOCAL.DATABASE_URL },
+      email: { provider: "fake" },
+      jobs: { provider: "fake", mode: "worker" },
+    });
+  });
+
+  it.each(["local", "ci", "staging"])("allows the fake providers in %s", (APP_ENV) => {
+    const DATABASE_URL = PRODUCTION.DATABASE_URL;
+    expect(problemsWith({ ...LOCAL, APP_ENV, DATABASE_URL })).toEqual([]);
+  });
+
+  it.each(["local", "ci"])("needs no encryption or mail sign-in in %s", (APP_ENV) => {
+    const relaxed: Settings = { ...PRODUCTION, APP_ENV, DATABASE_URL: LOCAL.DATABASE_URL };
+    const settings = without(without(relaxed, "SMTP_USER"), "SMTP_PASSWORD");
+    expect(loadConfig(settings).email).not.toHaveProperty("credentials");
+  });
+
+  it.each(["require", "verify-ca", "verify-full"])("accepts sslmode=%s", (mode) => {
+    const DATABASE_URL = `postgres://a:b@db.example.test/app?sslmode=${mode}`;
+    expect(problemsWith({ ...PRODUCTION, DATABASE_URL })).toEqual([]);
+  });
+
+  it("ignores the trigger secret in worker mode", () => {
+    const config = loadConfig({ ...PRODUCTION, JOBS_MODE: "worker" });
+    expect(config.jobs).toEqual({ provider: "pg-boss", mode: "worker" });
+  });
+
+  it("ignores settings for ports that do not exist yet", () => {
+    const later = { AUTH_PROVIDER: "x", STORAGE_PROVIDER: "x", PAYMENT_PROVIDER: "x" };
+    expect(problemsWith({ ...LOCAL, ...later })).toEqual([]);
+  });
+
+  it.each(["1", "65535"])("accepts mail port %s", (SMTP_PORT) => {
+    expect(problemsWith({ ...PRODUCTION, SMTP_PORT })).toEqual([]);
+  });
+});
