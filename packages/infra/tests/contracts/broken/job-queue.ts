@@ -103,6 +103,12 @@ const ignoresDeadline: Break = (real) => ({
   drain: (handlers) => real.drain(handlers, new Date(Date.now() + PATIENCE_MS)),
 });
 
+// Takes any date, and quietly does nothing with one it can't read.
+const takesAnyDate: Break = (real) => ({
+  enqueue: (context, queue, data) => real.enqueue(context, queue, data),
+  drain: async () => {},
+});
+
 // Looks at the deadline only before the first job.
 const checksOnce: Break = (real) => ({
   drain: async (handlers, deadline) => {
@@ -135,6 +141,7 @@ export const BROKEN_JOB_QUEUES = {
   "runs nothing before the transaction is committed": broken(eager),
   "keeps the data as it was when saved": broken(shares),
   "refuses a job saved after its transaction has ended": broken(eager),
+  "refuses a time that is not a date, as a delay or a deadline": broken(takesAnyDate),
   "holds a delayed job until it is due": broken(ignoresDelay),
   "tries a failing job until its attempts run out, marking the last": broken(neverLast),
   "stops trying once an attempt succeeds": broken(retriesSuccess),

@@ -11,6 +11,14 @@ type Waiting<Name extends QueueName = QueueName> = {
 // How long an idle worker waits before looking again.
 const IDLE_PAUSE_MS = 5;
 
+// An unreadable date compares as neither before nor after any time, so a job or
+// a run would wait on it for ever.
+function timeOf(date: Date, name: string): number {
+  const time = date.getTime();
+  if (Number.isNaN(time)) throw new RangeError(`${name} is not a date`);
+  return time;
+}
+
 export function createFakeJobQueue(settings: QueueSettings): JobQueue {
   const waiting: Waiting[] = [];
   // TypeScript can't see that one queue's job is one of any queue's.
@@ -41,7 +49,7 @@ export function createFakeJobQueue(settings: QueueSettings): JobQueue {
 
   return {
     async enqueue(context, queue, data, options) {
-      const due = options?.runAfter.getTime() ?? 0;
+      const due = options ? timeOf(options.runAfter, "runAfter") : 0;
       const job = { queue, data: structuredClone(data), due, failures: 0 };
       onCommit(context, () => add(job));
     },
@@ -60,7 +68,8 @@ export function createFakeJobQueue(settings: QueueSettings): JobQueue {
       };
     },
     async drain(handlers, deadline) {
-      while (Date.now() < deadline.getTime()) {
+      const until = timeOf(deadline, "deadline");
+      while (Date.now() < until) {
         if (!(await runNext(handlers))) return;
       }
     },

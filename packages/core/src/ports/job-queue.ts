@@ -35,7 +35,8 @@ export type Worker = Readonly<{
 // what has already been done.
 export interface JobQueue {
   // Saves a job as part of the transaction: it exists only if that commits.
-  // With runAfter it is held back until then.
+  // With runAfter it is held back until then. An unreadable date is refused,
+  // here and as a deadline.
   enqueue<Name extends QueueName>(
     context: TransactionContext,
     queue: Name,

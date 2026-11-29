@@ -73,6 +73,17 @@ export const SAVING_CASES: ReadonlyArray<ContractCase<JobQueueSubject>> = [
     },
   },
   {
+    name: "refuses a time that is not a date, as a delay or a deadline",
+    async run(subject) {
+      const never = new Date("never");
+      const { seen, handlers } = recorder();
+      await expect(save(subject, "one", { runAfter: never })).rejects.toThrow();
+      await expect(subject.jobs.drain(handlers, never)).rejects.toThrow();
+      await drainAll(subject, handlers);
+      expect(seen).toEqual([]);
+    },
+  },
+  {
     name: "holds a delayed job until it is due",
     async run(subject) {
       const { seen, handlers } = recorder();
