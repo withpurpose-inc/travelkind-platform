@@ -6,8 +6,12 @@ import type { Policy } from "./policy";
 const PROTOCOLS = ["postgres:", "postgresql:"];
 const ENCRYPTED_MODES = ["require", "verify-ca", "verify-full"];
 
-const isPostgres = (address: string) =>
-  URL.canParse(address) && PROTOCOLS.includes(new URL(address).protocol);
+// The host is in the address itself, or in ?host= for a local socket.
+const isPostgres = (address: string) => {
+  if (!URL.canParse(address)) return false;
+  const { protocol, hostname, searchParams } = new URL(address);
+  return PROTOCOLS.includes(protocol) && Boolean(hostname || searchParams.get("host"));
+};
 
 // Every sslmode given must encrypt: a repeated one may override the first.
 const isEncrypted = (address: string) => {
@@ -20,7 +24,7 @@ export const databaseSection = (policy: Policy) =>
     .object({
       DATABASE_URL: required()
         .refine(isPostgres, {
-          error: "must be a postgres:// or postgresql:// address",
+          error: "must be a postgres:// or postgresql:// address that names a host",
           abort: true,
         })
         .refine((address) => !policy.secureTransport || isEncrypted(address), {

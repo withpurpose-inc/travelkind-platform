@@ -54,14 +54,34 @@ describe("fake providers", () => {
 });
 
 describe("malformed values", () => {
-  it.each(["mysql://a:b@db.example.test/app", "db.example.test:5432", "https://db.example.test"])(
-    "refuses the database address %s",
-    (DATABASE_URL) => {
-      expect(problemsWith({ ...LOCAL, DATABASE_URL })).toEqual([
-        "DATABASE_URL: must be a postgres:// or postgresql:// address",
-      ]);
-    },
-  );
+  it.each([
+    "mysql://a:b@db.example.test/app",
+    "db.example.test:5432",
+    "https://db.example.test",
+    // No server named, as when a deployment leaves the host variable unset.
+    "postgres:",
+    "postgres://",
+    "postgresql:///app",
+    "postgres:app",
+    // Not an address at all.
+    "ask-the-host",
+  ])("refuses the database address %s", (DATABASE_URL) => {
+    expect(problemsWith({ ...LOCAL, DATABASE_URL })).toEqual([
+      "DATABASE_URL: must be a postgres:// or postgresql:// address that names a host",
+    ]);
+  });
+
+  it.each([
+    "smtp://mail.example.test",
+    "mail.example.test/inbox",
+    "mail example",
+    "mail.example.test:587",
+    "[::1]:25",
+  ])("refuses the mail host %s", (SMTP_HOST) => {
+    expect(problemsWith({ ...PRODUCTION, SMTP_HOST })).toEqual([
+      "SMTP_HOST: must be a host name on its own",
+    ]);
+  });
 
   it.each([
     ["staging", ""],

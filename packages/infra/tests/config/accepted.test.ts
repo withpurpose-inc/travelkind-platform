@@ -49,6 +49,21 @@ describe("accepted settings", () => {
     expect(problemsWith({ ...PRODUCTION, DATABASE_URL })).toEqual([]);
   });
 
+  it.each([
+    "postgres:///app?host=/var/run/postgresql",
+    "postgresql://app@[::1]:5432/app",
+    "postgres://app:p%40ss@db/app",
+  ])("accepts the database address %s", (DATABASE_URL) => {
+    expect(problemsWith({ ...LOCAL, DATABASE_URL })).toEqual([]);
+  });
+
+  it.each(["localhost", "127.0.0.1", "::1", "mail-1.example.test"])(
+    "accepts the mail host %s",
+    (SMTP_HOST) => {
+      expect(problemsWith({ ...PRODUCTION, SMTP_HOST })).toEqual([]);
+    },
+  );
+
   it("ignores the trigger secret in worker mode", () => {
     const config = loadConfig({ ...PRODUCTION, JOBS_MODE: "worker" });
     expect(config.jobs).toEqual({ provider: "pg-boss", mode: "worker" });
