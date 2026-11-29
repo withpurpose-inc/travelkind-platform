@@ -1,2 +1,2 @@
 // Who a user is and which roles they hold.
-export { ROLES } from "./roles";
+export { ROLES, type Role } from "./roles";

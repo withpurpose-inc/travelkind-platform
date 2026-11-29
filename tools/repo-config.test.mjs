@@ -100,7 +100,11 @@ describe("workspace configuration", () => {
       coverage.include.some((pattern) => path.matchesGlob(source, pattern)) &&
       !(coverage.exclude ?? []).some((pattern) => path.matchesGlob(source, pattern));
     const measuredBy = (source) => [covers(unit, source), covers(integration, source)];
-    const server = ["db/src/transaction.ts", "infra/src/adapters/jobs/pg-boss/run.ts"];
+    const server = [
+      "db/src/transaction.ts",
+      "infra/src/adapters/jobs/pg-boss/run.ts",
+      "infra/src/adapters/email/smtp/index.ts",
+    ];
     for (const source of server) {
       expect(measuredBy(`packages/${source}`), source).toEqual([false, true]);
     }

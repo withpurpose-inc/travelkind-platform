@@ -3,10 +3,16 @@ export const APP_ENVS = ["local", "ci", "staging", "production"] as const;
 
 type AppEnv = (typeof APP_ENVS)[number];
 
-export type Policy = Readonly<{ fakesAllowed: boolean; secureTransport: boolean }>;
+export type Policy = Readonly<{
+  fakesAllowed: boolean;
+  secureTransport: boolean;
+  // Only production may email anyone.
+  anyRecipient: boolean;
+}>;
 
 export const policyFor = (appEnv: AppEnv): Policy => ({
   fakesAllowed: appEnv !== "production",
   // local and ci reach their database and mail catcher over a private network.
   secureTransport: appEnv === "staging" || appEnv === "production",
+  anyRecipient: appEnv === "production",
 });

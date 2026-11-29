@@ -15,6 +15,7 @@
     "@travelkind/core": "workspace:*",
     "@travelkind/db": "workspace:*",
     "drizzle-orm": "catalog:",
+    "nodemailer": "catalog:",
     "pg": "catalog:",
     "pg-boss": "catalog:",
     "zod": "catalog:"

@@ -42,7 +42,7 @@ describe("web server start-up", () => {
     await expect(start("nodejs", settings)).rejects.toThrow("process left");
     expect(leave).toHaveBeenCalledExactlyOnceWith(1);
     expect(printed).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining("EMAIL_PROVIDER: the fake provider is not allowed in production"),
+      expect.stringContaining("EMAIL_ALLOWED_RECIPIENTS: must not be set in production"),
     );
   });
 

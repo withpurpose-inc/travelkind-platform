@@ -2,7 +2,14 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../../src";
 import { problemsWith } from "./problems";
-import { LOCAL, OPTIONAL, PRODUCTION, without } from "./settings";
+import {
+  LOCAL,
+  NOT_IN_PRODUCTION,
+  OPTIONAL,
+  outsideProduction,
+  PRODUCTION,
+  without,
+} from "./settings";
 
 const refusal = (settings: Parameters<typeof problemsWith>[0]) => problemsWith(settings).join("\n");
 
@@ -21,7 +28,7 @@ describe("missing settings", () => {
     ["SMTP_USER", "SMTP_PASSWORD"],
     ["SMTP_PASSWORD", "SMTP_USER"],
   ])("wants %s when only %s is set, locally too", (missing, set) => {
-    const smtp = { ...PRODUCTION, APP_ENV: "local" };
+    const smtp = outsideProduction("local");
     expect(problemsWith(without(smtp, missing))).toEqual([
       `${missing}: is required when ${set} is set`,
     ]);
@@ -51,6 +58,36 @@ describe("fake providers", () => {
   it.each(["EMAIL_PROVIDER", "JOBS_PROVIDER"])("are refused in production: %s", (name) => {
     expect(problemsWith({ ...PRODUCTION, [name]: "fake" })).toEqual([
       `${name}: the fake provider is not allowed in production`,
+    ]);
+  });
+});
+
+describe("the allowed recipients", () => {
+  it.each(["local", "ci", "staging"])("must be listed in %s", (APP_ENV) => {
+    const settings = without(outsideProduction(APP_ENV), "EMAIL_ALLOWED_RECIPIENTS");
+    expect(problemsWith(settings)).toEqual(["EMAIL_ALLOWED_RECIPIENTS: is required"]);
+  });
+
+  it("are refused in production, where a list would hold mail back", () => {
+    expect(problemsWith({ ...PRODUCTION, ...NOT_IN_PRODUCTION })).toEqual([
+      "EMAIL_ALLOWED_RECIPIENTS: must not be set in production",
+    ]);
+  });
+
+  it.each([
+    "volunteer",
+    "example.test",
+    "@",
+    "@example test",
+    "a@example.test b@example.test",
+    "a@example.test; b@example.test",
+    "a@example.test, nobody",
+    "*",
+    " , ",
+  ])("refuses the list %j", (EMAIL_ALLOWED_RECIPIENTS) => {
+    const settings = { ...outsideProduction("local"), EMAIL_ALLOWED_RECIPIENTS };
+    expect(problemsWith(settings)).toEqual([
+      "EMAIL_ALLOWED_RECIPIENTS: must list addresses or @domains, separated by commas",
     ]);
   });
 });
@@ -94,13 +131,14 @@ describe("malformed values", () => {
     ["production", "?sslmode=disable&sslmode=require"],
   ])("requires an encrypted database connection in %s%s", (APP_ENV, query) => {
     const DATABASE_URL = `postgres://a:b@db.example.test/app${query}`;
-    expect(problemsWith({ ...PRODUCTION, APP_ENV, DATABASE_URL })).toEqual([
+    const settings = APP_ENV === "production" ? PRODUCTION : outsideProduction(APP_ENV);
+    expect(problemsWith({ ...settings, DATABASE_URL })).toEqual([
       "DATABASE_URL: outside local and ci, sslmode must be one of require, verify-ca, verify-full",
     ]);
   });
 
   it.each(["SMTP_USER", "SMTP_PASSWORD"])("requires %s in staging", (name) => {
-    const staging = { ...PRODUCTION, APP_ENV: "staging" };
+    const staging = outsideProduction("staging");
     const neither = without(without(staging, "SMTP_USER"), "SMTP_PASSWORD");
     expect(refusal(neither)).toContain(`${name}: is required`);
   });

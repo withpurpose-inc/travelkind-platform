@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../../src";
 import { problemsWith } from "./problems";
-import { LOCAL, PRODUCTION, without, type Settings } from "./settings";
+import { LOCAL, outsideProduction, PRODUCTION, without, type Settings } from "./settings";
 
 describe("accepted settings", () => {
   it("gives a complete production configuration", () => {
@@ -14,6 +14,7 @@ describe("accepted settings", () => {
         from: "no-reply@example.test",
         host: "mail.example.test",
         port: 587,
+        requireTls: true,
         credentials: { user: "mailer", password: "smtp-pass" },
       },
       jobs: {
@@ -39,9 +40,20 @@ describe("accepted settings", () => {
   });
 
   it.each(["local", "ci"])("needs no encryption or mail sign-in in %s", (APP_ENV) => {
-    const relaxed: Settings = { ...PRODUCTION, APP_ENV, DATABASE_URL: LOCAL.DATABASE_URL };
+    const relaxed: Settings = { ...outsideProduction(APP_ENV), DATABASE_URL: LOCAL.DATABASE_URL };
     const settings = without(without(relaxed, "SMTP_USER"), "SMTP_PASSWORD");
-    expect(loadConfig(settings).email).not.toHaveProperty("credentials");
+    const { email } = loadConfig(settings);
+    expect(email).not.toHaveProperty("credentials");
+    expect(email).toMatchObject({ requireTls: false });
+  });
+
+  it("encrypts mail in staging, and keeps it to the listed recipients", () => {
+    const EMAIL_ALLOWED_RECIPIENTS = " rachael@example.test, @team.example.test ,";
+    const staging = { ...outsideProduction("staging"), EMAIL_ALLOWED_RECIPIENTS };
+    expect(loadConfig(staging).email).toMatchObject({
+      requireTls: true,
+      allowedRecipients: ["rachael@example.test", "@team.example.test"],
+    });
   });
 
   it.each(["require", "verify-ca", "verify-full"])("accepts sslmode=%s", (mode) => {

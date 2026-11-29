@@ -1,4 +1,5 @@
 // A database with every migration applied, for the tests of the tables.
+import type { TransactionContext } from "@travelkind/core";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { createTestDatabase, query, type TestDatabase } from "../../../../../tools/test-database";
@@ -33,11 +34,14 @@ export function migratedDatabase() {
     await server.drop();
   });
 
+  const run = <Result>(work: (context: TransactionContext) => Promise<Result>) =>
+    database.transaction.run(work);
   // One transaction, so that a refused statement leaves nothing behind.
   const write = <Result>(work: (session: Session) => Promise<Result>) =>
-    database.transaction.run((context) => work(sessionOf(context)));
+    run((context) => work(sessionOf(context)));
 
   return {
+    run,
     write,
     url: () => server.url,
     // The name of the constraint, or the message, with which the database refuses.

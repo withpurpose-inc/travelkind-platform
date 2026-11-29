@@ -25,6 +25,16 @@ export const LOCAL = {
   JOBS_MODE: "worker",
 } as const;
 
+// Required everywhere but production, which refuses it.
+export const NOT_IN_PRODUCTION = { EMAIL_ALLOWED_RECIPIENTS: "@example.test" } as const;
+
+// Every setting, as an environment other than production would have them.
+export const outsideProduction = (APP_ENV: string) => ({
+  ...PRODUCTION,
+  ...NOT_IN_PRODUCTION,
+  APP_ENV,
+});
+
 // Settings with a default, which may be left out.
 export const OPTIONAL = ["DATABASE_POOL_SIZE"];
 

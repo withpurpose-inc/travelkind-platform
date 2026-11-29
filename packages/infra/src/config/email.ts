@@ -19,6 +19,30 @@ const sender = z.email({
   error: (issue) => (issue.input === undefined ? "is required" : "must be an email address"),
 });
 
+const entry = z.union([
+  z.email(),
+  // Every address at a domain.
+  z.templateLiteral(["@", z.hostname()]),
+]);
+
+const LIST = "must list addresses or @domains, separated by commas";
+
+// A list separated by commas.
+const recipients = required()
+  .transform((list) =>
+    list
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  )
+  .refine((list) => list.length > 0 && list.every((item) => entry.safeParse(item).success), LIST);
+
+// Needed everywhere but production, where a list would silently hold mail back.
+const allowedRecipients = (policy: Policy) =>
+  policy.anyRecipient
+    ? z.undefined({ error: "must not be set in production" }).optional()
+    : recipients;
+
 const smtp = (policy: Policy) => {
   // A mail catcher on a developer machine takes mail without signing in.
   const signIn = policy.secureTransport ? required() : z.string().optional();
@@ -29,6 +53,7 @@ const smtp = (policy: Policy) => {
     SMTP_PORT: wholeNumber(MAX_PORT),
     SMTP_USER: signIn,
     SMTP_PASSWORD: signIn,
+    EMAIL_ALLOWED_RECIPIENTS: allowedRecipients(policy),
   });
 };
 
@@ -57,6 +82,12 @@ export const emailSection = (policy: Policy) =>
         from: settings.EMAIL_FROM,
         host: settings.SMTP_HOST,
         port: settings.SMTP_PORT,
+        requireTls: policy.secureTransport,
         ...(user && password ? { credentials: { user, password } } : {}),
+        ...(settings.EMAIL_ALLOWED_RECIPIENTS
+          ? { allowedRecipients: settings.EMAIL_ALLOWED_RECIPIENTS }
+          : {}),
       };
     });
+
+export type EmailConfig = z.output<ReturnType<typeof emailSection>>;

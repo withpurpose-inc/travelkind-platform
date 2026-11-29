@@ -24,7 +24,7 @@ Needs Node 22.12 or later, pnpm, and Docker for the local database.
 ```sh
 pnpm install
 cp .env.example .env # settings for your machine
-docker compose up -d --wait # PostgreSQL on port 5433
+docker compose up -d --wait # PostgreSQL (port 5433) and a mail catcher
 pnpm release      # migrate the database, then set up the job queues
 pnpm dev          # web app on http://localhost:3000
 pnpm format       # rewrite files with Prettier
@@ -42,12 +42,17 @@ pnpm build
 Needing the database:
 
 ```sh
-# Not part of verify. Uses the compose.yaml server unless DATABASE_URL is exported.
+# Not part of verify. Uses the compose.yaml services: DATABASE_URL names another
+# database, and MAILPIT_HOST, MAILPIT_SMTP_PORT and MAILPIT_WEB_PORT another
+# mail catcher.
 pnpm test:integration
 pnpm db:generate      # after changing a table
 pnpm db:migrate       # after adding a migration
 pnpm jobs:setup       # after changing a queue's settings
 ```
+
+Mail sent on your machine goes no further than the mail catcher: read it at
+<http://localhost:8025>.
 
 Settings are listed in `.env.example`. The web server and the worker read
 `.env` at the repository root, and stop if a setting is missing or unsafe.
