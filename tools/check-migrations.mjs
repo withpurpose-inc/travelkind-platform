@@ -14,9 +14,9 @@ export const GENERATOR = path.join(repoRoot, "packages/db/node_modules/drizzle-k
 export function findDrift(databasePackage) {
   const committed = path.join(databasePackage, "drizzle");
   if (!fs.existsSync(committed)) return "There are no migrations.";
-  // Generated in a copy of the package, so that checking never changes the
-  // repository and drizzle.config.ts stays the one place that says where things
-  // are. The copy sits inside the package, where its libraries resolve.
+  // Generated in a copy of the whole package, so that checking never changes the
+  // repository, and the tool reads drizzle.config.ts as `pnpm db:generate`
+  // does. The copy sits inside the package, where its libraries resolve.
   const cache = path.join(databasePackage, "node_modules/.cache");
   fs.mkdirSync(cache, { recursive: true });
   const scratch = fs.mkdtempSync(path.join(cache, "drift-"));
@@ -42,7 +42,8 @@ export function findDrift(databasePackage) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const drift = findDrift(path.join(repoRoot, "packages/db"));
+  // Another database package can be named, as the tests do.
+  const drift = findDrift(process.argv[2] ?? path.join(repoRoot, "packages/db"));
   if (drift) {
     console.error(`${drift}\nRun \`pnpm db:generate\` and commit the result.`);
     process.exitCode = 1;

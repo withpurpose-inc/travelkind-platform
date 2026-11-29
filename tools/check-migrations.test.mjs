@@ -69,3 +69,23 @@ describe("migration drift", () => {
     expect(findDrift(copy)).not.toBeNull();
   });
 });
+
+describe("the db:check command", () => {
+  // The command as `pnpm db:check` runs it, here pointed at a copy.
+  const command = () => {
+    const script = path.join(repo, "tools/check-migrations.mjs");
+    return spawnSync(process.execPath, [script, copy], { encoding: "utf8" });
+  };
+
+  it("succeeds quietly when the migrations are current", () => {
+    expect(command()).toMatchObject({ status: 0, stdout: "", stderr: "" });
+  });
+
+  it("fails and says what to run when they are not", () => {
+    write("src/schema/probe.ts", table("name: text()"));
+    const run = command();
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("probe");
+    expect(run.stderr).toContain("Run `pnpm db:generate` and commit the result.");
+  });
+});
