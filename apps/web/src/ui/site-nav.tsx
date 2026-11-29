@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 import { WIDE_QUERY } from "./breakpoint";
+import { PageLink } from "./page-link";
 
 export type NavItem = Readonly<{ href: string; label: string; emphasis?: boolean }>;
 export type NavProps = Readonly<{
@@ -86,7 +86,7 @@ export function NavList({
         <ul className="flex flex-col gap-1 wide:flex-row wide:flex-wrap wide:items-center wide:gap-4.5 roomy:gap-5.5">
           {items.map((item) => (
             <li key={item.href}>
-              <Link
+              <PageLink
                 href={item.href}
                 onClick={() => close(menu.current)}
                 aria-current={item.href === current ? "page" : undefined}
@@ -94,7 +94,7 @@ export function NavList({
               >
                 {item.label}
                 {item.emphasis && <span aria-hidden="true">↗</span>}
-              </Link>
+              </PageLink>
             </li>
           ))}
         </ul>

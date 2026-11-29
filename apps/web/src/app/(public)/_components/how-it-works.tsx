@@ -1,7 +1,7 @@
 import { Eyebrow } from "@/ui/eyebrow";
 import { SectionHeading } from "@/ui/section-heading";
-import { siteCopy } from "../copy";
-import { homeSections } from "../routes";
+import { siteCopy } from "@/features/site/copy";
+import { homeSections } from "@/features/site/routes";
 
 const TITLE_ID = "how-it-works-title";
 const stepNumber = (index: number) => String(index + 1).padStart(2, "0");

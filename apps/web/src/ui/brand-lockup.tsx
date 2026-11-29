@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 import { WIDE_QUERY } from "./breakpoint";
+import { PageLink } from "./page-link";
 
 // The official logo, unchanged, beside the TRAVELKIND wordmark (D15).
 // The sizes in imageSizes are the --logo-width tokens.
@@ -26,7 +26,7 @@ type Props = Readonly<{ href: string; label: string; variant: keyof typeof VARIA
 export function BrandLockup({ href, label, variant }: Props) {
   const style = VARIANTS[variant];
   return (
-    <Link
+    <PageLink
       href={href}
       aria-label={label}
       className="tap-target shrink-0 gap-2.5 leading-none text-ink wide:gap-3.5"
@@ -45,6 +45,6 @@ export function BrandLockup({ href, label, variant }: Props) {
         <b className="font-bold">TRAVEL</b>
         <span className="font-light">KIND</span>
       </span>
-    </Link>
+    </PageLink>
   );
 }

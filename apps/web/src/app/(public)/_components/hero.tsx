@@ -1,8 +1,8 @@
 import { ActionLink } from "@/ui/action-link";
 import { Eyebrow } from "@/ui/eyebrow";
 import { StackedLines } from "@/ui/stacked-lines";
-import { siteCopy } from "../copy";
-import { routes } from "../routes";
+import { siteCopy } from "@/features/site/copy";
+import { routes } from "@/features/site/routes";
 
 export function Hero() {
   const { eyebrow, titleLines, intro, placeholder, action, note } = siteCopy.hero;

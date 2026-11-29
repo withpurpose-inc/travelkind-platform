@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { BrandLockup } from "./brand-lockup";
+import { PageLink } from "./page-link";
 import type { NavItem } from "./site-nav";
 
 type Props = Readonly<{
@@ -22,9 +22,9 @@ export function SiteFooter({ homeHref, homeLabel, note, label, items }: Props) {
             <ul className="flex flex-wrap gap-x-4 gap-y-3 wide:gap-x-5.5 wide:gap-y-4.5">
               {items.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="tap-target text-caption">
+                  <PageLink href={item.href} className="tap-target text-caption">
                     {item.label}
-                  </Link>
+                  </PageLink>
                 </li>
               ))}
             </ul>

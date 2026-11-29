@@ -25,11 +25,16 @@ export async function render(node: ReactNode): Promise<HTMLElement> {
 export const click = (element: Element) =>
   act(async () => void element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
+const browser = () => {
+  if (!window.happyDOM) throw new Error("this helper needs the happy-dom environment");
+  return window.happyDOM;
+};
+
+// Puts the pretend browser at an address, without loading anything.
+export const visit = (url: string): void => browser().setURL(url);
+
 // Changes the screen width. Media queries are re-evaluated, as in a browser.
-export function resizeTo(width: number): void {
-  if (!window.happyDOM) throw new Error("resizeTo needs the happy-dom environment");
-  window.happyDOM.setViewport({ width });
-}
+export const resizeTo = (width: number): void => browser().setViewport({ width });
 
 export async function unmountAll(): Promise<void> {
   await act(async () => mounted.splice(0).forEach((root) => root.unmount()));

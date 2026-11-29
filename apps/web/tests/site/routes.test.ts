@@ -5,13 +5,27 @@ import { describe, expect, it } from "vitest";
 import { footerLinks, headerLinks, homeSections, routes } from "@/features/site/routes";
 import { webRoot } from "../brand/css";
 
-const pages = path.join(webRoot, "src/app/(public)");
-const pageFile = (route: string) => path.join(pages, route, "page.tsx");
+const app = path.join(webRoot, "src/app");
+// Folders in brackets group pages and add nothing to the address.
+const addresses = fs
+  .readdirSync(app, { recursive: true, encoding: "utf8" })
+  .filter((file) => path.basename(file) === "page.tsx")
+  .map((file) => path.dirname(file).split(path.sep))
+  .map((folders) => `/${folders.filter((name) => !/^(\(.*\)|\.)$/.test(name)).join("/")}`);
 const linked = [...headerLinks, ...footerLinks].map((link) => link.href);
 
 describe("routes", () => {
-  it.each(Object.values(routes))("%s has a page", (route) => {
-    expect(fs.existsSync(pageFile(route))).toBe(true);
+  it("has exactly one page for each route and no other page", () => {
+    expect(addresses.sort()).toEqual(Object.values(routes).sort());
+  });
+
+  it.each([
+    ["the home page and legal pages", "(public)", ["", "contact", "terms", "privacy"]],
+    ["sign-in", "(auth)", ["sign-in"]],
+  ])("keeps %s in the %s area", (_, area, folders) => {
+    for (const folder of folders) {
+      expect(fs.existsSync(path.join(app, area, folder, "page.tsx"))).toBe(true);
+    }
   });
 
   it("has no link outside the known routes and home sections", () => {
@@ -20,14 +34,5 @@ describe("routes", () => {
       ...Object.values(homeSections).map((id) => `${routes.home}#${id}`),
     ]);
     expect(linked.filter((href) => !known.has(href))).toEqual([]);
-  });
-
-  it("has a page folder only for a known route", () => {
-    const folders = fs
-      .readdirSync(pages, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => `/${entry.name}`);
-    const known: ReadonlyArray<string> = Object.values(routes);
-    expect(folders.filter((folder) => !known.includes(folder))).toEqual([]);
   });
 });

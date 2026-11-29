@@ -14,7 +14,11 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       // Pages are covered by end-to-end tests, and the worker file only starts jobs.
-      include: ["packages/*/src/**/*.{ts,tsx}", "apps/web/src/{features,server,ui}/**/*.{ts,tsx}"],
+      include: [
+        "packages/*/src/**/*.{ts,tsx}",
+        "apps/web/src/{features,server,ui}/**/*.{ts,tsx}",
+        "apps/web/src/app/**/_components/**/*.{ts,tsx}",
+      ],
       exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts"],
       // House rule: above 90%.
       thresholds: { statements: 91, branches: 91, functions: 91, lines: 91 },

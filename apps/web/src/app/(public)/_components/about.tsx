@@ -1,8 +1,8 @@
 import { Eyebrow } from "@/ui/eyebrow";
 import { SectionHeading } from "@/ui/section-heading";
 import { StackedLines } from "@/ui/stacked-lines";
-import { siteCopy } from "../copy";
-import { homeSections } from "../routes";
+import { siteCopy } from "@/features/site/copy";
+import { homeSections } from "@/features/site/routes";
 
 export function About() {
   const { eyebrow, titleLines, placeholder, body } = siteCopy.about;

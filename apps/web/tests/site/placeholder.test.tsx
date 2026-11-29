@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 // Pages that are linked but not built say so, with the wireframe's wording.
 import { describe, expect, it } from "vitest";
+import * as signIn from "@/app/(auth)/sign-in/page";
 import * as contact from "@/app/(public)/contact/page";
 import * as forHosts from "@/app/(public)/for-hosts/page";
 import * as placements from "@/app/(public)/placements/page";
 import * as privacy from "@/app/(public)/privacy/page";
-import * as signIn from "@/app/(public)/sign-in/page";
 import * as terms from "@/app/(public)/terms/page";
 import { hrefs, render, texts } from "./render";
 

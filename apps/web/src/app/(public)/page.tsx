@@ -1,6 +1,6 @@
-import { About } from "@/features/site/home/about";
-import { Hero } from "@/features/site/home/hero";
-import { HowItWorks } from "@/features/site/home/how-it-works";
+import { About } from "./_components/about";
+import { Hero } from "./_components/hero";
+import { HowItWorks } from "./_components/how-it-works";
 
 export default function Home() {
   return (
