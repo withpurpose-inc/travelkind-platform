@@ -11,7 +11,7 @@
     "build": "pnpm -r build",
     "start:web": "pnpm --filter @travelkind/web start",
     "start:worker": "pnpm --filter @travelkind/worker start",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm unused && pnpm duplicates && pnpm build",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm unused && pnpm duplicates && pnpm db:check && pnpm build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "pnpm lint:root && pnpm --filter @travelkind/web lint && pnpm lint:boundaries && pnpm lint:size",
@@ -22,7 +22,11 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "unused": "knip --treat-config-hints-as-errors",
-    "duplicates": "jscpd"
+    "duplicates": "jscpd",
+    "db:generate": "pnpm --filter @travelkind/db generate",
+    "db:migrate": "pnpm --filter @travelkind/db migrate",
+    "db:check": "node tools/check-migrations.mjs",
+    "test:integration": "vitest run --config vitest.integration.config.mjs --coverage"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

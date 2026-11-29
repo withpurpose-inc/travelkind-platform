@@ -2,12 +2,14 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../../src";
 import { problemsWith } from "./problems";
-import { LOCAL, PRODUCTION, without } from "./settings";
+import { LOCAL, OPTIONAL, PRODUCTION, without } from "./settings";
 
 const refusal = (settings: Parameters<typeof problemsWith>[0]) => problemsWith(settings).join("\n");
 
 describe("missing settings", () => {
-  it.each(Object.keys(PRODUCTION))("refuses production without %s", (name) => {
+  const required = Object.keys(PRODUCTION).filter((name) => !OPTIONAL.includes(name));
+
+  it.each(required)("refuses production without %s", (name) => {
     expect(refusal(without(PRODUCTION, name))).toContain(`${name}: `);
   });
 
@@ -106,6 +108,12 @@ describe("malformed values", () => {
   it.each(["0", "65536", "abc", "25.5", "-25", "1e3"])("refuses mail port %s", (SMTP_PORT) => {
     expect(problemsWith({ ...PRODUCTION, SMTP_PORT })).toEqual([
       "SMTP_PORT: must be a whole number from 1 to 65535",
+    ]);
+  });
+
+  it.each(["0", "101", "ten", "2.5", "-1"])("refuses a pool of %s connections", (size) => {
+    expect(problemsWith({ ...PRODUCTION, DATABASE_POOL_SIZE: size })).toEqual([
+      "DATABASE_POOL_SIZE: must be a whole number from 1 to 100",
     ]);
   });
 

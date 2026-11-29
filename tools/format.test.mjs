@@ -8,6 +8,8 @@ import { listFiles, readJson, repoRoot as repo } from "./repo-files.mjs";
 const ignorePath = [".gitignore", ".prettierignore"].map((file) => path.join(repo, file));
 // Files another tool writes, in its own style.
 const OWNED_ELSEWHERE = ["apps/web/AGENTS.md", "pnpm-lock.yaml", "pnpm-workspace.yaml"];
+// drizzle-kit writes everything here, a new file for each migration.
+const MIGRATIONS = "packages/db/drizzle/";
 
 const info = (file) => getFileInfo(path.join(repo, file), { ignorePath });
 
@@ -31,7 +33,7 @@ describe("format check coverage", () => {
     const files = await formattableFiles();
     const results = await Promise.all(files.map(async (file) => [file, await info(file)]));
     const ignored = results.filter(([, result]) => result.ignored).map(([file]) => file);
-    expect(ignored.sort()).toEqual(OWNED_ELSEWHERE);
+    expect(ignored.filter((file) => !file.startsWith(MIGRATIONS)).sort()).toEqual(OWNED_ELSEWHERE);
   });
 
   it.each([

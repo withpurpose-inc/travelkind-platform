@@ -1,10 +1,13 @@
 // The PostgreSQL connection (ADR-02).
 import { z } from "zod";
-import { oneOf, required } from "./fields";
+import { oneOf, required, wholeNumber } from "./fields";
 import type { Policy } from "./policy";
 
 const PROTOCOLS = ["postgres:", "postgresql:"];
 const ENCRYPTED_MODES = ["require", "verify-ca", "verify-full"];
+// Hosts limit connections, so one process takes a modest share unless told.
+const DEFAULT_POOL_SIZE = 10;
+const MAX_POOL_SIZE = 100;
 
 // The host is in the address itself, or in ?host= for a local socket.
 const isPostgres = (address: string) => {
@@ -30,5 +33,9 @@ export const databaseSection = (policy: Policy) =>
         .refine((address) => !policy.secureTransport || isEncrypted(address), {
           error: `outside local and ci, sslmode ${oneOf(ENCRYPTED_MODES)}`,
         }),
+      DATABASE_POOL_SIZE: wholeNumber(MAX_POOL_SIZE).default(DEFAULT_POOL_SIZE),
     })
-    .transform((settings) => ({ url: settings.DATABASE_URL }));
+    .transform((settings) => ({
+      url: settings.DATABASE_URL,
+      poolSize: settings.DATABASE_POOL_SIZE,
+    }));

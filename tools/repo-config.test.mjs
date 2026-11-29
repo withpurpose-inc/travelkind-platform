@@ -45,6 +45,10 @@ describe("workspace configuration", () => {
   it("runs every root check script from verify", () => {
     const { scripts } = read("package.json");
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
+    // These write or apply migrations.
+    notChecks.push("db:generate", "db:migrate");
+    // Needs a database server, so it is run beside verify (CI gets a job for it).
+    notChecks.push("test:integration");
     const reached = scriptsReachedFromVerify(scripts);
     const skipped = Object.keys(scripts).filter(
       (name) => !notChecks.includes(name) && !reached.has(name),
@@ -62,7 +66,7 @@ describe("workspace configuration", () => {
     const skipped = workspaces.flatMap((dir) => {
       const { name, scripts: own = {} } = read(`${dir}/package.json`);
       return Object.keys(own)
-        .filter((script) => !["dev", "start"].includes(script))
+        .filter((script) => !["dev", "start", "generate", "migrate"].includes(script))
         .filter((script) => !run.has(`pnpm -r ${script}`))
         .filter((script) => !run.has(`pnpm --filter ${name} ${script}`))
         .map((script) => `${name}: ${script}`);
@@ -79,6 +83,24 @@ describe("workspace configuration", () => {
     // Only "&&" may join commands. ";", "||", "|" and "&" can hide a failure.
     const joinedUnsafely = commands.filter((command) => /[;|&]/.test(command.replaceAll("&&", "")));
     expect(joinedUnsafely).toEqual([]);
+  });
+
+  it("keeps the tests that need a database out of verify, and runs them elsewhere", async () => {
+    const [{ default: unit }, { default: integration }] = await Promise.all([
+      import("../vitest.config.mjs"),
+      import("../vitest.integration.config.mjs"),
+    ]);
+    const needsDatabase = "packages/db/tests/integration/transaction.test.ts";
+    const matches = (patterns) =>
+      patterns.some((pattern) => path.matchesGlob(needsDatabase, pattern));
+    expect(matches(unit.test.include) && !matches(unit.test.exclude)).toBe(false);
+    expect(matches(integration.test.include)).toBe(true);
+    // Each source file's coverage is measured by exactly one of the two.
+    const source = "packages/db/src/transaction.ts";
+    const covers = ({ test: { coverage } }) =>
+      coverage.include.some((pattern) => path.matchesGlob(source, pattern)) &&
+      !(coverage.exclude ?? []).some((pattern) => path.matchesGlob(source, pattern));
+    expect([covers(unit), covers(integration)]).toEqual([false, true]);
   });
 
   it("builds every TypeScript config on the shared base", () => {

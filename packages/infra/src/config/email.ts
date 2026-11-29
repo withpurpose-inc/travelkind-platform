@@ -1,16 +1,10 @@
 // Which email adapter sends, and its settings (ADR-06). Mailgun arrives in M1.
 import { z } from "zod";
-import { FAKE, fakeAllowed, oneOf, required } from "./fields";
+import { FAKE, fakeAllowed, oneOf, required, wholeNumber } from "./fields";
 import type { Policy } from "./policy";
 
 const PROVIDERS = ["smtp", FAKE] as const;
 const MAX_PORT = 65535;
-const PORT_RANGE = `must be a whole number from 1 to ${MAX_PORT}`;
-
-const port = required()
-  .regex(/^\d+$/, PORT_RANGE)
-  .transform(Number)
-  .pipe(z.number().min(1, PORT_RANGE).max(MAX_PORT, PORT_RANGE));
 
 // A name or IP address only: no scheme, path or port. An IPv6 address has
 // colons of its own, so only a single colon, or one after "]", starts a port.
@@ -31,7 +25,7 @@ const smtp = (policy: Policy) => {
     EMAIL_PROVIDER: z.literal(PROVIDERS[0]),
     EMAIL_FROM: sender,
     SMTP_HOST: host,
-    SMTP_PORT: port,
+    SMTP_PORT: wholeNumber(MAX_PORT),
     SMTP_USER: signIn,
     SMTP_PASSWORD: signIn,
   });

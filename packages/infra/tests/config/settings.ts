@@ -4,6 +4,7 @@
 export const PRODUCTION = {
   APP_ENV: "production",
   DATABASE_URL: "postgresql://app:db-pass@db.example.test:5432/travelkind?sslmode=require",
+  DATABASE_POOL_SIZE: "20",
   EMAIL_PROVIDER: "smtp",
   EMAIL_FROM: "no-reply@example.test",
   SMTP_HOST: "mail.example.test",
@@ -23,6 +24,9 @@ export const LOCAL = {
   JOBS_PROVIDER: "fake",
   JOBS_MODE: "worker",
 } as const;
+
+// Settings with a default, which may be left out.
+export const OPTIONAL = ["DATABASE_POOL_SIZE"];
 
 export type Settings = Readonly<Record<string, string | undefined>>;
 

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
@@ -18,6 +18,8 @@ export default defineConfig({
   },
   test: {
     include: ["{apps,packages}/*/{src,tests}/**/*.test.{ts,tsx}", "tools/**/*.test.mjs"],
+    // These need a database: vitest.integration.config.mjs runs them.
+    exclude: [...configDefaults.exclude, "**/tests/integration/**"],
     // The rule tests run real tools, which can be slow on a cold machine.
     testTimeout: 30_000,
     hookTimeout: 60_000,
@@ -29,7 +31,8 @@ export default defineConfig({
         "apps/web/src/{features,server,ui}/**/*.{ts,tsx}",
         "apps/web/src/app/**/_components/**/*.{ts,tsx}",
       ],
-      exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts"],
+      // db runs against a real PostgreSQL, so the integration run measures it.
+      exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts", "packages/db/src/**"],
       // House rule: above 90%.
       thresholds: { statements: 91, branches: 91, functions: 91, lines: 91 },
     },

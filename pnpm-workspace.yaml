@@ -4,11 +4,15 @@ packages:
 
 catalog:
   '@types/node': ^22
+  '@types/pg': ^8.23.1
   '@vitest/coverage-v8': ^5.1.2
+  drizzle-kit: ^0.31.11
+  drizzle-orm: ^0.45.4
   eslint: ^9.39.5
   happy-dom: ^21.0.4
   jscpd: ^5.4.3
   knip: ^6.49.0
+  pg: ^8.23.1
   prettier: ^3.10.1
   typescript: ^5.9.3
   vitest: ^5.1.2
@@ -20,3 +24,6 @@ ignoredBuiltDependencies:
   - esbuild
   - sharp
   - unrs-resolver
+
+overrides:
+  '@esbuild-kit/core-utils>esbuild': ^0.25.4

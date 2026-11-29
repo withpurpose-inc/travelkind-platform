@@ -8,6 +8,14 @@ export const FAKE = "fake";
 
 export const required = () => z.string({ error: "is required" });
 
+export const wholeNumber = (max: number) => {
+  const error = `must be a whole number from 1 to ${max}`;
+  return required()
+    .regex(/^\d+$/, error)
+    .transform(Number)
+    .pipe(z.number().min(1, error).max(max, error));
+};
+
 export const oneOf = (options: ReadonlyArray<string>) => `must be one of ${options.join(", ")}`;
 
 export const choice = <const Options extends readonly [string, ...string[]]>(options: Options) =>

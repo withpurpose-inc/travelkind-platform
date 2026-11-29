@@ -19,11 +19,13 @@ explained in `../docs/02-architecture.md` §2.
 
 ## Commands
 
-Needs Node 22.12 or later and pnpm.
+Needs Node 22.12 or later, pnpm, and Docker for the local database.
 
 ```sh
 pnpm install
 cp .env.example .env # settings for your machine
+docker compose up -d --wait # PostgreSQL on port 5433
+pnpm db:migrate
 pnpm dev          # web app on http://localhost:3000
 pnpm format       # rewrite files with Prettier
 pnpm verify       # everything below, as CI runs it
@@ -33,7 +35,16 @@ pnpm typecheck
 pnpm test         # tests and coverage
 pnpm unused       # unused files, exports and dependencies
 pnpm duplicates   # copied blocks of code
+pnpm db:check     # migrations match the tables
 pnpm build
+```
+
+Needing the database:
+
+```sh
+# Not part of verify. Uses the compose.yaml server unless DATABASE_URL is exported.
+pnpm test:integration
+pnpm db:generate      # after changing a table
 ```
 
 Settings are listed in `.env.example`. The web server and the worker read

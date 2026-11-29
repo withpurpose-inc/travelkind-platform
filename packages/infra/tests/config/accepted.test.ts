@@ -8,7 +8,7 @@ describe("accepted settings", () => {
   it("gives a complete production configuration", () => {
     expect(loadConfig(PRODUCTION)).toEqual({
       appEnv: "production",
-      database: { url: PRODUCTION.DATABASE_URL },
+      database: { url: PRODUCTION.DATABASE_URL, poolSize: 20 },
       email: {
         provider: "smtp",
         from: "no-reply@example.test",
@@ -27,7 +27,7 @@ describe("accepted settings", () => {
   it("gives a minimal local configuration", () => {
     expect(loadConfig(LOCAL)).toEqual({
       appEnv: "local",
-      database: { url: LOCAL.DATABASE_URL },
+      database: { url: LOCAL.DATABASE_URL, poolSize: 10 },
       email: { provider: "fake" },
       jobs: { provider: "fake", mode: "worker" },
     });
@@ -72,6 +72,11 @@ describe("accepted settings", () => {
   it("ignores settings for ports that do not exist yet", () => {
     const later = { AUTH_PROVIDER: "x", STORAGE_PROVIDER: "x", PAYMENT_PROVIDER: "x" };
     expect(problemsWith({ ...LOCAL, ...later })).toEqual([]);
+  });
+
+  it.each(["1", "100"])("accepts a pool of %s connections", (size) => {
+    const { database } = loadConfig({ ...LOCAL, DATABASE_POOL_SIZE: size });
+    expect(database.poolSize).toBe(Number(size));
   });
 
   it.each(["1", "65535"])("accepts mail port %s", (SMTP_PORT) => {

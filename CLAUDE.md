@@ -8,9 +8,12 @@ Read before writing code:
 
 ## Before calling work done
 
-Run `pnpm verify` (what CI runs, apart from `pnpm audit`). Never weaken or
-remove a check to make code pass. If a rule is wrong, say so and change it on
-purpose, with its failing example.
+Run `pnpm verify` (what CI runs, apart from `pnpm audit`). After changing
+database code also run `pnpm test:integration` (it needs
+`docker compose up -d --wait`).
+
+Never weaken or remove a check to make code pass. If a rule is wrong, say so
+and change it on purpose, with its failing example.
 
 ## Where code goes
 
