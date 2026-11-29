@@ -4,7 +4,7 @@ import { Pool } from "pg";
 import limits from "./connection-limits.json";
 import { createTransaction } from "./transaction";
 
-export type DatabaseSettings = Readonly<{ url: string; poolSize: number }>;
+type DatabaseSettings = Readonly<{ url: string; poolSize: number }>;
 
 export type Database = Readonly<{ transaction: Transaction; close: () => Promise<void> }>;
 

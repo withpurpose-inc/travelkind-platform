@@ -4,7 +4,7 @@ import path from "node:path";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import config from "../../drizzle.config";
-import { copyWithMigration, runMigrate } from "./migrate-command";
+import { copyPackage, copyWithMigration, runMigrate } from "./migrate-command";
 import { createTestDatabase, databasePackage, query, type TestDatabase } from "./server";
 import { silentServer } from "./silent-server";
 
@@ -71,6 +71,19 @@ describe("migrations", () => {
     const run = await runMigrate("");
     expect(run.status).toBe(1);
     expect(run.output).toContain("DATABASE_URL is not set");
+  });
+});
+
+describe("the repository's .env", () => {
+  const url = emptyDatabase();
+
+  it("supplies the address when nothing else does", async () => {
+    const copy = copyPackage();
+    fs.writeFileSync(path.join(copy.root, ".env"), `DATABASE_URL=${url()}\n`);
+    const run = await runMigrate(undefined, copy.folder);
+    copy.remove();
+    expect(run.status, run.output).toBe(0);
+    expect(await query(url(), APPLIED)).toHaveLength(generated.length);
   });
 });
 

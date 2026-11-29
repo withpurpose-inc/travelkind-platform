@@ -5,9 +5,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { databasePackage } from "./server";
 
-export type Run = Readonly<{ status: number | null; output: string }>;
+type Run = Readonly<{ status: number | null; output: string }>;
 
-export function runMigrate(url: string, folder = databasePackage): Promise<Run> {
+// With no `url`, the command is left to find the address itself.
+export function runMigrate(url: string | undefined, folder = databasePackage): Promise<Run> {
   const child = spawn("pnpm", ["run", "migrate"], {
     cwd: folder,
     env: { ...process.env, DATABASE_URL: url },
@@ -18,15 +19,22 @@ export function runMigrate(url: string, folder = databasePackage): Promise<Run> 
   return new Promise((resolve) => child.on("close", (status) => resolve({ status, output })));
 }
 
-// A copy of the package whose first migration is `sql`. It sits inside the
-// package, so that its libraries still resolve.
-export function copyWithMigration(tag: string, sql: string) {
+// A copy of the package, at packages/db below a root of its own as in the
+// repository. It sits inside the package, so that its libraries still resolve.
+export function copyPackage() {
   const cache = path.join(databasePackage, "node_modules/.cache");
   fs.mkdirSync(cache, { recursive: true });
-  const folder = fs.mkdtempSync(path.join(cache, "migration-"));
+  const root = fs.mkdtempSync(path.join(cache, "migration-"));
+  const folder = path.join(root, "packages/db");
   for (const entry of ["bin", "drizzle", "src", "package.json"]) {
     fs.cpSync(path.join(databasePackage, entry), path.join(folder, entry), { recursive: true });
   }
-  fs.writeFileSync(path.join(folder, `drizzle/${tag}.sql`), sql);
-  return { folder, remove: () => fs.rmSync(folder, { recursive: true, force: true }) };
+  return { root, folder, remove: () => fs.rmSync(root, { recursive: true, force: true }) };
+}
+
+// A copy whose first migration is `sql`.
+export function copyWithMigration(tag: string, sql: string) {
+  const copy = copyPackage();
+  fs.writeFileSync(path.join(copy.folder, `drizzle/${tag}.sql`), sql);
+  return copy;
 }

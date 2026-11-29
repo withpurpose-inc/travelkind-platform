@@ -17,7 +17,8 @@ const client = new pg.Client({ ...limits, connectionString: url });
 await client.connect();
 try {
   // Only one migration runs at a time: another waits here, then finds the work
-  // done. The lock is released when the connection closes.
+  // done. The lock is released when the connection closes, so DATABASE_URL must
+  // not go through a transaction-mode pooler, which would keep it held.
   await client.query("SELECT pg_advisory_lock(hashtext('travelkind migrations'))");
   await migrate(drizzle(client), {
     migrationsFolder: path.join(import.meta.dirname, "../drizzle"),
