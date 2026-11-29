@@ -3,17 +3,18 @@ import Link from "next/link";
 import { WIDE_QUERY } from "./breakpoint";
 
 // The official logo, unchanged, beside the TRAVELKIND wordmark (D15).
+// The sizes in imageSizes are the --logo-width tokens.
 export const LOGO = { src: "/brand/travelkind-main-logo.png", width: 1264, height: 704 } as const;
 
 const VARIANTS = {
   header: {
-    image: "w-15 wide:w-19.5",
+    image: "w-(--logo-width-narrow) wide:w-(--logo-width)",
     imageSizes: `${WIDE_QUERY} 78px, 60px`,
     loading: "eager",
     wordmark: "text-wordmark-narrow wide:text-wordmark",
   },
   footer: {
-    image: "w-15",
+    image: "w-(--logo-width-narrow)",
     imageSizes: "60px",
     loading: "lazy",
     wordmark: "text-wordmark-footer-narrow wide:text-wordmark-footer",

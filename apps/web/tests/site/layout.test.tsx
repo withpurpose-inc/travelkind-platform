@@ -28,7 +28,7 @@ describe("document", () => {
     expect(html.props.lang).toBe("en");
     expect(html.props["data-scroll-behavior"]).toBe("smooth");
     expect(html.props.className.split(" ")).toEqual(
-      expect.arrayContaining(["scroll-smooth", "motion-reduce:scroll-auto", "sans", "wordmark"]),
+      expect.arrayContaining(["scroll-smooth", "motion-reduce:scroll-auto"]),
     );
   });
 

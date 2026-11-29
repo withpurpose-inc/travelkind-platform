@@ -117,10 +117,6 @@
   --text-heading: 1.875rem;
   --text-heading-narrow: 1.625rem;
   --text-hero: clamp(2.625rem, 6vw, 4.5rem);
-  --text-wordmark: 2.75rem;
-  --text-wordmark-narrow: 2.25rem;
-  --text-wordmark-footer: 2.125rem;
-  --text-wordmark-footer-narrow: 2rem;
   --lh-hero: 1.06;
   --lh-heading: 1.2;
   --lh-subheading: 1.35;
@@ -128,6 +124,16 @@
   --tracking-hero-narrow: -0.0625rem;
   --tracking-heading: -0.04375rem;
   --tracking-subheading: -0.01875rem;
+
+  /* ---- the logo ---- */
+  /* Pixels, as in the wireframe: the logo keeps its size when the reader
+     enlarges text, so it never pushes a phone screen sideways. */
+  --logo-width: 78px;
+  --logo-width-narrow: 60px;
+  --text-wordmark: 44px;
+  --text-wordmark-narrow: 36px;
+  --text-wordmark-footer: 34px;
+  --text-wordmark-footer-narrow: 32px;
 
   /* ---- page column and focus ---- */
   --layout-width: 70rem;

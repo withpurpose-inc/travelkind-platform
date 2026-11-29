@@ -66,6 +66,10 @@ describe("brand theme", () => {
     expect(rem).toMatch(/rem$/);
   });
 
+  it("lets a long word in a heading break instead of widening the page", () => {
+    expect(css).toMatch(/h1, h2, h3 \{\s*overflow-wrap: anywhere;/);
+  });
+
   it("changes layout where the components expect it to", () => {
     const breakpoint = /--breakpoint-wide:\s*([^;]+);/.exec(readSource("ui/theme.css"))?.[1];
     expect(WIDE_QUERY).toBe(`(min-width: ${breakpoint})`);

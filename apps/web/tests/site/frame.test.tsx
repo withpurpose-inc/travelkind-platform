@@ -3,6 +3,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SiteFrame } from "@/features/site/site-frame";
 import { LOGO } from "@/ui/brand-lockup";
+import { WIDE_QUERY } from "@/ui/breakpoint";
+import { readSource, readTokens, TOKENS_FILE } from "../brand/css";
 import { click, hrefs, render, resizeTo, texts, unmountAll } from "./render";
 
 const location = vi.hoisted(() => ({ path: "/" }));
@@ -193,6 +195,26 @@ describe("brand", () => {
   it("loads the header logo at once and the footer logo when needed", () => {
     expect(page.querySelector("header img")?.getAttribute("loading")).toBe("eager");
     expect(page.querySelector("footer img")?.getAttribute("loading")).toBe("lazy");
+  });
+
+  const tokens = readTokens(readSource(TOKENS_FILE));
+  const LOGO_SIZES = ["--logo-width", "--logo-width-narrow"].concat(
+    ["", "-narrow", "-footer", "-footer-narrow"].map((suffix) => `--text-wordmark${suffix}`),
+  );
+
+  it.each(LOGO_SIZES)("keeps %s when the reader enlarges text, so it fits a phone", (name) => {
+    expect(tokens.get(name)).toMatch(/^\d+px$/);
+  });
+
+  it("tells the browser the width each logo is drawn at", () => {
+    const wide = tokens.get("--logo-width");
+    const narrow = tokens.get("--logo-width-narrow");
+    const sizes = (area: string) => page.querySelector(`${area} img`)?.getAttribute("sizes");
+    expect(sizes("header")).toBe(`${WIDE_QUERY} ${wide}, ${narrow}`);
+    expect(sizes("footer")).toBe(narrow);
+    expect(page.querySelector("header img")?.className).toContain("w-(--logo-width-narrow)");
+    expect(page.querySelector("header img")?.className).toContain("wide:w-(--logo-width)");
+    expect(page.querySelector("footer img")?.className).toContain("w-(--logo-width-narrow)");
   });
 
   it("serves the official logo file", () => {
