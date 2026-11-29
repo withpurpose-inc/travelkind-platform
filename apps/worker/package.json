@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "esbuild": "^0.28.2",
+    "esbuild": "catalog:",
     "typescript": "catalog:"
   }
 }

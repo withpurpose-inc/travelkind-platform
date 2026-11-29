@@ -1,6 +1,7 @@
 // What a job queue contract case works with, and the steps the cases share.
 import type { Job, JobHandlers, JobQueue, Transaction } from "@travelkind/core";
 import type { QueueSettings } from "../../../src/jobs/queue-settings";
+import { QUEUES } from "../../../src/jobs/queues";
 
 export type JobQueueSubject = Readonly<{
   transaction: Transaction;
@@ -10,10 +11,12 @@ export type JobQueueSubject = Readonly<{
   patienceMs: number;
 }>;
 
-// The queue settings every adapter is given for the contract.
+// The queue settings every adapter is given for the contract: the app's own, but
+// with the attempts the cases count, and no wait between them.
 export const CONTRACT_QUEUES: QueueSettings = {
-  "email.send": { attempts: 3, deadLetter: "email.failed" },
-  "email.failed": { attempts: 1 },
+  ...QUEUES,
+  "email.send": { ...QUEUES["email.send"], attempts: 3, retryDelaySeconds: 0, backoff: false },
+  "email.failed": { ...QUEUES["email.failed"], attempts: 1 },
 };
 
 type Seen = Job<"email.send">;

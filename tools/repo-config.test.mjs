@@ -45,8 +45,8 @@ describe("workspace configuration", () => {
   it("runs every root check script from verify", () => {
     const { scripts } = read("package.json");
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
-    // These write or apply migrations.
-    notChecks.push("db:generate", "db:migrate");
+    // These write migrations, or change a database as a release does.
+    notChecks.push("db:generate", "db:migrate", "jobs:setup", "release");
     // Needs a database server, so it is run beside verify (CI gets a job for it).
     notChecks.push("test:integration");
     const reached = scriptsReachedFromVerify(scripts);
@@ -66,7 +66,7 @@ describe("workspace configuration", () => {
     const skipped = workspaces.flatMap((dir) => {
       const { name, scripts: own = {} } = read(`${dir}/package.json`);
       return Object.keys(own)
-        .filter((script) => !["dev", "start", "generate", "migrate"].includes(script))
+        .filter((script) => !["dev", "start", "generate", "migrate", "setup-jobs"].includes(script))
         .filter((script) => !run.has(`pnpm -r ${script}`))
         .filter((script) => !run.has(`pnpm --filter ${name} ${script}`))
         .map((script) => `${name}: ${script}`);
@@ -96,11 +96,18 @@ describe("workspace configuration", () => {
     expect(matches(unit.test.include) && !matches(unit.test.exclude)).toBe(false);
     expect(matches(integration.test.include)).toBe(true);
     // Each source file's coverage is measured by exactly one of the two.
-    const source = "packages/db/src/transaction.ts";
-    const covers = ({ test: { coverage } }) =>
+    const covers = ({ test: { coverage } }, source) =>
       coverage.include.some((pattern) => path.matchesGlob(source, pattern)) &&
       !(coverage.exclude ?? []).some((pattern) => path.matchesGlob(source, pattern));
-    expect([covers(unit), covers(integration)]).toEqual([false, true]);
+    const measuredBy = (source) => [covers(unit, source), covers(integration, source)];
+    const server = ["db/src/transaction.ts", "infra/src/adapters/jobs/pg-boss/run.ts"];
+    for (const source of server) {
+      expect(measuredBy(`packages/${source}`), source).toEqual([false, true]);
+    }
+    const memory = ["infra/src/adapters/jobs/fake/index.ts", "infra/src/jobs/queues.ts"];
+    for (const source of memory) {
+      expect(measuredBy(`packages/${source}`), source).toEqual([true, false]);
+    }
   });
 
   it("builds every TypeScript config on the shared base", () => {

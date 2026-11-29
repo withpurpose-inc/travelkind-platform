@@ -1,8 +1,11 @@
-// An in-memory job queue, for tests. It joins the fake transaction.
+// An in-memory job queue, for tests. It joins the fake transaction. Of the queue
+// settings it uses the attempts and the dead letter queue: it retries at once,
+// and never expires or drops a job.
 import { setTimeout as pause } from "node:timers/promises";
 import type { JobData, JobHandlers, JobQueue, QueueName } from "@travelkind/core";
 import type { QueueSettings } from "../../../jobs/queue-settings";
 import { onCommit } from "../../transaction/fake";
+import { timeOf } from "../due-time";
 
 type Waiting<Name extends QueueName = QueueName> = {
   [Queue in Name]: Readonly<{ queue: Queue; data: JobData[Queue]; due: number; failures: number }>;
@@ -10,14 +13,6 @@ type Waiting<Name extends QueueName = QueueName> = {
 
 // How long an idle worker waits before looking again.
 const IDLE_PAUSE_MS = 5;
-
-// An unreadable date compares as neither before nor after any time, so a job or
-// a run would wait on it for ever.
-function timeOf(date: Date, name: string): number {
-  const time = date.getTime();
-  if (Number.isNaN(time)) throw new RangeError(`${name} is not a date`);
-  return time;
-}
 
 export function createFakeJobQueue(settings: QueueSettings): JobQueue {
   const waiting: Waiting[] = [];

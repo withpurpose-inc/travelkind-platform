@@ -1,6 +1,7 @@
 // Tests against a real PostgreSQL server (`docker compose up -d --wait`). Kept
 // apart so that `pnpm verify` needs no services.
 import { defineConfig } from "vitest/config";
+import { SERVER_CODE } from "./tools/server-code.mjs";
 
 export default defineConfig({
   test: {
@@ -10,7 +11,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       // The code only a real database can exercise.
-      include: ["packages/db/src/**/*.ts"],
+      include: SERVER_CODE,
       reportsDirectory: "coverage/integration",
       // House rule: above 90%.
       thresholds: { statements: 91, branches: 91, functions: 91, lines: 91 },

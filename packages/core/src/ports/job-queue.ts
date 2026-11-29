@@ -2,6 +2,9 @@
 import type { TransactionContext } from "./transaction";
 
 type NotificationJob = Readonly<{ notificationId: string }>;
+// The link is in the job because it is saved nowhere else.
+type AuthEmailJob = NotificationJob & Readonly<{ link: string }>;
+type FeeDueJob = Readonly<{ applicationId: string }>;
 
 // Each queue and what its jobs carry. A feature adds its queue here.
 export type JobData = Readonly<{
@@ -9,6 +12,12 @@ export type JobData = Readonly<{
   "email.send": NotificationJob;
   // The email.send jobs that ran out of attempts.
   "email.failed": NotificationJob;
+  // Send a verification, reset or invite link.
+  "email.auth": AuthEmailJob;
+  // Say that an application's fee is now due.
+  "fee.due": FeeDueJob;
+  // The fee.due jobs that ran out of attempts.
+  "fee.due.failed": FeeDueJob;
 }>;
 
 export type QueueName = keyof JobData;

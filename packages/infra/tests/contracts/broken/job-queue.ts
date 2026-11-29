@@ -66,7 +66,9 @@ const shares: Break = (real) => {
       latest = data;
       return real.enqueue(context, queue, data, options);
     },
-    ...aroundHandler((handle) => (job) => handle({ ...job, data: latest ?? job.data }))(real),
+    ...aroundHandler((handle) => (job) => handle({ ...job, data: { ...job.data, ...latest } }))(
+      real,
+    ),
   };
 };
 
@@ -147,7 +149,7 @@ export const BROKEN_JOB_QUEUES = {
   "stops trying once an attempt succeeds": broken(retriesSuccess),
   "moves a job that ran out of attempts to the dead letter queue": broken((real) => real, {
     ...CONTRACT_QUEUES,
-    "email.send": { attempts: 3 },
+    "email.send": { ...CONTRACT_QUEUES["email.send"], deadLetter: undefined },
   }),
   "does not let a failing job stop the others": broken(givesUp),
   "leaves the jobs of a queue without a handler for later": broken(takesAll),

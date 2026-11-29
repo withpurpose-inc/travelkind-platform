@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./auth-schema": "./src/schema/auth.ts",
+    "./connection-limits": "./src/connection-limits.json",
     "./transaction": "./src/transaction.ts"
   },
   "scripts": {

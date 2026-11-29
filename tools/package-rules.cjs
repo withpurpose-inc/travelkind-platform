@@ -18,6 +18,7 @@ const PROVIDER_LIBS = {
 const DB_INDEX = "^packages/db/src/index\\.ts$";
 const DB_AUTH_SCHEMA = "^packages/db/src/schema/auth\\.ts$";
 const DB_TRANSACTION = "^packages/db/src/transaction\\.ts$";
+const DB_LIMITS = "^packages/db/src/connection-limits\\.json$";
 
 // Contract and integration tests of the adapters work against the real database.
 const INFRA_TESTS = "packages/infra/tests/";
@@ -68,12 +69,13 @@ const packageRules = [
     DB_TRANSACTION,
     `packages/infra/src/adapters/jobs/|${INFRA_TESTS}`,
   ),
+  dbDoor("db-limits-only-jobs", DB_LIMITS, "packages/infra/src/adapters/jobs/"),
   {
     name: "db-no-deep-imports",
     from: { pathNot: "^packages/db/" },
     to: {
       path: "^packages/db/",
-      pathNot: [DB_INDEX, DB_AUTH_SCHEMA, DB_TRANSACTION],
+      pathNot: [DB_INDEX, DB_AUTH_SCHEMA, DB_TRANSACTION, DB_LIMITS],
     },
   },
   {

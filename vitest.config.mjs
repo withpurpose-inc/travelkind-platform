@@ -1,5 +1,6 @@
 import path from "node:path";
 import { configDefaults, defineConfig } from "vitest/config";
+import { SERVER_CODE } from "./tools/server-code.mjs";
 
 export default defineConfig({
   resolve: {
@@ -31,8 +32,8 @@ export default defineConfig({
         "apps/web/src/{features,server,ui}/**/*.{ts,tsx}",
         "apps/web/src/app/**/_components/**/*.{ts,tsx}",
       ],
-      // db runs against a real PostgreSQL, so the integration run measures it.
-      exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts", "packages/db/src/**"],
+      // The integration run measures what needs a real server.
+      exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts", ...SERVER_CODE],
       // House rule: above 90%.
       thresholds: { statements: 91, branches: 91, functions: 91, lines: 91 },
     },
