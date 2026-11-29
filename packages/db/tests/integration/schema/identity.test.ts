@@ -6,7 +6,6 @@ import { authIdentity, user, userRole } from "../../../src/schema/identity";
 import { migratedDatabase } from "./migrated";
 
 const database = migratedDatabase();
-const NOBODY = "00000000-0000-0000-0000-000000000000";
 
 describe("user", () => {
   it("is given an ID, times, a first version and no verified email", async () => {
@@ -80,24 +79,6 @@ describe("auth_identity", () => {
       database.refusal((s) => s.insert(authIdentity).values({ ...link, userId: second.id })),
     ).resolves.toBe("auth_identity_provider_subject_pk");
   });
-
-  it("needs a user that exists", async () => {
-    await expect(
-      database.refusal((session) =>
-        session.insert(authIdentity).values({ userId: NOBODY, provider: "one", subject: "abc" }),
-      ),
-    ).resolves.toBe("auth_identity_user_id_user_id_fk");
-  });
-
-  it("keeps its user from being removed", async () => {
-    const { id: userId } = await database.addUser();
-    await database.write((s) =>
-      s.insert(authIdentity).values({ userId, provider: "one", subject: "abc" }),
-    );
-    await expect(database.refusal((session) => session.delete(user))).resolves.toBe(
-      "auth_identity_user_id_user_id_fk",
-    );
-  });
 });
 
 describe("user_role", () => {
@@ -110,12 +91,6 @@ describe("user_role", () => {
     await expect(database.refusal((s) => s.insert(userRole).values(rows[0]))).resolves.toBe(
       "user_role_user_id_role_pk",
     );
-  });
-
-  it("belongs to a user who exists", async () => {
-    await expect(
-      database.refusal((s) => s.insert(userRole).values({ userId: NOBODY, role: "admin" })),
-    ).resolves.toBe("user_role_user_id_user_id_fk");
   });
 
   it("refuses a role core does not list", async () => {

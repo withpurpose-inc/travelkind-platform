@@ -1,0 +1,71 @@
+// A row can only name a user who exists, and keeps that user from being
+// removed, whichever table it is in (docs/03).
+import { SYSTEM_ACTOR } from "@travelkind/core";
+import { getTableName } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { auditEvent } from "../../../src/schema/audit";
+import { contentBlock, contentOverride } from "../../../src/schema/content";
+import { authIdentity, user, userRole } from "../../../src/schema/identity";
+import { notification } from "../../../src/schema/notification";
+import type { Session } from "../../../src/transaction";
+import { migratedDatabase } from "./migrated";
+import { TABLES } from "./tables";
+
+const database = migratedDatabase();
+const NOBODY = "00000000-0000-0000-0000-000000000000";
+
+type Naming = (session: Session, userId: string) => Promise<object>;
+
+// One row naming a user, for each reference, by the constraint that guards it.
+const REFERENCES: Readonly<Record<string, Naming>> = {
+  auth_identity_user_id_user_id_fk: (session, userId) =>
+    session.insert(authIdentity).values({ userId, provider: "one", subject: "abc" }),
+  user_role_user_id_user_id_fk: (session, userId) =>
+    session.insert(userRole).values({ userId, role: "admin" }),
+  audit_event_actor_user_id_user_id_fk: (session, actorUserId) =>
+    session.insert(auditEvent).values({
+      actorUserId,
+      actorRole: SYSTEM_ACTOR,
+      action: "created",
+      entityType: "user",
+      entityId: NOBODY,
+    }),
+  notification_recipient_user_id_user_id_fk: (session, recipientUserId) =>
+    session.insert(notification).values({
+      recipientUserId,
+      eventType: "test.event",
+      recipientEmail: "person@example.test",
+      role: "volunteer",
+      templateKey: "email.test",
+      purpose: "information",
+    }),
+  content_block_updated_by_user_id_fk: (session, updatedBy) =>
+    session.insert(contentBlock).values({ key: "home.lead", body: "[placeholder]", updatedBy }),
+  content_override_updated_by_user_id_fk: (session, updatedBy) =>
+    session
+      .insert(contentOverride)
+      .values({ fieldSetKey: "placement", target: "field", targetKey: "title", updatedBy }),
+};
+
+describe("a reference to a user", () => {
+  it("is tried here, for every one the tables declare", () => {
+    const declared = TABLES.flatMap((table) => table.foreignKeys)
+      .filter((key) => getTableName(key.reference().foreignTable) === getTableName(user))
+      .map((key) => key.getName());
+    expect(Object.keys(REFERENCES).sort()).toEqual(declared.sort());
+  });
+
+  it.each(Object.entries(REFERENCES))("needs a user that exists: %s", async (constraint, name) => {
+    await expect(database.refusal((session) => name(session, NOBODY))).resolves.toBe(constraint);
+  });
+
+  it.each(Object.entries(REFERENCES))(
+    "keeps its user from being removed: %s",
+    async (constraint, name) => {
+      const { id } = await database.addUser();
+      await database.write((session) => name(session, id));
+      await expect(database.refusal((session) => session.delete(user))).resolves.toBe(constraint);
+      expect(await database.readUser(id)).toMatchObject({ id });
+    },
+  );
+});

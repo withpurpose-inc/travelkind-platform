@@ -1,0 +1,13 @@
+// Every table the definitions declare, read from the definitions themselves.
+import { is } from "drizzle-orm";
+import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
+import * as audit from "../../../src/schema/audit";
+import * as content from "../../../src/schema/content";
+import * as identity from "../../../src/schema/identity";
+import * as notifications from "../../../src/schema/notification";
+
+export const TABLES = [audit, content, identity, notifications]
+  .flatMap((module) => Object.values(module))
+  .filter((value) => is(value, PgTable))
+  .map((table) => getTableConfig(table))
+  .sort((one, two) => one.name.localeCompare(two.name));

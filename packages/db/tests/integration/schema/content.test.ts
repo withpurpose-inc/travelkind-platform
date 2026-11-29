@@ -21,18 +21,6 @@ describe("content_block", () => {
     await expect(add("home.other")).resolves.toBe("accepted");
     await expect(add("home.lead")).resolves.toBe("content_block_key_unique");
   });
-
-  it("can only name an editor who exists", async () => {
-    await expect(
-      database.refusal((session) =>
-        session.insert(contentBlock).values({
-          key: "home.editor",
-          body: "[placeholder]",
-          updatedBy: "00000000-0000-0000-0000-000000000000",
-        }),
-      ),
-    ).resolves.toBe("content_block_updated_by_user_id_fk");
-  });
 });
 
 describe("content_override", () => {
@@ -42,12 +30,6 @@ describe("content_override", () => {
         await expect(override({ fieldSetKey, target })).resolves.toBe("accepted");
       }
     }
-  });
-
-  it("can only name an editor who exists", async () => {
-    await expect(override({ updatedBy: "00000000-0000-0000-0000-000000000000" })).resolves.toBe(
-      "content_override_updated_by_user_id_fk",
-    );
   });
 
   it("overrides one target once", async () => {

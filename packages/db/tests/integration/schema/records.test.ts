@@ -13,7 +13,6 @@ import { notification } from "../../../src/schema/notification";
 import { migratedDatabase } from "./migrated";
 
 const database = migratedDatabase();
-const NOBODY = "00000000-0000-0000-0000-000000000000";
 
 const MESSAGE = {
   eventType: "test.event",
@@ -56,12 +55,6 @@ describe("notification", () => {
     ).resolves.toBe(`notification_${column}_known`);
   });
 
-  it("can only be addressed to a user who exists", async () => {
-    await expect(save({ recipientUserId: NOBODY })).resolves.toBe(
-      "notification_recipient_user_id_user_id_fk",
-    );
-  });
-
   it("saves a dedupe key once", async () => {
     await expect(save({ dedupeKey: "fee.due:1" })).resolves.toBe("accepted");
     await expect(save({ dedupeKey: "fee.due:2" })).resolves.toBe("accepted");
@@ -83,12 +76,6 @@ describe("audit_event", () => {
         database.refusal((s) => s.insert(auditEvent).values({ ...EVENT, actorRole })),
       ).resolves.toBe("accepted");
     }
-  });
-
-  it("can only name a user who exists as the actor", async () => {
-    await expect(
-      database.refusal((s) => s.insert(auditEvent).values({ ...EVENT, actorUserId: NOBODY })),
-    ).resolves.toBe("audit_event_actor_user_id_user_id_fk");
   });
 
   it("refuses an actor role nobody lists", async () => {

@@ -1,15 +1,13 @@
 // The migrated database holds exactly what the table definitions declare.
 // `pnpm db:check` compares the definitions with the generator's own notes, so
 // only this notices a migration whose SQL says something else.
-import { is } from "drizzle-orm";
-import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
+// Checks are compared by name: the tests of each table try what they allow.
+import { getTableName, is, SQL } from "drizzle-orm";
+import { PgDialect, type PgColumn } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { query } from "../../../../../tools/test-database";
-import * as audit from "../../../src/schema/audit";
-import * as content from "../../../src/schema/content";
-import * as identity from "../../../src/schema/identity";
-import * as notifications from "../../../src/schema/notification";
 import { migratedDatabase } from "./migrated";
+import { TABLES } from "./tables";
 
 const database = migratedDatabase();
 
@@ -19,11 +17,33 @@ const CATALOGUE_TYPES: Readonly<Record<string, string>> = {
   "timestamp with time zone": "timestamptz",
 };
 
-const TABLES = [audit, content, identity, notifications]
-  .flatMap((module) => Object.values(module))
-  .filter((value) => is(value, PgTable))
-  .map((table) => getTableConfig(table))
-  .sort((one, two) => one.name.localeCompare(two.name));
+// And its letters for what a foreign key does when its target changes.
+const ACTIONS = {
+  "no action": "a",
+  restrict: "r",
+  cascade: "c",
+  "set null": "n",
+  "set default": "d",
+} as const;
+
+// A column's default, written as PostgreSQL reports it.
+const defaultOf = (column: PgColumn) => {
+  const { default: value, hasDefault } = column;
+  if (!hasDefault) return "no-default";
+  if (is(value, SQL)) return new PgDialect().sqlToQuery(value).sql;
+  if (typeof value === "number") return String(value);
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return `'${text}'::${column.getSQLType()}`;
+};
+
+const list = (columns: ReadonlyArray<{ name: string }>) =>
+  columns.map((column) => column.name).join(",");
+
+// The names of a constraint's columns, in its order.
+const columnNames = (table: string, numbers: string) =>
+  `(SELECT string_agg(a.attname, ',' ORDER BY k.place)
+    FROM unnest(${numbers}) WITH ORDINALITY AS k(number, place)
+    JOIN pg_attribute a ON a.attrelid = ${table} AND a.attnum = k.number)`;
 
 const names = async (sql: string) => {
   const rows = await query<{ name: string }>(database.url(), sql);
@@ -41,7 +61,7 @@ describe("the migrated database", () => {
   it.each(TABLES)("gives $name the declared columns", async (table) => {
     const found = await names(
       `SELECT concat_ws(' ', column_name, udt_name, is_nullable,
-              CASE WHEN column_default IS NULL THEN 'no-default' ELSE 'default' END) AS name
+              coalesce(column_default, 'no-default')) AS name
        FROM information_schema.columns
        WHERE table_schema = 'public' AND table_name = '${table.name}'`,
     );
@@ -51,7 +71,7 @@ describe("the migrated database", () => {
         column.name,
         CATALOGUE_TYPES[type] ?? type,
         column.notNull ? "NO" : "YES",
-        column.hasDefault ? "default" : "no-default",
+        defaultOf(column),
       ].join(" ");
     });
     expect(found).toEqual(declared.sort());
@@ -59,18 +79,31 @@ describe("the migrated database", () => {
 
   it.each(TABLES)("holds $name to the declared constraints", async (table) => {
     const found = await names(
-      `SELECT conname AS name FROM pg_constraint
-       WHERE conrelid = 'public."${table.name}"'::regclass AND contype IN ('p', 'u', 'c', 'f')`,
+      `SELECT concat_ws(' ', c.conname,
+         CASE WHEN c.contype <> 'c' THEN ${columnNames("c.conrelid", "c.conkey")} END,
+         CASE WHEN c.contype = 'f' THEN concat_ws(' ', '->', other.relname,
+           ${columnNames("c.confrelid", "c.confkey")}, c.confdeltype, c.confupdtype) END) AS name
+       FROM pg_constraint c LEFT JOIN pg_class other ON other.oid = c.confrelid
+       WHERE c.conrelid = 'public."${table.name}"'::regclass
+         AND c.contype IN ('p', 'u', 'c', 'f')`,
     );
-    // A primary key on a single column takes PostgreSQL's own name for it.
-    const single = table.columns.some((column) => column.primary) ? [`${table.name}_pkey`] : [];
     const declared = [
-      ...single,
-      ...table.primaryKeys.map((key) => key.getName()),
+      // A primary key on a single column takes PostgreSQL's own name for it.
+      ...table.columns
+        .filter((column) => column.primary)
+        .map((column) => `${table.name}_pkey ${column.name}`),
+      ...table.columns
+        .filter((column) => column.isUnique)
+        .map((column) => `${column.uniqueName} ${column.name}`),
+      ...table.primaryKeys.map((key) => `${key.getName()} ${list(key.columns)}`),
+      ...table.uniqueConstraints.map((key) => `${key.getName()} ${list(key.columns)}`),
       ...table.checks.map((check) => check.name),
-      ...table.foreignKeys.map((key) => key.getName()),
-      ...table.uniqueConstraints.map((constraint) => constraint.getName() ?? ""),
-      ...table.columns.flatMap((column) => (column.isUnique ? [column.uniqueName ?? ""] : [])),
+      ...table.foreignKeys.map((key) => {
+        const { columns, foreignTable, foreignColumns } = key.reference();
+        const target = `${getTableName(foreignTable)} ${list(foreignColumns)}`;
+        const actions = `${ACTIONS[key.onDelete ?? "no action"]} ${ACTIONS[key.onUpdate ?? "no action"]}`;
+        return `${key.getName()} ${list(columns)} -> ${target} ${actions}`;
+      }),
     ];
     expect(found).toEqual(declared.sort());
   });
@@ -78,10 +111,20 @@ describe("the migrated database", () => {
   it.each(TABLES)("indexes $name as declared", async (table) => {
     // Without those PostgreSQL makes for the keys and unique constraints.
     const found = await names(
-      `SELECT i.indexname AS name FROM pg_indexes i
-       WHERE i.schemaname = 'public' AND i.tablename = '${table.name}'
-         AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conname = i.indexname)`,
+      `SELECT concat_ws(' ', i.relname, CASE WHEN x.indisunique THEN 'unique' END,
+         (SELECT string_agg(pg_get_indexdef(x.indexrelid, place, true), ',' ORDER BY place)
+          FROM generate_series(1, x.indnkeyatts) AS place)) AS name
+       FROM pg_index x JOIN pg_class i ON i.oid = x.indexrelid
+       WHERE x.indrelid = 'public."${table.name}"'::regclass
+         AND NOT EXISTS (SELECT 1 FROM pg_constraint c
+           WHERE c.conindid = x.indexrelid AND c.contype IN ('p', 'u'))`,
     );
-    expect(found).toEqual(table.indexes.map((index) => index.config.name ?? "").sort());
+    const declared = table.indexes.map(({ config }) => {
+      const columns = config.columns.map((column) => ("name" in column ? column.name : "?"));
+      return [config.name, config.unique ? "unique" : "", columns.join(",")]
+        .filter(Boolean)
+        .join(" ");
+    });
+    expect(found).toEqual(declared.sort());
   });
 });
