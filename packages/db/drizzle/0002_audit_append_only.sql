@@ -1,5 +1,6 @@
 -- audit_event is history (docs/03 §6): rows are added, and never changed or
--- removed. The database enforces it, whatever code connects.
+-- removed. These triggers make the database refuse any statement that tries.
+-- The account that owns the table, or a superuser, can still switch them off.
 CREATE FUNCTION "refuse_change"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'rows of % are never changed or removed', TG_TABLE_NAME;

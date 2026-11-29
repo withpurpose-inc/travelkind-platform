@@ -1,5 +1,5 @@
-// The record of important changes. Rows are only ever added: a migration makes
-// the database refuse anything else (docs/03 §6).
+// The record of important changes. Rows are only ever added: triggers in a
+// migration refuse statements that change or remove them (docs/03 §6).
 import { ROLES, SYSTEM_ACTOR } from "@travelkind/core";
 import { check, index, inet, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { holdsOneOf, id, moment } from "./columns";
