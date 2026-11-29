@@ -1,7 +1,7 @@
 // What each deployment environment allows (docs/02-architecture.md, ADR-09).
 export const APP_ENVS = ["local", "ci", "staging", "production"] as const;
 
-export type AppEnv = (typeof APP_ENVS)[number];
+type AppEnv = (typeof APP_ENVS)[number];
 
 export type Policy = Readonly<{ fakesAllowed: boolean; secureTransport: boolean }>;
 

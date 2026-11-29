@@ -44,5 +44,3 @@ export function loadConfig(environment: Environment) {
   const { database, email, jobsProvider, jobsMode } = read(sections, input);
   return { appEnv, database, email, jobs: { ...jobsProvider, ...jobsMode } };
 }
-
-export type Config = ReturnType<typeof loadConfig>;
