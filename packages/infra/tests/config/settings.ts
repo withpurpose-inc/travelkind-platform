@@ -11,7 +11,6 @@ export const PRODUCTION = {
   SMTP_PORT: "587",
   SMTP_USER: "mailer",
   SMTP_PASSWORD: "smtp-pass",
-  JOBS_PROVIDER: "pg-boss",
   JOBS_MODE: "trigger",
   JOB_TRIGGER_SECRET: "trigger-secret-of-32-characters!",
   JOB_RUN_SECONDS: "45",
@@ -23,7 +22,6 @@ export const LOCAL = {
   APP_ENV: "local",
   DATABASE_URL: "postgres://app:db-pass@localhost:5432/travelkind",
   EMAIL_PROVIDER: "fake",
-  JOBS_PROVIDER: "pg-boss",
   JOBS_MODE: "worker",
 } as const;
 

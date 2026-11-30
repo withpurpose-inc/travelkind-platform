@@ -46,9 +46,6 @@ describe("unknown choices", () => {
   it.each([
     ["APP_ENV", "prod", "local, ci, staging, production"],
     ["EMAIL_PROVIDER", "mailgun", "smtp, fake"],
-    ["JOBS_PROVIDER", "bull", "pg-boss"],
-    // The in-memory queue is for tests: it can't join a database transaction.
-    ["JOBS_PROVIDER", "fake", "pg-boss"],
     ["JOBS_MODE", "cron", "worker, trigger"],
   ])("refuses %s=%s and lists the choices", (name, value, choices) => {
     expect(problemsWith({ ...LOCAL, [name]: value })).toEqual([
@@ -219,7 +216,7 @@ describe("the refusal", () => {
     const names = problemsWith({ APP_ENV: "production", EMAIL_PROVIDER: "fake" }).map(
       (problem) => problem.split(":")[0],
     );
-    expect(names).toEqual(["DATABASE_URL", "EMAIL_PROVIDER", "JOBS_PROVIDER", "JOBS_MODE"]);
+    expect(names).toEqual(["DATABASE_URL", "EMAIL_PROVIDER", "JOBS_MODE"]);
   });
 
   it("is one error whose message lists them", () => {
@@ -248,10 +245,9 @@ describe("the refusal", () => {
       SMTP_PORT: "hunter3",
       EMAIL_FROM: "hunter4",
       JOB_TRIGGER_SECRET: "hunter5",
-      JOBS_PROVIDER: "hunter6",
     };
     const text = refusal({ ...PRODUCTION, ...secrets });
-    expect(text.split("\n")).toHaveLength(5);
+    expect(text.split("\n")).toHaveLength(4);
     expect(text).not.toContain("hunter");
   });
 });

@@ -1,10 +1,8 @@
-// Which job queue is used and how jobs are run (ADR-08).
+// How jobs are run (ADR-08). The app has one queue to run on, pg-boss, so no
+// setting chooses it.
 import { z } from "zod";
-import { choice, oneOf, required, wholeNumber } from "./fields";
+import { oneOf, required, wholeNumber } from "./fields";
 
-// The in-memory queue is not a choice: it can't join a database transaction, so
-// only tests use it.
-const PROVIDERS = ["pg-boss"] as const;
 const MODES = ["worker", "trigger"] as const;
 // Long enough that the trigger URL can't be opened by guessing.
 const SECRET_LENGTH = 32;
@@ -17,11 +15,7 @@ const UNSENDABLE = "must be visible ASCII characters, with no spaces";
 const DEFAULT_RUN_SECONDS = 30;
 const MAX_RUN_SECONDS = 600;
 
-export const jobsProviderSection = z
-  .object({ JOBS_PROVIDER: choice(PROVIDERS) })
-  .transform((settings) => ({ provider: settings.JOBS_PROVIDER }));
-
-export const jobsModeSection = z
+export const jobsSection = z
   .discriminatedUnion(
     "JOBS_MODE",
     [

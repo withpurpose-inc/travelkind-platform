@@ -5,7 +5,7 @@ import { databaseSection } from "./database";
 import { emailSection } from "./email";
 import { errorReportingSection } from "./error-reporting";
 import { choice } from "./fields";
-import { jobsModeSection, jobsProviderSection } from "./jobs";
+import { jobsSection } from "./jobs";
 import { APP_ENVS, policyFor } from "./policy";
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -37,15 +37,12 @@ export function loadConfig(environment: Environment) {
   const sections = z.object({
     database: databaseSection(policy),
     email: emailSection(policy),
-    jobsProvider: jobsProviderSection,
-    jobsMode: jobsModeSection,
+    jobs: jobsSection,
     errorReporting: errorReportingSection,
   });
   // Every section reads the same flat list of settings.
   const input = Object.fromEntries(Object.keys(sections.shape).map((name) => [name, settings]));
-  const { database, email, jobsProvider, jobsMode, errorReporting } = read(sections, input);
-  const jobs = { ...jobsProvider, ...jobsMode };
-  return { appEnv, database, email, jobs, errorReporting };
+  return { appEnv, ...read(sections, input) };
 }
 
 export type Config = ReturnType<typeof loadConfig>;

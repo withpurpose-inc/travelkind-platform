@@ -18,7 +18,6 @@ describe("accepted settings", () => {
         credentials: { user: "mailer", password: "smtp-pass" },
       },
       jobs: {
-        provider: "pg-boss",
         mode: "trigger",
         triggerSecret: PRODUCTION.JOB_TRIGGER_SECRET,
         runSeconds: 45,
@@ -32,7 +31,7 @@ describe("accepted settings", () => {
       appEnv: "local",
       database: { url: LOCAL.DATABASE_URL, poolSize: 10 },
       email: { provider: "fake" },
-      jobs: { provider: "pg-boss", mode: "worker" },
+      jobs: { mode: "worker" },
       errorReporting: {},
     });
   });
@@ -90,7 +89,7 @@ describe("accepted settings", () => {
 
   it("ignores the trigger settings in worker mode", () => {
     const config = loadConfig({ ...PRODUCTION, JOBS_MODE: "worker" });
-    expect(config.jobs).toEqual({ provider: "pg-boss", mode: "worker" });
+    expect(config.jobs).toEqual({ mode: "worker" });
   });
 
   it.each([

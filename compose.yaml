@@ -17,7 +17,6 @@ x-app-settings: &app-settings
   SMTP_HOST: mailpit
   SMTP_PORT: "1025"
   EMAIL_ALLOWED_RECIPIENTS: "@example.test"
-  JOBS_PROVIDER: pg-boss
   JOBS_MODE: worker
   SENTRY_DSN: ${SENTRY_DSN:-}
 
