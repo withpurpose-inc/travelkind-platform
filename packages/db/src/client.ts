@@ -1,7 +1,6 @@
-// The pool of PostgreSQL connections, and what is built on it.
+// The app's pool of PostgreSQL connections, and what is built on it.
 import type { Transaction } from "@travelkind/core";
-import { Pool } from "pg";
-import limits from "./connection-limits.json";
+import { openPool } from "./pool";
 import { createTransaction } from "./transaction";
 
 type DatabaseSettings = Readonly<{ url: string; poolSize: number }>;
@@ -12,11 +11,7 @@ export function createDatabase({ url, poolSize }: DatabaseSettings): Database {
   // The limits stop work from waiting for ever to get a connection, whether the
   // server does not answer or the pool is full. They do not limit a statement
   // once it is running. Migrations use them too.
-  const pool = new Pool({ ...limits, connectionString: url, max: poolSize });
-  // The server may drop a connection, for example on a restart. The pool opens
-  // another. Without a listener, losing an idle one stops the process.
-  const reportLoss = (error: Error) => console.error(`Database connection lost: ${error.message}`);
-  pool.on("error", reportLoss);
+  const { pool, reportLoss } = openPool({ connectionString: url, max: poolSize });
   return {
     transaction: createTransaction(pool, reportLoss),
     close: () => pool.end(),

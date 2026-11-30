@@ -1,6 +1,15 @@
 // The notification log (docs/05).
-import type { Delivery, Notification, NotificationRepository, Role } from "@travelkind/core";
-import { eq, sql } from "drizzle-orm";
+import {
+  isAwaitingDelivery,
+  NOTIFICATION_STATUSES,
+  type Delivery,
+  type DeliveryWatch,
+  type Notification,
+  type NotificationRepository,
+  type Role,
+} from "@travelkind/core";
+import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { notification } from "../schema/notification";
 import { sessionOf } from "../transaction";
 import { updateVersioned } from "../versioned-update";
@@ -69,5 +78,22 @@ export const createNotificationRepository = (): NotificationRepository<Role> => 
       readVersion: read.version,
       values: changes(delivery),
     });
+  },
+});
+
+// The statuses of a message still to be sent.
+const AWAITING = NOTIFICATION_STATUSES.filter(isAwaitingDelivery);
+
+// Read outside any transaction, by the check on delivery.
+export const createDeliveryWatch = (database: NodePgDatabase): DeliveryWatch => ({
+  async hasQueuedFor(seconds) {
+    // The database's clock saved the time, so it also says how long ago that was.
+    const saved = lte(notification.createdAt, sql`now() - make_interval(secs => ${seconds})`);
+    const found = await database
+      .select({ id: notification.id })
+      .from(notification)
+      .where(and(inArray(notification.status, AWAITING), saved))
+      .limit(1);
+    return found.length > 0;
   },
 });

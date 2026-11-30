@@ -1,8 +1,14 @@
 // The app's services, wired to the adapters the settings ask for. Apps get these
 // and never the database or an adapter itself (docs/02 §2).
-import { createDatabase, createNotificationRepository, createRateLimiter } from "@travelkind/db";
+import {
+  createDatabase,
+  createHealthDatabase,
+  createNotificationRepository,
+  createRateLimiter,
+} from "@travelkind/db";
 import { createPgBossJobQueue } from "../adapters/jobs/pg-boss";
 import { MAINTENANCE_SECONDS } from "../adapters/jobs/pg-boss/boss";
+import { createHealthChecks } from "../health/checks";
 import { notificationHandlers } from "../jobs/notification-handlers";
 import { placeholderMessage } from "../jobs/placeholder-message";
 import { queueTestEmail } from "../jobs/test-email";
@@ -14,6 +20,8 @@ import { ConfigError, type Config } from "./load-config";
 
 // A worker runs maintenance as often as a queue can be gone over.
 const MAINTAIN_EVERY_MS = MAINTENANCE_SECONDS * 1000;
+// How long a health check waits on the database: well within a monitor's patience.
+const HEALTH_ANSWER_MS = 3000;
 
 type Options = Readonly<{
   // Told of what goes wrong away from any request.
@@ -22,6 +30,10 @@ type Options = Readonly<{
 
 export function createServices(config: Config, { report }: Options) {
   const database = createDatabase(config.database);
+  const healthDatabase = createHealthDatabase({
+    url: config.database.url,
+    answerWithinMs: HEALTH_ANSWER_MS,
+  });
   // A pool of its own, as large as the database's.
   const jobs = createPgBossJobQueue({ ...config.database, reportError: report });
   const notifications = createNotificationRepository();
@@ -45,6 +57,11 @@ export function createServices(config: Config, { report }: Options) {
     "allowedRecipients" in config.email ? config.email.allowedRecipients : undefined;
   let closing: Promise<void> | undefined;
 
+  const disconnect = async () => {
+    await jobs.close();
+    await Promise.all([database.close(), healthDatabase.close()]);
+  };
+
   return {
     // For the `worker` command.
     async startWorker() {
@@ -65,8 +82,10 @@ export function createServices(config: Config, { report }: Options) {
     },
     queueTestEmail: (to: string) =>
       queueTestEmail({ transaction, notifications, jobs, allowedRecipients }, to),
+    // For the health routes.
+    health: createHealthChecks({ database: healthDatabase, report }),
     // Lets work in progress finish and disconnects. Safe to call twice.
-    close: () => (closing ??= jobs.close().then(() => database.close())),
+    close: () => (closing ??= disconnect()),
   };
 }
 

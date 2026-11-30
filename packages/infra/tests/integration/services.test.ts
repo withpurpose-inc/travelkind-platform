@@ -1,7 +1,7 @@
 // The wired services: what an app is given (docs/02 §2).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
-import { query } from "../../../../tools/test-database";
+import { otherConnections, query } from "../../../../tools/test-database";
 import { createServices, loadConfig, type Services } from "../../src";
 
 const PATIENCE = { timeout: 10_000, interval: 100 };
@@ -11,6 +11,7 @@ let services: Services | undefined;
 const report = vi.fn<(error: Error) => void>();
 
 beforeEach(async () => {
+  report.mockClear();
   app = await createTestApp();
 });
 afterEach(async () => {
@@ -78,19 +79,35 @@ describe("the services in trigger job mode", () => {
   });
 });
 
+describe("the health checks", () => {
+  it("find the app up, and a message that has waited", async () => {
+    const open = start();
+    await open.queueTestEmail(app.recipient);
+    await expect(open.health.isUp()).resolves.toBe(true);
+    await expect(open.health.isDelivering()).resolves.toBe(true);
+    await query(app.url, "UPDATE notification SET created_at = now() - interval '1 day'");
+    await expect(open.health.isDelivering()).resolves.toBe(false);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("report why the database can't be asked", async () => {
+    // Nothing listens on port 1.
+    const open = start({ DATABASE_URL: "postgresql://app@127.0.0.1:1/app" });
+    await expect(open.health.isUp()).resolves.toBe(false);
+    expect(report.mock.calls[0][0]).toMatchObject({ cause: { code: "ECONNREFUSED" } });
+  });
+});
+
 describe("closing the services", () => {
   it("disconnects, and may be asked twice", async () => {
     const open = start();
     await open.queueTestEmail(app.recipient);
+    // The health checks have a connection of their own.
+    await open.health.isUp();
     await Promise.all([open.close(), open.close()]);
     await expect(open.queueTestEmail(app.recipient)).rejects.toThrow("calling end on the pool");
     await vi.waitFor(async () => {
-      const left = await query(
-        app.url,
-        `SELECT pid FROM pg_stat_activity
-         WHERE datname = current_database() AND pid <> pg_backend_pid()`,
-      );
-      expect(left).toEqual([]);
+      expect(await otherConnections(app.url)).toEqual([]);
     }, PATIENCE);
   });
 });

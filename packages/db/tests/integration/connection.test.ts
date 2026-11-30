@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDatabase } from "../../src";
 import { sessionOf } from "../../src/transaction";
 import { createTestDatabase, query, type TestDatabase } from "../../../../tools/test-database";
-import { silentServer } from "./silent-server";
+import { silentServer } from "../../../../tools/silent-database";
 
 let server: TestDatabase;
 

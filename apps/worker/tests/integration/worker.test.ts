@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { passTime } from "../../../../tools/queue-time";
 import { HELD, scriptedServer } from "../../../../tools/scripted-mail-server";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
-import { createTestDatabase, query } from "../../../../tools/test-database";
+import { createTestDatabase, otherConnections } from "../../../../tools/test-database";
 
 const worker = path.resolve(import.meta.dirname, "../..");
 const PATIENCE = { timeout: 15_000, interval: 100 };
@@ -57,15 +57,7 @@ const sentTo = () =>
     return mail;
   }, PATIENCE);
 
-// Connections to the app's database other than the one asking.
-const connections = async () => {
-  const open = await query(
-    app.url,
-    `SELECT pid FROM pg_stat_activity
-     WHERE datname = current_database() AND pid <> pg_backend_pid()`,
-  );
-  return open.length;
-};
+const connections = async () => (await otherConnections(app.url)).length;
 
 describe("the worker", () => {
   it("sends a test email queued while it runs", async () => {

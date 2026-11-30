@@ -12,3 +12,10 @@ export interface NotificationRepository<Role extends string> {
   // changed after it was read.
   record(context: TransactionContext, read: Notification, delivery: Delivery): Promise<void>;
 }
+
+// What the check on delivery asks of the saved messages.
+export interface DeliveryWatch {
+  // Whether any message saved at least that long ago is still to be sent, by the
+  // data store's own clock.
+  hasQueuedFor(seconds: number): Promise<boolean>;
+}

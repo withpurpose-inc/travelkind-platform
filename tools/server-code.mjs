@@ -2,7 +2,7 @@
 // its coverage, and the unit run leaves it out.
 export const SERVER_CODE = [
   "apps/web/src/app/api/**/*.ts",
-  "apps/web/src/server/{jobs,services}.ts",
+  "apps/web/src/server/{health,jobs,services}.ts",
   "packages/db/src/**/*.ts",
   "packages/infra/src/adapters/email/smtp/**/*.ts",
   "packages/infra/src/adapters/jobs/pg-boss/**/*.ts",

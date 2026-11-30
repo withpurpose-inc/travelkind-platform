@@ -110,6 +110,7 @@ describe("workspace configuration", () => {
       "infra/src/config/services.ts",
     ].map((source) => `packages/${source}`);
     server.push(
+      "apps/web/src/server/health.ts",
       "apps/web/src/server/jobs.ts",
       "apps/web/src/server/services.ts",
       "apps/web/src/app/api/jobs/run/route.ts",

@@ -18,6 +18,14 @@ export async function query<Row extends object>(url: string, sql: string): Promi
   }
 }
 
+// The connections to the database, apart from the one asking.
+export const otherConnections = (url: string) =>
+  query(
+    url,
+    `SELECT pid FROM pg_stat_activity
+     WHERE datname = current_database() AND pid <> pg_backend_pid()`,
+  );
+
 export type TestDatabase = Readonly<{ url: string; drop: () => Promise<void> }>;
 
 export async function createTestDatabase(): Promise<TestDatabase> {
