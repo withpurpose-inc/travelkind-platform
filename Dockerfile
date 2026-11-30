@@ -17,9 +17,9 @@ WORKDIR /app
 FROM base AS build
 ARG PNPM_VERSION
 RUN npm install --global "pnpm@${PNPM_VERSION}"
-# Libraries first, from the lock file alone, so that a change to the code doesn't
-# fetch them again.
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+# Libraries first, from the lock file and pnpm's settings alone, so that a change
+# to the code doesn't fetch them again.
+COPY pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs package.json ./
 RUN pnpm fetch
 COPY . .
 RUN pnpm install --offline --frozen-lockfile

@@ -4,6 +4,7 @@ export const SERVER_CODE = [
   "apps/web/src/app/api/**/*.ts",
   "apps/web/src/server/{health,jobs,services}.ts",
   "packages/db/src/**/*.ts",
+  "packages/infra/src/adapters/auth/better-auth/**/*.ts",
   "packages/infra/src/adapters/email/smtp/**/*.ts",
   "packages/infra/src/adapters/jobs/pg-boss/**/*.ts",
   "packages/infra/src/config/{seed,services}.ts",

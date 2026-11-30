@@ -10,6 +10,7 @@ catalog:
   '@types/node': ^22
   '@types/pg': ^8.23.1
   '@vitest/coverage-v8': ^5.1.2
+  better-auth: ^1.7.29
   drizzle-kit: ^0.31.11
   drizzle-orm: ^0.45.4
   esbuild: ^0.28.2

@@ -19,6 +19,11 @@ const TABLES = [
   "user",
   "auth_identity",
   "user_role",
+  "auth_user",
+  "auth_session",
+  "auth_account",
+  "auth_verification",
+  "auth_two_factor",
   "audit_event",
   "notification",
   "content_block",
@@ -115,6 +120,7 @@ describe("a seeded database", () => {
     await seed();
     const tables = await saved();
     expect(tables.auth_identity).toEqual([]);
+    expect(tables.auth_user).toEqual([]);
     expect(tables.field_set).toEqual([]);
     expect(tables.rate_limit).toEqual([]);
   });

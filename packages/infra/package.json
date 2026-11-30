@@ -19,6 +19,7 @@
   "dependencies": {
     "@travelkind/core": "workspace:*",
     "@travelkind/db": "workspace:*",
+    "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "nodemailer": "catalog:",
     "pg": "catalog:",

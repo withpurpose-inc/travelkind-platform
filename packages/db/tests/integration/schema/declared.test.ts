@@ -13,6 +13,7 @@ const database = migratedDatabase();
 
 // PostgreSQL's own names for the column types it knows by another.
 const CATALOGUE_TYPES: Readonly<Record<string, string>> = {
+  boolean: "bool",
   integer: "int4",
   "timestamp with time zone": "timestamptz",
 };
@@ -31,7 +32,7 @@ const defaultOf = (column: PgColumn) => {
   const { default: value, hasDefault } = column;
   if (!hasDefault) return "no-default";
   if (is(value, SQL)) return new PgDialect().sqlToQuery(value).sql;
-  if (typeof value === "number") return String(value);
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return `'${text}'::${column.getSQLType()}`;
 };
