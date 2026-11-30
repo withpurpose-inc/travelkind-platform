@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findDrift, GENERATOR } from "./check-migrations.mjs";
+import { writeFixture } from "./fixture-files.mjs";
 import { repoRoot as repo } from "./repo-files.mjs";
 
 const database = path.join(repo, "packages/db");
@@ -14,7 +15,7 @@ let copy;
 const table = (columns) =>
   `import { pgTable, text } from "drizzle-orm/pg-core";\n` +
   `export const probe = pgTable("probe", { ${columns} });\n`;
-const write = (file, content) => fs.writeFileSync(path.join(copy, file), content);
+const write = (file, content) => writeFixture(copy, file, content);
 const migrations = () => fs.readdirSync(path.join(copy, "drizzle")).sort();
 
 // Records the tables as they are now in a migration.
@@ -59,7 +60,6 @@ describe("migration drift", () => {
   it("looks for the tables where the Drizzle configuration says they are", () => {
     const config = fs.readFileSync(path.join(copy, "drizzle.config.ts"), "utf8");
     write("drizzle.config.ts", config.replace("./src/schema", "./tables"));
-    fs.mkdirSync(path.join(copy, "tables"));
     write("tables/probe.ts", table("name: text()"));
     expect(findDrift(copy)).toContain("do not match");
   });

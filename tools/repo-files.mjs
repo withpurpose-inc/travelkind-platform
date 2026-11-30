@@ -16,6 +16,14 @@ export function listFiles(root) {
   return output.split("\0").filter(Boolean);
 }
 
+// The folders under apps/ and packages/ that are packages. Anything else there,
+// such as a stray file, is not one.
+export function listWorkspaces(root) {
+  return ["apps", "packages"]
+    .flatMap((group) => fs.readdirSync(path.join(root, group)).map((name) => `${group}/${name}`))
+    .filter((folder) => fs.existsSync(path.join(root, folder, "package.json")));
+}
+
 export function readJson(root, file) {
   return JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 }

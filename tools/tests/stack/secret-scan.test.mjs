@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { writeFixture } from "../../fixture-files.mjs";
 import { scanCommand, scanForSecrets } from "../../secret-scan.mjs";
 
 let folder;
@@ -13,7 +14,7 @@ let repository;
 const git = (...args) => execFileSync("git", ["-C", repository, ...args], { encoding: "utf8" });
 
 function commit(file, content) {
-  fs.writeFileSync(path.join(repository, file), content);
+  writeFixture(repository, file, content);
   git("add", "--all");
   git("commit", "--quiet", "--message", `change ${file}`);
 }

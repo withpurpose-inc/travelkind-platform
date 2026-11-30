@@ -3,12 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TOOL_FILES, TOOL_THRESHOLDS, UNMEASURED } from "./measured-tools.mjs";
-import { listFiles, readJson, repoRoot as repo } from "./repo-files.mjs";
+import { listFiles, listWorkspaces, readJson, repoRoot as repo } from "./repo-files.mjs";
 
 const read = (file) => readJson(repo, file);
-const workspaces = ["apps", "packages"].flatMap((group) =>
-  fs.readdirSync(path.join(repo, group)).map((name) => `${group}/${name}`),
-);
+const workspaces = listWorkspaces(repo);
 const manifests = ["package.json", ...workspaces.map((dir) => `${dir}/package.json`)];
 
 // Package scripts that run or change something, and so are not checks.

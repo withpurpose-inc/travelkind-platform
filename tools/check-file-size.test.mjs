@@ -4,16 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { countLines, findOversized } from "./check-file-size.mjs";
+import { writeFixture } from "./fixture-files.mjs";
 
 const script = path.join(import.meta.dirname, "check-file-size.mjs");
 const lines = (count) => "a {}\n".repeat(count);
 let root;
 
-function write(file, content) {
-  const full = path.join(root, file);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content);
-}
+const write = (file, content) => writeFixture(root, file, content);
 
 const run = () => spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
 

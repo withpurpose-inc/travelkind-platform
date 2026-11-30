@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { allowed, cyclePartner, rejected, targets } from "./boundary-cases.mjs";
+import { writeFixture } from "./fixture-files.mjs";
 import { repoRoot as repo } from "./repo-files.mjs";
 
 const config = path.join(repo, ".dependency-cruiser.cjs");
@@ -26,11 +27,7 @@ const STUBS = [
 let root;
 let violations;
 
-function write(file, content) {
-  const full = path.join(root, file);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content);
-}
+const write = (file, content) => writeFixture(root, file, content);
 
 // Web server files carry the guard, except the case that tests its absence.
 function source(file, specifiers) {
