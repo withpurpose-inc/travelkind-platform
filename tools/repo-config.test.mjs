@@ -10,6 +10,9 @@ const workspaces = ["apps", "packages"].flatMap((group) =>
 );
 const manifests = ["package.json", ...workspaces.map((dir) => `${dir}/package.json`)];
 
+// Package scripts that run or change something, and so are not checks.
+const OPERATING = ["dev", "start", "generate", "migrate", "setup-jobs", "send-test-email"];
+
 // Every root script that `pnpm verify` runs, directly or through another.
 function scriptsReachedFromVerify(scripts) {
   const reached = new Set();
@@ -45,8 +48,8 @@ describe("workspace configuration", () => {
   it("runs every root check script from verify", () => {
     const { scripts } = read("package.json");
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
-    // These write migrations, or change a database as a release does.
-    notChecks.push("db:generate", "db:migrate", "jobs:setup", "release");
+    // These write migrations, or change a database as a release or an operator does.
+    notChecks.push("db:generate", "db:migrate", "jobs:setup", "release", "mail:test");
     // Needs a database server, so it is run beside verify (CI gets a job for it).
     notChecks.push("test:integration");
     const reached = scriptsReachedFromVerify(scripts);
@@ -66,7 +69,7 @@ describe("workspace configuration", () => {
     const skipped = workspaces.flatMap((dir) => {
       const { name, scripts: own = {} } = read(`${dir}/package.json`);
       return Object.keys(own)
-        .filter((script) => !["dev", "start", "generate", "migrate", "setup-jobs"].includes(script))
+        .filter((script) => !OPERATING.includes(script))
         .filter((script) => !run.has(`pnpm -r ${script}`))
         .filter((script) => !run.has(`pnpm --filter ${name} ${script}`))
         .map((script) => `${name}: ${script}`);
@@ -104,13 +107,23 @@ describe("workspace configuration", () => {
       "db/src/transaction.ts",
       "infra/src/adapters/jobs/pg-boss/run.ts",
       "infra/src/adapters/email/smtp/index.ts",
-    ];
+      "infra/src/config/services.ts",
+    ].map((source) => `packages/${source}`);
+    server.push(
+      "apps/web/src/server/jobs.ts",
+      "apps/web/src/server/services.ts",
+      "apps/web/src/app/api/jobs/run/route.ts",
+    );
     for (const source of server) {
-      expect(measuredBy(`packages/${source}`), source).toEqual([false, true]);
+      expect(measuredBy(source), source).toEqual([false, true]);
     }
-    const memory = ["infra/src/adapters/jobs/fake/index.ts", "infra/src/jobs/queues.ts"];
+    const memory = [
+      "packages/infra/src/adapters/jobs/fake/index.ts",
+      "packages/infra/src/jobs/queues.ts",
+      "apps/web/src/server/configuration.ts",
+    ];
     for (const source of memory) {
-      expect(measuredBy(`packages/${source}`), source).toEqual([true, false]);
+      expect(measuredBy(source), source).toEqual([true, false]);
     }
   });
 

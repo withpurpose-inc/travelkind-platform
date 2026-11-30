@@ -3,8 +3,11 @@ import { createServer, type AddressInfo, type Socket } from "node:net";
 
 type Step = "greeting" | "auth" | "recipient" | "message";
 
+// Keeps an answer back until the test releases it.
+export const HELD = Symbol("held");
+
 // An answer to give instead of the usual one, or nothing at all.
-export type Script = Partial<Record<Step, string | null>>;
+export type Script = Partial<Record<Step, string | null | typeof HELD>>;
 
 const USUAL: Record<Step, string> = {
   greeting: "220 ready",
@@ -16,12 +19,14 @@ const USUAL: Record<Step, string> = {
 export async function scriptedServer(script: Script = {}) {
   const commands: string[] = [];
   const open = new Set<Socket>();
+  const held: Array<() => void> = [];
   const server = createServer((socket) => {
     open.add(socket);
     const say = (line: string) => socket.write(`${line}\r\n`);
     const answer = (step: Step) => {
       const line = step in script ? script[step] : USUAL[step];
-      if (line) say(line);
+      if (line === HELD) held.push(() => say(USUAL[step]));
+      else if (line) say(line);
     };
     let inMessage = false;
     socket.on("data", (data) => {
@@ -53,6 +58,11 @@ export async function scriptedServer(script: Script = {}) {
     host: "127.0.0.1",
     port,
     commands,
+    // How many answers are being kept back, and giving them.
+    holding: () => held.length,
+    release: () => {
+      for (const answer of held.splice(0)) answer();
+    },
     close: () =>
       new Promise<void>((closed) => {
         for (const socket of open) socket.destroy();

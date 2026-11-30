@@ -14,6 +14,7 @@ export const PRODUCTION = {
   JOBS_PROVIDER: "pg-boss",
   JOBS_MODE: "trigger",
   JOB_TRIGGER_SECRET: "trigger-secret-of-32-characters!",
+  JOB_RUN_SECONDS: "45",
 } as const;
 
 // The least a developer machine needs.
@@ -21,7 +22,7 @@ export const LOCAL = {
   APP_ENV: "local",
   DATABASE_URL: "postgres://app:db-pass@localhost:5432/travelkind",
   EMAIL_PROVIDER: "fake",
-  JOBS_PROVIDER: "fake",
+  JOBS_PROVIDER: "pg-boss",
   JOBS_MODE: "worker",
 } as const;
 
@@ -36,7 +37,7 @@ export const outsideProduction = (APP_ENV: string) => ({
 });
 
 // Settings with a default, which may be left out.
-export const OPTIONAL = ["DATABASE_POOL_SIZE"];
+export const OPTIONAL = ["DATABASE_POOL_SIZE", "JOB_RUN_SECONDS"];
 
 export type Settings = Readonly<Record<string, string | undefined>>;
 

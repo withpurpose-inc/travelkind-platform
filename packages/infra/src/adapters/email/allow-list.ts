@@ -7,14 +7,19 @@ import { assertRecipient } from "./recipient";
 const matches = (address: string, entry: string) =>
   entry.startsWith("@") ? address.slice(address.lastIndexOf("@")) === entry : address === entry;
 
+// Fails for an address that no entry of the list lets through.
+export function assertAllowed(to: string, allowed: ReadonlyArray<string>): void {
+  const address = to.toLowerCase();
+  const listed = allowed.some((entry) => matches(address, entry.toLowerCase()));
+  if (!listed) throw new RecipientNotAllowedError();
+}
+
 export function sendOnlyTo(sender: EmailSender, allowed: ReadonlyArray<string>): EmailSender {
-  const entries = allowed.map((entry) => entry.toLowerCase());
   return {
     async send(message) {
       // Refused for what it is, before asking whether it may be emailed.
       assertRecipient(message.to);
-      const address = message.to.toLowerCase();
-      if (!entries.some((entry) => matches(address, entry))) throw new RecipientNotAllowedError();
+      assertAllowed(message.to, allowed);
       return sender.send(message);
     },
   };

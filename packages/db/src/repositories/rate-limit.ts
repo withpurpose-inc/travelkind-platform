@@ -1,0 +1,28 @@
+// The rate limit's counts, in PostgreSQL so that every instance shares them.
+import type { RateLimiter, Transaction } from "@travelkind/core";
+import { sql } from "drizzle-orm";
+import { rateLimit } from "../schema/rate-limit";
+import { sessionOf } from "../transaction";
+
+export const createRateLimiter = (transaction: Transaction): RateLimiter => ({
+  admit(key, { max, windowSeconds }) {
+    // The database's clock decides, so that instances need not agree on theirs.
+    const over = sql`${rateLimit.windowStartedAt} <= now() - make_interval(secs => ${windowSeconds})`;
+    // A transaction of its own: an attempt counts whatever becomes of it.
+    return transaction.run(async (context) => {
+      // One statement, so that attempts made at once are each counted.
+      const [counted] = await sessionOf(context)
+        .insert(rateLimit)
+        .values({ key, windowStartedAt: sql`now()`, attempts: 1 })
+        .onConflictDoUpdate({
+          target: rateLimit.key,
+          set: {
+            attempts: sql`case when ${over} then 1 else ${rateLimit.attempts} + 1 end`,
+            windowStartedAt: sql`case when ${over} then now() else ${rateLimit.windowStartedAt} end`,
+          },
+        })
+        .returning({ attempts: rateLimit.attempts });
+      return counted.attempts <= max;
+    });
+  },
+});

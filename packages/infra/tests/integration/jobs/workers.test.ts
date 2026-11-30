@@ -169,6 +169,7 @@ describe("closing the job queue", () => {
     await expect(sendJob(queue, "one")).rejects.toThrow("The job queue is closed");
     await expect(queue.jobs.work({})).rejects.toThrow("The job queue is closed");
     await expect(queue.jobs.drain({}, soon())).rejects.toThrow("The job queue is closed");
+    await expect(queue.jobs.maintain()).rejects.toThrow("The job queue is closed");
     expect(await connections(queue)).toBe(0);
   });
 

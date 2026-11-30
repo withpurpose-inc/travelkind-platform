@@ -21,6 +21,7 @@ describe("accepted settings", () => {
         provider: "pg-boss",
         mode: "trigger",
         triggerSecret: PRODUCTION.JOB_TRIGGER_SECRET,
+        runSeconds: 45,
       },
     });
   });
@@ -30,11 +31,11 @@ describe("accepted settings", () => {
       appEnv: "local",
       database: { url: LOCAL.DATABASE_URL, poolSize: 10 },
       email: { provider: "fake" },
-      jobs: { provider: "fake", mode: "worker" },
+      jobs: { provider: "pg-boss", mode: "worker" },
     });
   });
 
-  it.each(["local", "ci", "staging"])("allows the fake providers in %s", (APP_ENV) => {
+  it.each(["local", "ci", "staging"])("allows the fake email provider in %s", (APP_ENV) => {
     const DATABASE_URL = PRODUCTION.DATABASE_URL;
     expect(problemsWith({ ...LOCAL, APP_ENV, DATABASE_URL })).toEqual([]);
   });
@@ -76,7 +77,16 @@ describe("accepted settings", () => {
     },
   );
 
-  it("ignores the trigger secret in worker mode", () => {
+  it("gives a triggered run 30 seconds unless told otherwise", () => {
+    const { jobs } = loadConfig(without(PRODUCTION, "JOB_RUN_SECONDS"));
+    expect(jobs).toMatchObject({ mode: "trigger", runSeconds: 30 });
+  });
+
+  it.each(["1", "600"])("accepts a run of %s seconds", (JOB_RUN_SECONDS) => {
+    expect(problemsWith({ ...PRODUCTION, JOB_RUN_SECONDS })).toEqual([]);
+  });
+
+  it("ignores the trigger settings in worker mode", () => {
     const config = loadConfig({ ...PRODUCTION, JOBS_MODE: "worker" });
     expect(config.jobs).toEqual({ provider: "pg-boss", mode: "worker" });
   });

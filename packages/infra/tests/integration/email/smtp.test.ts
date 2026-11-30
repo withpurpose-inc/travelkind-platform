@@ -4,7 +4,7 @@ import { createSmtpEmailSender, type SmtpSettings } from "../../../src/adapters/
 import { describeContract } from "../../contracts/contract";
 import { EMAIL_CASES } from "../../contracts/email-sender";
 import { CATCHER, mailbox } from "./mail-catcher";
-import { scriptedServer, type Script } from "./scripted-server";
+import { scriptedServer, type Script } from "../../../../../tools/scripted-mail-server";
 
 describeContract("the SMTP email sender", EMAIL_CASES, async () => {
   const box = mailbox();

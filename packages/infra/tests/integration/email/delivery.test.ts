@@ -14,8 +14,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, query, type TestDatabase } from "../../../../../tools/test-database";
 import { sendOnlyTo } from "../../../src/adapters/email/allow-list";
 import { createSmtpEmailSender } from "../../../src/adapters/email/smtp";
-import { createPgBossJobQueue, type PgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
+import { createPgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
 import { setUpJobQueues } from "../../../src/adapters/jobs/pg-boss/setup";
+import type { ManagedJobQueue } from "../../../src/jobs/managed-queue";
 import { notificationHandlers } from "../../../src/jobs/notification-handlers";
 import { placeholderMessage } from "../../../src/jobs/placeholder-message";
 import { CONTRACT_QUEUES } from "../../contracts/job-queue";
@@ -35,7 +36,7 @@ const DRAFT: NotificationDraft<Role> = {
 
 let server: TestDatabase;
 let database: Database;
-let jobs: PgBossJobQueue;
+let jobs: ManagedJobQueue;
 let box: ReturnType<typeof mailbox>;
 
 beforeEach(async () => {

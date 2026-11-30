@@ -1,22 +1,9 @@
-import path from "node:path";
 import { configDefaults, defineConfig } from "vitest/config";
 import { SERVER_CODE } from "./tools/server-code.mjs";
+import { WEB_ALIASES } from "./tools/test-aliases.mjs";
 
 export default defineConfig({
-  resolve: {
-    alias: [
-      // The "@/" import alias of apps/web/tsconfig.json.
-      { find: /^@\//, replacement: path.join(import.meta.dirname, "apps/web/src/") },
-      // Next.js supplies "server-only" itself. Server tests get its server version.
-      {
-        find: /^server-only$/,
-        replacement: path.join(
-          import.meta.dirname,
-          "apps/web/node_modules/next/dist/compiled/server-only/empty.js",
-        ),
-      },
-    ],
-  },
+  resolve: { alias: WEB_ALIASES },
   test: {
     include: ["{apps,packages}/*/{src,tests}/**/*.test.{ts,tsx}", "tools/**/*.test.mjs"],
     // These need a database: vitest.integration.config.mjs runs them.

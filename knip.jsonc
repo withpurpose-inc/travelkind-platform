@@ -4,6 +4,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "workspaces": {
+    // The start-up files build.mjs bundles.
+    "packages/infra": { "entry": ["bin/*.ts"] },
     "apps/web": {
       // Next.js provides "server-only" itself; it is not installed.
       "ignoreDependencies": ["@travelkind/core", "server-only"],

@@ -1,9 +1,10 @@
 // The job queue on PostgreSQL, through pg-boss (ADR-08). The release step must
 // have set it up (setup.ts).
-import type { JobData, JobQueue, QueueName } from "@travelkind/core";
+import type { JobData, QueueName } from "@travelkind/core";
 import { sessionOf } from "@travelkind/db/transaction";
 import { sql } from "drizzle-orm";
 import { fromDrizzle, type JobWithMetadata } from "pg-boss";
+import type { ManagedJobQueue } from "../../../jobs/managed-queue";
 import { timeOf } from "../due-time";
 import { createBoss, type BossSettings } from "./boss";
 import { handle, loadQueues, runDue, servedQueues } from "./run";
@@ -12,13 +13,9 @@ type Settings = BossSettings &
   // How often an idle worker looks for a job. pg-boss decides when not given.
   Readonly<{ pollingSeconds?: number }>;
 
-export type PgBossJobQueue = JobQueue &
-  // Stops its workers and runs, which take no more jobs, and disconnects. A job
-  // in progress is waited for: a run's until it ends or expires, a worker's for
-  // 30 seconds, after which it counts as failed.
-  Readonly<{ close: () => Promise<void> }>;
-
-export function createPgBossJobQueue({ pollingSeconds, ...settings }: Settings): PgBossJobQueue {
+// Closing waits for a job in progress: a run's until it ends or expires, a
+// worker's for 30 seconds, after which it counts as failed.
+export function createPgBossJobQueue({ pollingSeconds, ...settings }: Settings): ManagedJobQueue {
   const boss = createBoss(settings);
   // pg-boss refuses an interval that is named and left empty.
   const polling = pollingSeconds === undefined ? {} : { pollingIntervalSeconds: pollingSeconds };
@@ -73,6 +70,9 @@ export function createPgBossJobQueue({ pollingSeconds, ...settings }: Settings):
       } finally {
         runs.delete(run);
       }
+    },
+    async maintain() {
+      await (await started()).supervise();
     },
     async close() {
       closed = true;

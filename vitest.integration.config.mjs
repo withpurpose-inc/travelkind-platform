@@ -2,10 +2,13 @@
 // apart so that `pnpm verify` needs no services.
 import { defineConfig } from "vitest/config";
 import { SERVER_CODE } from "./tools/server-code.mjs";
+import { WEB_ALIASES } from "./tools/test-aliases.mjs";
 
 export default defineConfig({
+  resolve: { alias: WEB_ALIASES },
   test: {
     include: ["{apps,packages}/*/tests/integration/**/*.test.ts"],
+    globalSetup: "./tools/integration-build.mjs",
     testTimeout: 30_000,
     hookTimeout: 60_000,
     coverage: {

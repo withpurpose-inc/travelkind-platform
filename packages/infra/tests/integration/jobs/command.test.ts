@@ -1,8 +1,9 @@
-// The release command itself, as a release runs it: built, then run with Node.
+// The release command itself, as a release runs it: built (before the tests
+// start, by tools/integration-build.mjs), then run with Node.
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase, query, type TestDatabase } from "../../../../../tools/test-database";
 import { QUEUES } from "../../../src/jobs/queues";
 
@@ -14,9 +15,6 @@ const setUp = (url: string | undefined) =>
   run(process.execPath, [command], { env: { ...process.env, DATABASE_URL: url } });
 
 let server: TestDatabase;
-beforeAll(async () => {
-  await run("pnpm", ["build"], { cwd: infra });
-});
 beforeEach(async () => {
   server = await createTestDatabase();
 });

@@ -4,9 +4,10 @@ import type { QueueName, Transaction } from "@travelkind/core";
 import { getRollbackPlans } from "pg-boss";
 import { afterEach } from "vitest";
 import { createTestDatabase, query } from "../../../../../tools/test-database";
-import { createPgBossJobQueue, type PgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
+import { createPgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
 import { SCHEMA } from "../../../src/adapters/jobs/pg-boss/boss";
 import { setUpJobQueues } from "../../../src/adapters/jobs/pg-boss/setup";
+import type { ManagedJobQueue } from "../../../src/jobs/managed-queue";
 import type { QueueSettings } from "../../../src/jobs/queue-settings";
 import { CONTRACT_QUEUES } from "../../contracts/job-queue";
 
@@ -16,7 +17,7 @@ const POLLING_SECONDS = 0.5;
 export type QueueFixture = Readonly<{
   url: string;
   transaction: Transaction;
-  jobs: PgBossJobQueue;
+  jobs: ManagedJobQueue;
   // What the queue reported from the background.
   errors: Error[];
   // The jobs saved in the queue's own tables, oldest first.

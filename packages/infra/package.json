@@ -7,7 +7,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "esbuild bin/setup-jobs.ts --bundle --platform=node --format=esm --target=node22 --external:pg --external:pg-boss --outfile=dist/setup-jobs.js",
+    "build": "node build.mjs",
+    "send-test-email": "node --env-file-if-exists=../../.env dist/send-test-email.js",
     "setup-jobs": "node --env-file-if-exists=../../.env dist/setup-jobs.js",
     "typecheck": "tsc --noEmit"
   },

@@ -45,7 +45,9 @@ describe("unknown choices", () => {
   it.each([
     ["APP_ENV", "prod", "local, ci, staging, production"],
     ["EMAIL_PROVIDER", "mailgun", "smtp, fake"],
-    ["JOBS_PROVIDER", "bull", "pg-boss, fake"],
+    ["JOBS_PROVIDER", "bull", "pg-boss"],
+    // The in-memory queue is for tests: it can't join a database transaction.
+    ["JOBS_PROVIDER", "fake", "pg-boss"],
     ["JOBS_MODE", "cron", "worker, trigger"],
   ])("refuses %s=%s and lists the choices", (name, value, choices) => {
     expect(problemsWith({ ...LOCAL, [name]: value })).toEqual([
@@ -54,10 +56,10 @@ describe("unknown choices", () => {
   });
 });
 
-describe("fake providers", () => {
-  it.each(["EMAIL_PROVIDER", "JOBS_PROVIDER"])("are refused in production: %s", (name) => {
-    expect(problemsWith({ ...PRODUCTION, [name]: "fake" })).toEqual([
-      `${name}: the fake provider is not allowed in production`,
+describe("the fake email provider", () => {
+  it("is refused in production", () => {
+    expect(problemsWith({ ...PRODUCTION, EMAIL_PROVIDER: "fake" })).toEqual([
+      "EMAIL_PROVIDER: the fake provider is not allowed in production",
     ]);
   });
 });
@@ -161,10 +163,29 @@ describe("malformed values", () => {
     ]);
   });
 
+  it.each(["0", "601", "ten", "2.5"])("refuses a run of %s seconds", (JOB_RUN_SECONDS) => {
+    expect(problemsWith({ ...PRODUCTION, JOB_RUN_SECONDS })).toEqual([
+      "JOB_RUN_SECONDS: must be a whole number from 1 to 600",
+    ]);
+  });
+
   it("refuses a short trigger secret", () => {
     const JOB_TRIGGER_SECRET = "x".repeat(31);
     expect(problemsWith({ ...PRODUCTION, JOB_TRIGGER_SECRET })).toEqual([
       "JOB_TRIGGER_SECRET: must be at least 32 characters",
+    ]);
+  });
+
+  // None of these can arrive in a request's header as written.
+  it.each([
+    ["a space at its end", " "],
+    ["a space inside", " x"],
+    ["a line break", "\nx"],
+    ["a letter outside ASCII", "ł"],
+  ])("refuses a trigger secret with %s", (_, added) => {
+    const JOB_TRIGGER_SECRET = `${"x".repeat(32)}${added}`;
+    expect(problemsWith({ ...PRODUCTION, JOB_TRIGGER_SECRET })).toEqual([
+      "JOB_TRIGGER_SECRET: must be visible ASCII characters, with no spaces",
     ]);
   });
 });

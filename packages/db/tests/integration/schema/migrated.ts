@@ -24,7 +24,7 @@ export function migratedDatabase() {
     await query(
       server.url,
       `ALTER TABLE audit_event DISABLE TRIGGER audit_event_not_emptied;
-       TRUNCATE "user", field_set, audit_event CASCADE;
+       TRUNCATE "user", field_set, audit_event, rate_limit CASCADE;
        ALTER TABLE audit_event ENABLE TRIGGER audit_event_not_emptied`,
     );
   });

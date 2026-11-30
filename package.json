@@ -27,6 +27,7 @@
     "db:migrate": "pnpm --filter @travelkind/db migrate",
     "db:check": "node tools/check-migrations.mjs",
     "jobs:setup": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra setup-jobs",
+    "mail:test": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra send-test-email",
     "release": "pnpm db:migrate && pnpm jobs:setup",
     "test:integration": "vitest run --config vitest.integration.config.mjs --coverage"
   },

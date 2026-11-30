@@ -36,7 +36,7 @@ export function loadConfig(environment: Environment) {
   const sections = z.object({
     database: databaseSection(policy),
     email: emailSection(policy),
-    jobsProvider: jobsProviderSection(policy),
+    jobsProvider: jobsProviderSection,
     jobsMode: jobsModeSection,
   });
   // Every section reads the same flat list of settings.
@@ -44,3 +44,5 @@ export function loadConfig(environment: Environment) {
   const { database, email, jobsProvider, jobsMode } = read(sections, input);
   return { appEnv, database, email, jobs: { ...jobsProvider, ...jobsMode } };
 }
+
+export type Config = ReturnType<typeof loadConfig>;

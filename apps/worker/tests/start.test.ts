@@ -37,18 +37,21 @@ describe("worker start-up", () => {
     const result = start({});
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Invalid configuration:\n- APP_ENV: must be one of");
-    expect(result.stderr).not.toContain("not built yet");
   });
 
   it("refuses a fake provider in production", () => {
-    const result = start({ ...LOCAL, APP_ENV: "production" });
+    const result = start({ ...LOCAL, APP_ENV: "production", EMAIL_PROVIDER: "fake" });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("JOBS_PROVIDER: the fake provider is not allowed");
+    expect(result.stderr).toContain("EMAIL_PROVIDER: the fake provider is not allowed");
   });
 
-  it("gets past the check with valid settings", () => {
-    const result = start(LOCAL);
-    expect(result.stderr).toContain("The job worker is not built yet.");
+  // Gets past the settings check, and the built file loads all it needs. That it
+  // runs against a database is tested in tests/integration.
+  it("stops, saying why, when the database can't be reached", () => {
+    // Nothing listens on port 1.
+    const result = start({ ...LOCAL, DATABASE_URL: "postgresql://app@127.0.0.1:1/app" });
     expect(result.status).toBe(1);
+    expect(result.stderr).toContain("ECONNREFUSED");
+    expect(result.stdout).not.toContain("is running");
   });
 });

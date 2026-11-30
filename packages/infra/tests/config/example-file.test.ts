@@ -26,7 +26,6 @@ describe(".env.example", () => {
       "SMTP_USER",
       "SMTP_PASSWORD",
       "EMAIL_ALLOWED_RECIPIENTS",
-      "JOBS_PROVIDER",
     ]);
   });
 });
