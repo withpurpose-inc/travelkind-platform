@@ -5,10 +5,13 @@ import {
   THRESHOLDS,
   TOOL_FILES,
   TOOL_THRESHOLDS,
-  UNMEASURED,
 } from "./tools/measured-tools.mjs";
 import { SERVER_CODE } from "./tools/server-code.mjs";
 import { WEB_ALIASES } from "./tools/test-aliases.mjs";
+import { UNMEASURED } from "./tools/unmeasured-source.mjs";
+
+// What Next.js runs as the server and the browser start.
+const STARTING = "apps/web/src/instrumentation*.ts";
 
 export default defineConfig({
   resolve: { alias: WEB_ALIASES },
@@ -24,11 +27,12 @@ export default defineConfig({
       provider: "v8",
       // Some tools are commands, which tests run as processes of their own.
       autoAttachSubprocess: true,
-      // Pages are covered by end-to-end tests, and the worker file only starts jobs.
+      // What no run measures is named in tools/unmeasured-source.mjs.
       include: [
         "packages/*/src/**/*.{ts,tsx}",
         "apps/web/src/{features,server,ui}/**/*.{ts,tsx}",
         "apps/web/src/app/**/_components/**/*.{ts,tsx}",
+        STARTING,
         ...TOOL_FILES,
       ],
       // The other runs measure what needs a real server or Docker.
@@ -36,7 +40,11 @@ export default defineConfig({
         ...["**/*.test.{ts,tsx,mjs}", "**/*.d.ts", "**/tests/**"],
         ...[...SERVER_CODE, ...SERVER_TOOLS, ...DOCKER_TOOLS, ...UNMEASURED],
       ],
-      thresholds: { ...THRESHOLDS, ...TOOL_THRESHOLDS },
+      thresholds: {
+        ...THRESHOLDS,
+        ...TOOL_THRESHOLDS,
+        [STARTING]: { ...THRESHOLDS, functions: 100 },
+      },
     },
   },
 });

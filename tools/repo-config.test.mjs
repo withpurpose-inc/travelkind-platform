@@ -2,8 +2,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { TOOL_FILES, TOOL_THRESHOLDS, UNMEASURED } from "./measured-tools.mjs";
+import { TOOL_THRESHOLDS } from "./measured-tools.mjs";
 import { listFiles, listWorkspaces, readJson, repoRoot as repo } from "./repo-files.mjs";
+import { START_UP, UNMEASURED } from "./unmeasured-source.mjs";
 
 const read = (file) => readJson(repo, file);
 const workspaces = listWorkspaces(repo);
@@ -174,17 +175,32 @@ describe("workspace configuration", () => {
     }
   });
 
-  it("measures the coverage of every tool in one run, or names it as unmeasured", async () => {
+  it("measures every source file's coverage in one run, or names it as unmeasured", async () => {
     const runs = await coverageRuns();
-    const tools = listFiles(repo).filter(
-      (file) => matches(TOOL_FILES, file) && !/\.test\.|\/tests\//.test(file),
-    );
-    expect(tools).toContain("packages/db/bin/migrate.mjs");
-    const wrong = tools.filter(
+    const sources = listFiles(repo).filter(
       (file) =>
-        runs.filter((run) => covers(run, file)).length !== (UNMEASURED.includes(file) ? 0 : 1),
+        /\.(?:[mc]?js|jsx|tsx?)$/.test(file) && !/\.test\.|(?:^|\/)tests\/|\.d\.ts$/.test(file),
+    );
+    expect(sources).toContain("packages/db/bin/migrate.mjs");
+    expect(sources).toContain("apps/web/src/instrumentation.ts");
+    const wrong = sources.filter(
+      (file) =>
+        runs.filter((run) => covers(run, file)).length !== (matches(UNMEASURED, file) ? 0 : 1),
     );
     expect(wrong).toEqual([]);
+    const stale = UNMEASURED.filter((named) => !sources.some((file) => matches([named], file)));
+    expect(stale).toEqual([]);
+  });
+
+  it.each(START_UP)("has %s, which no run measures, run by a test", (_, by, shown) => {
+    expect(fs.readFileSync(path.join(repo, by), "utf8")).toContain(shown);
+  });
+
+  it("fails the unit run on a start-up function of the web app no test reaches", async () => {
+    const [{ test }] = await coverageRuns();
+    const starting = "apps/web/src/instrumentation*.ts";
+    expect(test.coverage.include).toContain(starting);
+    expect(test.coverage.thresholds[starting].functions).toBe(100);
   });
 
   it("fails any run in which a tool has a function no test reaches", async () => {
