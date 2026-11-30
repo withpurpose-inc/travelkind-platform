@@ -80,6 +80,23 @@ describe("a worker", () => {
   });
 });
 
+describe("a worker that can't look for jobs", () => {
+  it("reports an error that says why, each time it is told", async () => {
+    const queue = await fixture();
+    await queue.jobs.work({ "email.send": async () => {} });
+    await query(queue.url, "ALTER TABLE pgboss.job_common RENAME TO job_gone");
+    await vi.waitFor(() => expect(queue.errors.length).toBeGreaterThan(1), PATIENCE);
+    for (const error of queue.errors) {
+      // What the log and the error report are made from.
+      expect(error).toBeInstanceOf(Error);
+      expect(error.message).toMatch(/does not exist/);
+      expect(error.stack).toContain(error.message);
+      // The traceback to the failed query, not one to where it was passed on.
+      expect(error.stack).toContain("pg-pool");
+    }
+  });
+});
+
 describe("the queue's connections", () => {
   it("are no more than it was given", async () => {
     const queue = await fixture({ poolSize: 1 });
@@ -190,6 +207,8 @@ describe("closing the job queue", () => {
     );
     await vi.waitFor(() => expect(queue.errors.length).toBeGreaterThan(0), PATIENCE);
     expect(queue.errors[0].message).toMatch(/terminat/i);
+    // An error told as one is passed on as it is: this is the server's own code.
+    expect(queue.errors[0]).toMatchObject({ code: "57P01" });
     const seen: string[] = [];
     await sendJob(queue, "after");
     await queue.jobs.drain(

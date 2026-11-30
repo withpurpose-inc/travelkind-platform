@@ -18,6 +18,14 @@ export type BossSettings = Readonly<{
   reportError: (error: Error) => void;
 }>;
 
+// pg-boss tells of some failures with a plain object that only looks like an
+// error. The log would write "[object Object]" for it, and an error report
+// would show no traceback to the failure.
+function asError(told: Error | Readonly<{ message: string; stack?: string }>): Error {
+  if (told instanceof Error) return told;
+  return Object.assign(new Error(told.message), { stack: told.stack });
+}
+
 export function createBoss({ url, poolSize, reportError }: BossSettings): PgBoss {
   const boss = new PgBoss({
     ...limits,
@@ -33,6 +41,6 @@ export function createBoss({ url, poolSize, reportError }: BossSettings): PgBoss
     maintenanceIntervalSeconds: MAINTENANCE_SECONDS,
   });
   // An error event nothing listens to stops the process.
-  boss.on("error", reportError);
+  boss.on("error", (told) => reportError(asError(told)));
   return boss;
 }
