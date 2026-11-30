@@ -1,5 +1,6 @@
 // What every browser test shares: a watch on what the browser objects to, the
 // public pages, and the way to the header's links at either width.
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 
 declare global {
@@ -116,6 +117,27 @@ export async function followHeaderLink(page: Page, name: string) {
 
 export const footerLink = (page: Page, name: string) =>
   shown(page, "footer nav").getByRole("link", { name, exact: true });
+
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+// Each thing axe finds against WCAG 2.2 AA, with where: what a failure needs to say.
+export async function violations(page: Page) {
+  const { violations: found } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  return found.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`);
+}
+
+// Makes the app's header fail the first time it asks about the screen's width, as
+// a fault in the app would. `mark` is the error's message.
+export const breakTheHeaderOnce = (page: Page, mark: string) =>
+  page.addInitScript((message) => {
+    const ask = window.matchMedia.bind(window);
+    window.matchMedia = (query) => {
+      // Remembered for the tab, so that it works again from then on.
+      if (sessionStorage.getItem(message)) return ask(query);
+      sessionStorage.setItem(message, "thrown");
+      throw new Error(message);
+    };
+  }, mark);
 
 export const logo = (page: Page, part: "header" | "footer") =>
   shown(page, part).getByRole("link", { name: BRAND });

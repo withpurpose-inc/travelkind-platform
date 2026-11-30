@@ -5,7 +5,7 @@ import path from "node:path";
 import { compile } from "tailwindcss";
 import { beforeAll, describe, expect, it } from "vitest";
 import { WIDE_QUERY } from "../../src/ui/breakpoint";
-import { FONT_LOADER_FILE, readSource, readTokens, TOKENS_FILE, webRoot } from "./css";
+import { FONT_LOADER_FILE, readSource, readTokens, sources, TOKENS_FILE, webRoot } from "./css";
 
 const require = createRequire(import.meta.url);
 const appDir = path.join(webRoot, "src/app");
@@ -83,7 +83,6 @@ describe("brand theme", () => {
 
 describe("font variables", () => {
   const loader = readSource(FONT_LOADER_FILE);
-  const layout = readSource("app/layout.tsx");
   const tokensCss = readSource(TOKENS_FILE);
   // Font variables the tokens read but don't declare come from the font loader.
   const external = [...tokensCss.matchAll(/var\((--font-[\w-]+)/g)]
@@ -95,9 +94,20 @@ describe("font variables", () => {
     for (const name of external) expect(loader).toContain(`variable: "${name}"`);
   });
 
-  it("puts every loaded font's variable on the page", () => {
-    const fonts = [...loader.matchAll(/export const (\w+) =/g)].map((match) => match[1]);
+  it("gathers every loaded font's variable for a document", () => {
+    // Each font is what a call of a loader gives.
+    const fonts = [...loader.matchAll(/^const (\w+) = \w+\(/gm)].map((match) => match[1]);
     expect(fonts).toHaveLength(2);
-    for (const font of fonts) expect(layout).toContain(`\${${font}.variable}`);
+    const gathered = /export const fontVariables = (.*);/.exec(loader)?.[1];
+    for (const font of fonts) expect(gathered).toContain(`\${${font}.variable}`);
+  });
+
+  it("puts them on every document the app renders", () => {
+    const components = sources.filter((file) => file.endsWith(".tsx"));
+    const documents = components.filter((file) => /<html[\s>]/.test(readSource(file)));
+    expect(documents.sort()).toEqual(["app/global-error.tsx", "app/layout.tsx"]);
+    for (const file of documents) {
+      expect(readSource(file), file).toMatch(/<html\s[^>]*className=\{`\$\{fontVariables\}/);
+    }
   });
 });

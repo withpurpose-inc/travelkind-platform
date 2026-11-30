@@ -3,6 +3,7 @@
 import type { Page } from "@playwright/test";
 import { errorIngest } from "../../../../tools/error-ingest";
 import {
+  breakTheHeaderOnce,
   expect,
   followHeaderLink,
   footerLink,
@@ -73,9 +74,23 @@ test.describe("what the watch on every test sees", () => {
   });
 });
 
+// One at a time: each starts the stand-in service on the one port.
 test.describe("with somewhere to report errors", () => {
+  test.describe.configure({ mode: "default" });
   const MARK = "thrown-by-a-browser-test";
   test.use({ baseURL: process.env.E2E_REPORTING_URL, expected: [new RegExp(MARK)] });
+
+  test("a failure of the app itself is reported", async ({ page }) => {
+    const service = await errorIngest({ port: Number(process.env.E2E_INGEST_PORT) });
+    try {
+      await breakTheHeaderOnce(page, MARK);
+      await page.goto("/");
+      await expect(heading(page)).toHaveText("[Something went wrong]");
+      await expect.poll(() => service.received(), { timeout: 20_000 }).toContain(MARK);
+    } finally {
+      await service.close();
+    }
+  });
 
   test("a browser error arrives, and the policy refuses nothing", async ({ page }) => {
     const service = await errorIngest({ port: Number(process.env.E2E_INGEST_PORT) });

@@ -78,6 +78,14 @@ export const siteCopy = {
       title: "Privacy",
       body: "[Privacy notice and final policy wording — to be supplied.]",
     },
+    notFound: {
+      title: "[Page not found]",
+      body: "[What to say about an address that has no page — to be supplied.]",
+    },
+    failed: {
+      title: "[Something went wrong]",
+      body: "[What to say when a page fails — to be supplied.]",
+    },
     backHome: "Back to homepage",
   },
 } as const;

@@ -1,20 +1,30 @@
-// Shown when the app itself fails to render. It has none of the brand's look yet.
+// Shown when the app fails around a page, in its header for instance. It takes the
+// whole document's place, so it brings its own styles, fonts and logo, and not
+// the header and footer, which may be what failed.
 "use client";
 
-import NextError from "next/error";
-import { useEffect } from "react";
-import { reportBrowserError } from "@/features/error-reporting/browser";
+import { useReportedError } from "@/features/error-reporting/use-reported-error";
+import { siteCopy } from "@/features/site/copy";
+import { Notice } from "@/features/site/notice";
+import { routes } from "@/features/site/routes";
+import { BrandLockup } from "@/ui/brand-lockup";
+import { fontVariables } from "./fonts";
+import "./globals.css";
 
 export default function GlobalError({ error }: Readonly<{ error: Error }>) {
-  useEffect(() => {
-    void reportBrowserError(error);
-  }, [error]);
+  useReportedError(error);
+  const { failed } = siteCopy.placeholders;
 
   return (
-    <html lang="en">
+    <html lang="en" className={`${fontVariables} antialiased`}>
       <body>
-        {/* Next.js's own page. The App Router gives no status code, so none is named. */}
-        <NextError statusCode={0} />
+        <title>{failed.title}</title>
+        <header className="page-column py-5 wide:py-6">
+          <BrandLockup href={routes.home} label={siteCopy.homeLabel} variant="header" />
+        </header>
+        <main>
+          <Notice {...failed} />
+        </main>
       </body>
     </html>
   );
