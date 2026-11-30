@@ -23,12 +23,15 @@ const headersOf = (answer: Response) => ({
   policy: answer.headers.get("Content-Security-Policy"),
   transport: answer.headers.get("Strict-Transport-Security"),
   types: answer.headers.get("X-Content-Type-Options"),
+  software: answer.headers.get("X-Powered-By"),
 });
 
 const SECURED = {
   policy: expect.stringContaining("frame-ancestors 'none'"),
   transport: "max-age=63072000",
   types: "nosniff",
+  // What the app is built with is nobody's business.
+  software: null,
 };
 
 // One of the files the home page loads.

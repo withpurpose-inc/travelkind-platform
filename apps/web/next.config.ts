@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   // image (ADR-09). The app's own packages are above this folder.
   output: "standalone",
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
+  // Answers don't name what made them (docs/02 §4).
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
