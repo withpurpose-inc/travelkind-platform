@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef } from "react";
+import { Suspense, useEffect, useId, useRef } from "react";
 import { WIDE_QUERY } from "./breakpoint";
 import { PageLink } from "./page-link";
 
@@ -49,13 +49,34 @@ const EMPHASIS = [
 // The Menu and Close buttons, which exist only below the wide breakpoint.
 const TOGGLE = `${LINK} ${EMPHASIS} cursor-pointer justify-center wide:hidden`;
 
-export function NavList({
-  items,
-  label,
-  menuLabel,
-  closeLabel,
-  current,
-}: NavProps & { current: string | null }) {
+type ListProps = Pick<NavProps, "items"> &
+  Readonly<{ current: string | null; onFollow: () => void }>;
+
+function NavList({ items, current, onFollow }: ListProps) {
+  return (
+    <ul className="flex flex-col gap-1 wide:flex-row wide:flex-wrap wide:items-center wide:gap-4.5 roomy:gap-5.5">
+      {items.map((item) => (
+        <li key={item.href}>
+          <PageLink
+            href={item.href}
+            onClick={onFollow}
+            aria-current={item.href === current ? "page" : undefined}
+            className={item.emphasis ? `${LINK} ${EMPHASIS}` : LINK}
+          >
+            {item.label}
+            {item.emphasis && <span aria-hidden="true">↗</span>}
+          </PageLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CurrentNavList(props: Omit<ListProps, "current">) {
+  return <NavList {...props} current={usePathname()} />;
+}
+
+export function SiteNav({ items, label, menuLabel, closeLabel }: NavProps) {
   const menuId = useId();
   const menu = useRef<HTMLElement>(null);
 
@@ -68,6 +89,8 @@ export function NavList({
     wide.addEventListener("change", closeWhenWide);
     return () => wide.removeEventListener("change", closeWhenWide);
   }, []);
+
+  const list = { items, onFollow: () => close(menu.current) };
 
   return (
     <>
@@ -83,26 +106,13 @@ export function NavList({
         >
           {closeLabel}
         </button>
-        <ul className="flex flex-col gap-1 wide:flex-row wide:flex-wrap wide:items-center wide:gap-4.5 roomy:gap-5.5">
-          {items.map((item) => (
-            <li key={item.href}>
-              <PageLink
-                href={item.href}
-                onClick={() => close(menu.current)}
-                aria-current={item.href === current ? "page" : undefined}
-                className={item.emphasis ? `${LINK} ${EMPHASIS}` : LINK}
-              >
-                {item.label}
-                {item.emphasis && <span aria-hidden="true">↗</span>}
-              </PageLink>
-            </li>
-          ))}
-        </ul>
+        {/* Reading the current path can suspend on routes with unknown parameters,
+            and a large page's waiting parts arrive after the rest. Only the list
+            waits: a menu replaced then would close on a reader who had opened it. */}
+        <Suspense fallback={<NavList {...list} current={null} />}>
+          <CurrentNavList {...list} />
+        </Suspense>
       </nav>
     </>
   );
-}
-
-export function SiteNav(props: NavProps) {
-  return <NavList {...props} current={usePathname()} />;
 }

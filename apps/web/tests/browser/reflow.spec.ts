@@ -11,6 +11,7 @@ import {
   shown,
   SKIP,
   test,
+  visit,
   WIDE,
 } from "./fixtures";
 import { DESKTOP, PHONE } from "../../playwright.config";
@@ -98,13 +99,14 @@ async function expectStops(page: Page, names: ReadonlyArray<string>) {
 
 test("Tab reaches every control of a wide screen in order, each outlined", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
-  await page.goto("/");
+  // A link replaced while it has the keyboard would lose it.
+  await visit(page, "/");
   await expectStops(page, [SKIP, BRAND, ...IN_HEADER, ...AFTER]);
 });
 
 test("Tab and Enter reach every control of a phone, the menu's too", async ({ page }) => {
   await page.setViewportSize(PHONE);
-  await page.goto("/");
+  await visit(page, "/");
   await expectStops(page, [SKIP, BRAND, "Menu"]);
   await page.keyboard.press("Enter");
   await expectStops(page, ["Close", ...IN_HEADER]);

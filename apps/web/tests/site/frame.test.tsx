@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // The shared header and footer: landmarks, navigation and the mobile menu.
+import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SiteFrame } from "@/features/site/site-frame";
 import { LOGO } from "@/ui/brand-lockup";
@@ -7,8 +8,14 @@ import { WIDE_QUERY } from "@/ui/breakpoint";
 import { readSource, readTokens, TOKENS_FILE } from "../brand/css";
 import { click, hrefs, render, resizeTo, texts, unmountAll } from "./render";
 
-const location = vi.hoisted(() => ({ path: "/" }));
-vi.mock("next/navigation", () => ({ usePathname: () => location.path }));
+// `unknown`, while set, is what reading the path waits for.
+const location = vi.hoisted(() => ({ path: "/", unknown: undefined as Promise<void> | undefined }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => {
+    if (location.unknown) throw location.unknown;
+    return location.path;
+  },
+}));
 
 const HEADER = 'header nav[aria-label="Main navigation"]';
 const FOOTER = 'footer nav[aria-label="Footer"]';
@@ -28,6 +35,7 @@ const stubToggle = (scope: ParentNode, toggle: ReturnType<typeof vi.fn> | undefi
 
 beforeEach(async () => {
   location.path = "/";
+  location.unknown = undefined;
   page = await render(frame());
 });
 
@@ -135,6 +143,44 @@ describe("mobile menu", () => {
     await click(page.querySelectorAll(`${HEADER} a`)[0]);
     window.removeEventListener("error", errors);
     expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe("mobile menu before the current page is known", () => {
+  let becomeKnown: () => Promise<void>;
+
+  beforeEach(async () => {
+    await unmountAll();
+    let settle = () => {};
+    location.unknown = new Promise<void>((resolve) => (settle = resolve));
+    location.path = "/for-hosts";
+    becomeKnown = () =>
+      act(async () => {
+        location.unknown = undefined;
+        settle();
+      });
+    page = await render(frame());
+  });
+
+  // Replacing it would close it on a reader who had already opened it.
+  it("is the same button and menu afterwards, with the current link then marked", async () => {
+    const parts = () => [...page.querySelectorAll(`header > button, ${HEADER}`)];
+    const before = parts();
+    expect(before).toHaveLength(2);
+    expect(page.querySelectorAll("[aria-current]")).toHaveLength(0);
+    await becomeKnown();
+    expect(texts(page, `${HEADER} [aria-current="page"]`)).toEqual(["For host organisations"]);
+    expect(parts()).toHaveLength(2);
+    parts().forEach((part, index) => expect(part).toBe(before[index]));
+  });
+
+  it("closes when one of its links is followed", async () => {
+    const toggle = vi.fn();
+    stubToggle(page, toggle);
+    expect(page.querySelectorAll("[aria-current]")).toHaveLength(0);
+    await click(page.querySelectorAll(`${HEADER} a`)[2]);
+    expect(toggle).toHaveBeenCalledExactlyOnceWith(false);
+    await becomeKnown();
   });
 });
 

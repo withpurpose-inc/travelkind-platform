@@ -2,6 +2,7 @@
 import type { Page } from "@playwright/test";
 import { expect, heading, headerLink, shown, takenOver, test, visit, WIDE } from "./fixtures";
 import { PHONE } from "../../playwright.config";
+import { slowConnection } from "./slow-connection";
 
 // A width where the row of links sits under the brand.
 const TABLET = { width: 844, height: 600 };
@@ -41,6 +42,21 @@ for (const script of [true, false]) {
     });
   });
 }
+
+test("stays open as the rest of a slowly arriving page comes", async ({ page, baseURL }) => {
+  const connection = await slowConnection(baseURL!);
+  try {
+    await page.goto(connection.url, { waitUntil: "commit" });
+    await menuButton(page).click();
+    await expect(openNav(page)).toHaveCount(1);
+    connection.letThrough();
+    await takenOver(page);
+    await expect(openNav(page)).toHaveCount(1);
+    await expect(headerLink(page, "Placements")).toBeVisible();
+  } finally {
+    connection.close();
+  }
+});
 
 test("closes after a link to a section of the open page", async ({ page }) => {
   await visit(page, "/");
