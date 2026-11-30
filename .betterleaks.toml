@@ -1,0 +1,26 @@
+# What `pnpm secrets:scan` looks for: the scanner's own rules, less the made-up
+# values below, each only in the file that holds it. They open nothing: they are
+# local and test passwords that no server outside a developer's machine or CI has.
+# This filter takes the place of the scanner's own list of obvious non-secrets,
+# so apart from these values the scan is a little stricter than its default.
+filter = '''
+let made_up = {
+  ".env.example": ["password", "travelkind"],
+  "apps/web/tests/integration/health.test.ts": ["app"],
+  "compose.yaml": ["travelkind", "travelkind_app"],
+  "packages/core/src/privacy/scrub.ts": ["word"],
+  "packages/core/tests/privacy/scrub.test.ts": ["s3cret"],
+  "packages/db/tests/integration/connection.test.ts": ["wrong"],
+  "packages/db/tests/integration/health.test.ts": ["none"],
+  "packages/infra/tests/config/accepted.test.ts": ["b", "p%40ss", "smtp-pass"],
+  "packages/infra/tests/config/refused.test.ts": ["b", "hunter2", "secret"],
+  "packages/infra/tests/config/settings.ts": ["db-pass", "smtp-pass"],
+  "packages/infra/tests/integration/email/smtp.test.ts": ["smtp-pass", "wrong"],
+  "packages/infra/tests/integration/seed.test.ts": ["smtp-pass"],
+  "tools/failing-database.ts": ["none"]
+};
+finding["secret"] in (made_up[attributes["path"]] ?? [])
+'''
+
+[extend]
+useDefault = true

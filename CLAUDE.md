@@ -8,7 +8,8 @@ Read before writing code:
 
 ## Before calling work done
 
-Run `pnpm verify` (what CI runs, apart from `pnpm audit`). After changing
+Run `pnpm verify` (CI's first job runs it, then `pnpm audit`;
+`.github/workflows/ci.yml` lists the rest, which need Docker). After changing
 database code also run `pnpm test:integration` (it needs
 `docker compose up -d --wait`).
 

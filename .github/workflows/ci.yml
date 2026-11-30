@@ -12,22 +12,71 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
   verify:
+    name: verify (Node ${{ matrix.node || 'pinned' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Node that .nvmrc pins, and the oldest that package.json allows.
+        node: ["", "22.12.0"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Reads the pnpm version from package.json.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: ./.github/actions/install
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          node-version: ${{ matrix.node }}
       - run: pnpm verify
       - run: pnpm audit
+
+  # Against the PostgreSQL and the mail catcher that compose.yaml pins.
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - run: docker compose up -d --wait
+      - run: pnpm test:integration
+
+  # Everything ever committed, so the whole history is fetched.
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - run: pnpm secrets:scan
+
+  # The container image, and the app running from it. One job, so that the image
+  # is built once.
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - run: pnpm --filter @travelkind/web exec playwright install --with-deps chromium
+      - run: pnpm test:stack
+      - run: pnpm test:browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-test-results
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

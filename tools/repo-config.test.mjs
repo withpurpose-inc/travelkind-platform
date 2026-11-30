@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readJson, repoRoot as repo } from "./repo-files.mjs";
+import { listFiles, readJson, repoRoot as repo } from "./repo-files.mjs";
 
 const read = (file) => readJson(repo, file);
 const workspaces = ["apps", "packages"].flatMap((group) =>
@@ -15,6 +15,20 @@ const OPERATING = [
   ...["dev", "start", "generate", "migrate"],
   ...["setup-jobs", "send-test-email", "seed"],
 ];
+
+// Checks that need a database server or Docker, so they are run beside verify.
+const BESIDE_VERIFY = ["test:integration", "test:stack", "test:browser", "secrets:scan"];
+
+// The workflow and the actions kept in this repository.
+const workflows = listFiles(repo)
+  .filter((file) => file.startsWith(".github/") && /\.ya?ml$/.test(file))
+  .map((file) => fs.readFileSync(path.join(repo, file), "utf8"));
+
+// What each line of the form `key: value` says, in all of them.
+const said = (key) =>
+  workflows.flatMap((text) =>
+    [...text.matchAll(new RegExp(`^\\s*(?:- )?${key}: (.+)$`, "gm"))].map(([, value]) => value),
+  );
 
 // Every root script that `pnpm verify` runs, directly or through another.
 function scriptsReachedFromVerify(scripts) {
@@ -53,14 +67,33 @@ describe("workspace configuration", () => {
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
     // These write migrations, or change a database as a release or an operator does.
     notChecks.push("db:generate", "db:migrate", "db:seed", "jobs:setup", "release", "mail:test");
-    // Need a database server, or Docker, so they are run beside verify (CI gets
-    // jobs for them).
-    notChecks.push("test:integration", "test:stack", "test:browser");
+    notChecks.push(...BESIDE_VERIFY);
     const reached = scriptsReachedFromVerify(scripts);
     const skipped = Object.keys(scripts).filter(
       (name) => !notChecks.includes(name) && !reached.has(name),
     );
     expect(skipped).toEqual([]);
+  });
+
+  it("runs verify, the audit and every check beside verify in CI", () => {
+    const wanted = ["verify", "audit", ...BESIDE_VERIFY].map((name) => `pnpm ${name}`);
+    const run = said("run");
+    expect(wanted.filter((command) => !run.includes(command))).toEqual([]);
+  });
+
+  it("verifies in CI with the pinned Node and the oldest allowed", () => {
+    const oldest = /^>=(\d+\.\d+\.\d+)$/.exec(read("package.json").engines.node)?.[1];
+    expect(said("node")).toEqual([`["", "${oldest}"]`]);
+    // The versions listed are the ones installed: each is handed on to the next step.
+    const handedOn = ["${{ inputs.node-version }}", "${{ matrix.node }}"];
+    expect(said("node-version").toSorted()).toEqual(handedOn);
+  });
+
+  it("pins every action it takes from elsewhere to a commit, naming its version", () => {
+    const taken = said("uses").filter((action) => !action.startsWith("./"));
+    expect(taken.length).toBeGreaterThan(0);
+    const pinned = /^[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/;
+    expect(taken.filter((action) => !pinned.test(action))).toEqual([]);
   });
 
   it("runs every workspace check from verify", () => {
