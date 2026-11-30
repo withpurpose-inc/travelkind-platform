@@ -9,10 +9,12 @@ import {
   logo,
   openMenu,
   headerLink,
+  takenOver,
   PAGES,
   shown,
   SKIP,
   test,
+  visit,
   WIDE,
 } from "./fixtures";
 
@@ -45,7 +47,7 @@ for (const [name, press] of [
   ["the footer logo", (page: Page) => logo(page, "footer").click()],
 ] as const) {
   test(`${name} scrolls the open home page back to its top`, async ({ page }) => {
-    await page.goto("/");
+    await visit(page, "/");
     await toBottom(page);
     expect(await scrolled(page)).toBeGreaterThan(0);
     await press(page);
@@ -54,14 +56,14 @@ for (const [name, press] of [
 }
 
 test("the header logo scrolls the open home page back to its top", async ({ page }) => {
-  await page.goto("/");
+  await visit(page, "/");
   await page.evaluate(() => window.scrollTo({ top: 25, behavior: "instant" }));
   await logo(page, "header").click();
   await expect.poll(() => scrolled(page)).toBe(0);
 });
 
 test("Home leaves an address with a query for the home page, at its top", async ({ page }) => {
-  await page.goto("/?ref=newsletter");
+  await visit(page, "/?ref=newsletter");
   await toBottom(page);
   await footerLink(page, "Home").click();
   await expect(page).toHaveURL(/\/$/);
@@ -70,7 +72,7 @@ test("Home leaves an address with a query for the home page, at its top", async 
 
 for (const address of ["/", "/?ref=newsletter"]) {
   test(`a section link works again and again from ${address}`, async ({ page }) => {
-    await page.goto(address);
+    await visit(page, address);
     for (const attempt of [1, 2, 3]) {
       await followHeaderLink(page, "How it works");
       await reaches(page, "how-it-works");
@@ -81,7 +83,7 @@ for (const address of ["/", "/?ref=newsletter"]) {
 }
 
 test("a section link from another page arrives at the section", async ({ page }) => {
-  await page.goto("/for-hosts");
+  await visit(page, "/for-hosts");
   await followHeaderLink(page, "How it works");
   await expect(page).toHaveURL(/\/#how-it-works$/);
   await reaches(page, "how-it-works");
@@ -91,7 +93,7 @@ test("a section link used by keyboard moves the keyboard there, outlined", async
   page,
   viewport,
 }) => {
-  await page.goto("/");
+  await visit(page, "/");
   if ((viewport?.width ?? WIDE) < WIDE) {
     await shown(page, "header").getByRole("button", { name: "Menu" }).press("Enter");
   }
@@ -111,14 +113,14 @@ test("a section link used by keyboard moves the keyboard there, outlined", async
 test("a section link used by pointer moves the keyboard there, with no outline", async ({
   page,
 }) => {
-  await page.goto("/");
+  await visit(page, "/");
   await followHeaderLink(page, "How it works");
   await expect(page.locator("#how-it-works")).toBeFocused();
   expect(await outline(page, "#how-it-works")).toBe("none");
 });
 
 test("Back and Forward show the right page after the skip link", async ({ page }) => {
-  await page.goto("/for-hosts");
+  await visit(page, "/for-hosts");
   await page.getByRole("link", { name: SKIP }).press("Enter");
   await expect(page).toHaveURL(/\/for-hosts#main$/);
   await logo(page, "header").click();
@@ -135,9 +137,11 @@ test("Back and Forward show the right page after the skip link", async ({ page }
 });
 
 test("Back and Forward show the right page after section links", async ({ page }) => {
-  await page.goto("/for-hosts");
+  await visit(page, "/for-hosts");
   await followHeaderLink(page, "About");
   await reaches(page, "about");
+  // That link loaded the home page afresh.
+  await takenOver(page);
   await followHeaderLink(page, "How it works");
   await reaches(page, "how-it-works");
   await page.goBack();
@@ -153,7 +157,7 @@ test("Back and Forward show the right page after section links", async ({ page }
 test("the skip link reaches the shown page's content after moving between areas", async ({
   page,
 }) => {
-  await page.goto("/");
+  await visit(page, "/");
   await followHeaderLink(page, "Sign in");
   await expect(heading(page)).toHaveText("Sign in");
   await logo(page, "header").click();

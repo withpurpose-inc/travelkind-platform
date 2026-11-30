@@ -11,6 +11,7 @@ import {
   heading,
   PAGES,
   shown,
+  takenOver,
   test,
 } from "./fixtures";
 
@@ -29,6 +30,7 @@ async function visitEverything(page: Page) {
     await expect(page).toHaveURL(new URL(path, page.url()).href);
     await expect(heading(page)).toHaveText(PAGES.find((each) => each.path === path)!.heading);
   };
+  await takenOver(page);
   for (const [name, path] of FOOTER_LINKS) {
     await footerLink(page, name).click();
     await arrive(path);
@@ -41,6 +43,8 @@ async function visitEverything(page: Page) {
     const target = new URL(address, page.url());
     await expect(page).toHaveURL(target.href);
     await expect(shown(page, target.hash)).toBeInViewport();
+    // The first of these links loads the home page afresh.
+    await takenOver(page);
   }
 }
 

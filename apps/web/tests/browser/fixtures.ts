@@ -75,6 +75,26 @@ export const FOOTER_LINKS = [
 // Below this width the header's links sit in a menu.
 export const WIDE = 701;
 
+// Waits until the app's script has taken over every link and button. Before
+// that the browser follows a link itself, and a test of what the script does
+// would be testing the browser. React marks each element it has taken over.
+export const takenOver = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("a, button")].every((element) =>
+          Object.keys(element).some((key) => key.startsWith("__reactProps")),
+        ),
+      ),
+    )
+    .toBe(true);
+
+// Opens a page, ready to be used as a reader with scripts on would use it.
+export async function visit(page: Page, address: string) {
+  await page.goto(address);
+  await takenOver(page);
+}
+
 // Next.js keeps pages that were left in the document, hidden.
 export const shown = (page: Page, selector: string) => page.locator(`${selector}:visible`);
 

@@ -1,6 +1,6 @@
 // The header's links on a phone sit in a menu that works without JavaScript.
 import type { Page } from "@playwright/test";
-import { expect, heading, headerLink, shown, test, WIDE } from "./fixtures";
+import { expect, heading, headerLink, shown, takenOver, test, visit, WIDE } from "./fixtures";
 import { PHONE } from "../../playwright.config";
 
 // A width where the row of links sits under the brand.
@@ -33,6 +33,7 @@ for (const script of [true, false]) {
 
     test("leads to the page chosen, and is closed there", async ({ page }) => {
       await page.goto("/");
+      if (script) await takenOver(page);
       await menuButton(page).click();
       await headerLink(page, "For host organisations").click();
       await expect(heading(page)).toHaveText("For host organisations");
@@ -42,7 +43,7 @@ for (const script of [true, false]) {
 }
 
 test("closes after a link to a section of the open page", async ({ page }) => {
-  await page.goto("/");
+  await visit(page, "/");
   await menuButton(page).click();
   await headerLink(page, "About").click();
   await expect(page.locator("#about")).toBeFocused();
@@ -50,7 +51,7 @@ test("closes after a link to a section of the open page", async ({ page }) => {
 });
 
 test("closes when the screen becomes wide, leaving the links in a row", async ({ page }) => {
-  await page.goto("/");
+  await visit(page, "/");
   await menuButton(page).click();
   await expect(openNav(page)).toHaveCount(1);
   await page.setViewportSize({ ...PHONE, width: WIDE });
