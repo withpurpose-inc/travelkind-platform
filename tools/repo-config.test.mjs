@@ -55,7 +55,7 @@ describe("workspace configuration", () => {
     notChecks.push("db:generate", "db:migrate", "db:seed", "jobs:setup", "release", "mail:test");
     // Need a database server, or Docker, so they are run beside verify (CI gets
     // jobs for them).
-    notChecks.push("test:integration", "test:stack");
+    notChecks.push("test:integration", "test:stack", "test:browser");
     const reached = scriptsReachedFromVerify(scripts);
     const skipped = Object.keys(scripts).filter(
       (name) => !notChecks.includes(name) && !reached.has(name),

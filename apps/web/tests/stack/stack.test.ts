@@ -12,16 +12,8 @@ const DSN = `http://key@${INGEST}/1`;
 const RECIPIENT = "stack-test@example.test";
 const PATIENCE = { timeout: 60_000, interval: 500 };
 
-// Port 0 lets Docker choose one, so that a developer's own stack is left alone.
 const stack = composeStack({
-  settings: {
-    APP_IMAGE: "travelkind-app:stack-test",
-    SENTRY_DSN: DSN,
-    WEB_PORT: "0",
-    POSTGRES_PORT: "0",
-    MAILPIT_SMTP_PORT: "0",
-    MAILPIT_WEB_PORT: "0",
-  },
+  settings: { SENTRY_DSN: DSN },
   overlays: ["apps/web/tests/stack/compose.stand-ins.yaml"],
 });
 

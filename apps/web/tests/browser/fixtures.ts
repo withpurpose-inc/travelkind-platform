@@ -1,0 +1,101 @@
+// What every browser test shares: a watch on what the browser objects to, the
+// public pages, and the way to the header's links at either width.
+import { expect, test as base, type Page } from "@playwright/test";
+
+declare global {
+  interface Window {
+    noteRefusal: (told: string) => void;
+  }
+}
+
+type Fixtures = {
+  // Errors a test causes on purpose.
+  expected: RegExp[];
+  // Errors in the console or the page, and anything the security policy refused.
+  problems: string[];
+};
+
+export const test = base.extend<Fixtures>({
+  expected: [[], { option: true }],
+  // Watches every test, which fails if the browser objected to anything.
+  problems: [
+    async ({ context, expected }, provide) => {
+      const found: string[] = [];
+      await context.exposeBinding("noteRefusal", (_, told: string) => found.push(told));
+      await context.addInitScript(() =>
+        document.addEventListener("securitypolicyviolation", (event) =>
+          window.noteRefusal(`refused by ${event.violatedDirective}: ${event.blockedURI}`),
+        ),
+      );
+      context.on("console", (message) => {
+        if (message.type() === "error") found.push(message.text());
+      });
+      context.on("weberror", (told) => found.push(String(told.error())));
+      await provide(found);
+      expect(found.filter((told) => !expected.some((known) => known.test(told)))).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+export const PAGES = [
+  { path: "/", heading: /^Your skills\.\s*A locally defined need\.$/, current: [] },
+  { path: "/placements", heading: /^Placements$/, current: ["Placements"] },
+  { path: "/for-hosts", heading: /^For host organisations$/, current: ["For host organisations"] },
+  { path: "/sign-in", heading: /^Sign in$/, current: ["Sign in↗"] },
+  { path: "/contact", heading: /^Contact$/, current: [] },
+  { path: "/terms", heading: /^Terms$/, current: [] },
+  { path: "/privacy", heading: /^Privacy$/, current: [] },
+];
+
+// The accessible names of the first thing a keyboard reaches, and of each logo.
+export const SKIP = "Skip to content";
+export const BRAND = "TravelKind home";
+
+// The header's and the footer's links in the wireframe's order, as written, and
+// where each leads. The arrow after Sign in is decoration, not part of its name.
+export const HEADER_LINKS = [
+  ["Placements", "/placements"],
+  ["How it works", "/#how-it-works"],
+  ["About", "/#about"],
+  ["For host organisations", "/for-hosts"],
+  ["Sign in↗", "/sign-in"],
+] as const;
+export const FOOTER_LINKS = [
+  ["Home", "/"],
+  ["Sign in", "/sign-in"],
+  ["For host organisations", "/for-hosts"],
+  ["Contact", "/contact"],
+  ["Terms", "/terms"],
+  ["Privacy", "/privacy"],
+] as const;
+
+// Below this width the header's links sit in a menu.
+export const WIDE = 701;
+
+// Next.js keeps pages that were left in the document, hidden.
+export const shown = (page: Page, selector: string) => page.locator(`${selector}:visible`);
+
+export const heading = (page: Page) => shown(page, "h1");
+
+export const headerLink = (page: Page, name: string) =>
+  shown(page, "header nav").getByRole("link", { name, exact: true });
+
+// Brings the header's links into view, as a reader would.
+export async function openMenu(page: Page) {
+  if ((page.viewportSize()?.width ?? WIDE) >= WIDE) return;
+  await shown(page, "header").getByRole("button", { name: "Menu" }).click();
+}
+
+export async function followHeaderLink(page: Page, name: string) {
+  await openMenu(page);
+  await headerLink(page, name).click();
+}
+
+export const footerLink = (page: Page, name: string) =>
+  shown(page, "footer nav").getByRole("link", { name, exact: true });
+
+export const logo = (page: Page, part: "header" | "footer") =>
+  shown(page, part).getByRole("link", { name: BRAND });

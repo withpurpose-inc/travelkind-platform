@@ -23,6 +23,8 @@ export async function errorIngest({ host = "127.0.0.1", port = 0, heard }: Optio
       const text = (packed ? gunzipSync(body) : body).toString();
       received.push(text);
       heard?.(text);
+      // As the service does: a page on another address sends reports to it.
+      response.setHeader("Access-Control-Allow-Origin", "*");
       response.end("{}");
     });
   });

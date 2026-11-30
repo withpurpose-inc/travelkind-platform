@@ -2,6 +2,9 @@ node_modules/
 dist/
 coverage/
 .next/
+# What the browser tests leave behind
+test-results/
+playwright-report/
 *.tsbuildinfo
 .DS_Store
 *.pem

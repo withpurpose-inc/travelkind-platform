@@ -9,22 +9,30 @@ const root = path.resolve(import.meta.dirname, "..");
 const runCommand = promisify(execFile);
 // Enough for the log of an image being built.
 const OUTPUT_BYTES = 64 * 1024 * 1024;
+// Keeps a developer's own stack and image apart. Port 0 lets Docker choose one.
+const APART = {
+  APP_IMAGE: "travelkind-app:test",
+  WEB_PORT: "0",
+  POSTGRES_PORT: "0",
+  MAILPIT_SMTP_PORT: "0",
+  MAILPIT_WEB_PORT: "0",
+};
 
 type Options = Readonly<{
-  // Settings compose.yaml reads.
-  settings: Readonly<Record<string, string>>;
+  // Further settings compose.yaml reads.
+  settings?: Readonly<Record<string, string>>;
   // Files laid over compose.yaml, from the repository's root.
   overlays?: ReadonlyArray<string>;
 }>;
 
-export function composeStack({ settings, overlays = [] }: Options) {
+export function composeStack({ settings, overlays = [] }: Options = {}) {
   const project = `tk_stack_${randomBytes(6).toString("hex")}`;
   const files = ["compose.yaml", ...overlays].flatMap((file) => ["--file", file]);
   const compose = (...args: string[]) =>
     runCommand(
       "docker",
       ["compose", ...files, "--project-name", project, "--profile", "app", ...args],
-      { cwd: root, env: { ...process.env, ...settings }, maxBuffer: OUTPUT_BYTES },
+      { cwd: root, env: { ...process.env, ...APART, ...settings }, maxBuffer: OUTPUT_BYTES },
     );
   return {
     compose,
