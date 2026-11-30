@@ -1,10 +1,13 @@
 // The trigger route against a real database and the mail catcher: `trigger` job
 // mode from end to end (docs/07, M0).
+import { setTimeout as wait } from "node:timers/promises";
 import { after } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/jobs/run/route";
 import { runJobsAfterResponse } from "@/server/jobs";
 import { closeServices, getServices } from "@/server/services";
+import { passTime } from "../../../../tools/queue-time";
+import { HELD, scriptedServer } from "../../../../tools/scripted-mail-server";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
 import { query } from "../../../../tools/test-database";
 
@@ -41,9 +44,6 @@ const call = (authorization: string | null = `Bearer ${TRIGGER_SECRET}`) =>
 const sent = () =>
   vi.waitFor(async () => expect(await app.mail.caught()).toHaveLength(1), PATIENCE);
 
-const jobs = () =>
-  query<{ name: string; state: string }>(app.url, "SELECT name, state FROM pgboss.job");
-
 describe("the trigger", () => {
   it("sends a queued test email, and says nothing about it", async () => {
     await setUp();
@@ -70,17 +70,41 @@ describe("the trigger", () => {
     logged.mockRestore();
   });
 
+  it("answers once the job in progress is done, starting no other after its time", async () => {
+    await setUp();
+    const server = await scriptedServer({ message: HELD });
+    try {
+      vi.stubEnv("SMTP_PORT", String(server.port));
+      vi.stubEnv("JOB_RUN_SECONDS", "1");
+      await app.sendTestEmail();
+      await app.sendTestEmail();
+      const answered = vi.fn();
+      const response = call().then((answer) => {
+        answered();
+        return answer;
+      });
+      await vi.waitFor(() => expect(server.holding()).toBe(1), PATIENCE);
+      // The run's time is over, with the first message still being sent.
+      await wait(1500);
+      expect(answered).not.toHaveBeenCalled();
+      server.release();
+      expect((await response).status).toBe(204);
+      // Nothing is left half done.
+      const states = (await app.jobs()).map(({ state }) => state).sort();
+      expect(states).toEqual(["completed", "created"]);
+    } finally {
+      await server.close();
+    }
+  });
+
   it("maintains the queue as it runs", async () => {
     await setUp();
     await app.sendTestEmail();
     await call();
-    await query(
-      app.url,
-      `UPDATE pgboss.job SET completed_on = now() - interval '8 days';
-       UPDATE pgboss.queue SET maintain_on = NULL`,
-    );
+    // Longer than a finished job is kept.
+    await passTime(app.url, "8 days");
     await call();
-    expect(await jobs()).toEqual([]);
+    expect(await app.jobs()).toEqual([]);
   });
 
   it.each([
@@ -93,7 +117,7 @@ describe("the trigger", () => {
     expect(response.status).toBe(401);
     expect(response.headers.get("WWW-Authenticate")).toBe("Bearer");
     expect(await response.text()).toBe("");
-    expect(await jobs()).toEqual([{ name: "email.send", state: "created" }]);
+    expect(await app.jobs()).toEqual([{ name: "email.send", state: "created" }]);
   });
 
   it("is not there in worker job mode, even with the secret", async () => {
@@ -102,7 +126,7 @@ describe("the trigger", () => {
     const response = await call();
     expect(response.status).toBe(404);
     expect(response.headers.get("WWW-Authenticate")).toBeNull();
-    expect(await jobs()).toEqual([{ name: "email.send", state: "created" }]);
+    expect(await app.jobs()).toEqual([{ name: "email.send", state: "created" }]);
   });
 
   it("stops at ten runs a minute, whatever strangers do", async () => {
@@ -113,7 +137,7 @@ describe("the trigger", () => {
     expect(statusesSeen).toEqual([...Array<number>(10).fill(204), 429]);
     await app.sendTestEmail();
     expect((await call()).status).toBe(429);
-    expect(await jobs()).toEqual([{ name: "email.send", state: "created" }]);
+    expect(await app.jobs()).toEqual([{ name: "email.send", state: "created" }]);
   });
 });
 
@@ -142,6 +166,6 @@ describe("a run after a response", () => {
     await app.sendTestEmail();
     runJobsAfterResponse();
     await respond();
-    expect(await jobs()).toEqual([{ name: "email.send", state: "created" }]);
+    expect(await app.jobs()).toEqual([{ name: "email.send", state: "created" }]);
   });
 });

@@ -5,9 +5,10 @@ import type { JobHandlers } from "@travelkind/core";
 import { Client } from "pg";
 import { describe, expect, it } from "vitest";
 import { query } from "../../../../../tools/test-database";
+import { createPgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
 import { withinSeconds } from "../../../src/adapters/jobs/pg-boss/run";
 import { CONTRACT_QUEUES } from "../../contracts/job-queue";
-import { queueFixtures, sendJob, soon, type QueueFixture } from "./fixture";
+import { queueFixtures, sendJob, sendLink, soon, type QueueFixture } from "./fixture";
 
 const fixture = queueFixtures();
 
@@ -17,11 +18,6 @@ const waiting = (queue: QueueFixture) =>
     queue.url,
     `SELECT query ILIKE '%SKIP LOCKED%' AS taking FROM pg_stat_activity
      WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-  );
-
-const sendLink = (queue: QueueFixture) =>
-  queue.transaction.run((context) =>
-    queue.jobs.enqueue(context, "email.auth", { notificationId: "auth", link: "l" }),
   );
 
 describe("a run of the due jobs", () => {
@@ -90,6 +86,32 @@ describe("a run of the due jobs", () => {
     ]);
     await queue.jobs.drain(handlers, soon());
     expect(seen).toEqual([false]);
+  });
+
+  it("gives each job to only one of two queues running at once", async () => {
+    const queue = await fixture();
+    // With connections of its own, as a second process would have.
+    const other = createPgBossJobQueue({ url: queue.url, poolSize: 3, reportError: console.error });
+    const ids = Array.from({ length: 20 }, (_, at) => `job ${at}`);
+    for (const id of ids) await sendJob(queue, id);
+    const taken: { by: string; id: string }[] = [];
+    const runner = (by: string): JobHandlers => ({
+      "email.send": async ({ data }) => {
+        taken.push({ by, id: data.notificationId });
+        await wait(10);
+      },
+    });
+    try {
+      await Promise.all([
+        queue.jobs.drain(runner("one"), soon()),
+        other.drain(runner("two"), soon()),
+      ]);
+    } finally {
+      await other.close();
+    }
+    expect(taken.map(({ id }) => id).sort()).toEqual([...ids].sort());
+    // Both took some, so the two did run side by side.
+    expect(new Set(taken.map(({ by }) => by))).toEqual(new Set(["one", "two"]));
   });
 
   it("takes from each queue in turn", async () => {

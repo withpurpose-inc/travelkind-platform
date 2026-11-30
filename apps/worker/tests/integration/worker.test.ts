@@ -5,6 +5,7 @@ import { once } from "node:events";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { passTime } from "../../../../tools/queue-time";
 import { HELD, scriptedServer } from "../../../../tools/scripted-mail-server";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
 import { createTestDatabase, query } from "../../../../tools/test-database";
@@ -134,21 +135,40 @@ describe("the worker", () => {
     expect(await app.statuses()).toEqual([{ status: "queued" }]);
   });
 
+  it("sends what a killed worker left half done", async () => {
+    const server = await scriptedServer({ message: HELD });
+    closing.push(server.close);
+    const killed = await startWorker({ SMTP_PORT: String(server.port) });
+    await app.sendTestEmail();
+    await vi.waitFor(() => expect(server.holding()).toBe(1), PATIENCE);
+    killed.child.kill("SIGKILL");
+    await killed.ended;
+    // Longer than the job may run.
+    await passTime(app.url, "10 minutes");
+    await startWorker();
+    // Its maintenance fails the job, which then waits to be tried again.
+    await vi.waitFor(async () => {
+      expect(await app.jobs()).toMatchObject([{ state: "retry" }]);
+    }, PATIENCE);
+    // Longer than that wait.
+    await passTime(app.url, "10 minutes");
+    await sentTo();
+    await vi.waitFor(async () => {
+      expect(await app.statuses()).toEqual([{ status: "sent" }]);
+    }, PATIENCE);
+  });
+
   it("keeps the queue in order", async () => {
     const first = await startWorker();
     await app.sendTestEmail();
     await sentTo();
     first.child.kill("SIGTERM");
     await first.ended;
-    // As if the job had finished long ago, and nothing had looked since.
-    await query(
-      app.url,
-      `UPDATE pgboss.job SET completed_on = now() - interval '8 days';
-       UPDATE pgboss.queue SET maintain_on = NULL`,
-    );
+    // Longer than a finished job is kept, with nothing looking.
+    await passTime(app.url, "8 days");
     await startWorker();
     await vi.waitFor(async () => {
-      expect(await query(app.url, "SELECT name FROM pgboss.job")).toEqual([]);
+      expect(await app.jobs()).toEqual([]);
     }, PATIENCE);
   });
 

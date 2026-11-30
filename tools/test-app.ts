@@ -55,6 +55,9 @@ async function prepare(database: TestDatabase, settings: Settings) {
     mail,
     // Where each saved notification stands.
     statuses: () => query<{ status: string }>(database.url, "SELECT status FROM notification"),
+    // The jobs the queue holds, and where each stands.
+    jobs: () =>
+      query<{ name: string; state: string }>(database.url, "SELECT name, state FROM pgboss.job"),
     // Queues a test email with the operator's command. In worker job mode it is
     // only queued; in trigger mode the command also sends it.
     sendTestEmail: ({ to = [recipient], mode = "worker" } = {}) =>

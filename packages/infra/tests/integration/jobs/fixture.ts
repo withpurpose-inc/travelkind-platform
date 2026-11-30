@@ -99,6 +99,12 @@ export const sendJob = (fixture: QueueFixture, notificationId: string) =>
     fixture.jobs.enqueue(context, "email.send", { notificationId }),
   );
 
+// A job holding a sign-in link.
+export const sendLink = (fixture: QueueFixture, link = "l") =>
+  fixture.transaction.run((context) =>
+    fixture.jobs.enqueue(context, "email.auth", { notificationId: "auth", link }),
+  );
+
 // The version of the installed pg-boss schema.
 export async function schemaVersion(url: string) {
   const [row] = await query<{ version: number }>(url, `SELECT version FROM ${SCHEMA}.version`);
