@@ -1,6 +1,10 @@
 // What the health checks ask of PostgreSQL, and how long they wait for it.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { silentServer, stallingDatabase } from "../../../../tools/silent-database";
+import {
+  ABSENT_DATABASE,
+  silentServer,
+  stallingDatabase,
+} from "../../../../tools/failing-database";
 import {
   createTestDatabase,
   otherConnections,
@@ -69,8 +73,7 @@ describe("asking the database whether it answers", () => {
   });
 
   it("fails when nothing is listening", async () => {
-    // Nothing listens on port 1.
-    const database = open("postgresql://nobody:none@127.0.0.1:1/none");
+    const database = open(ABSENT_DATABASE);
     await expect(database.ping()).rejects.toMatchObject(because(/ECONNREFUSED/));
   });
 

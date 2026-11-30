@@ -15,6 +15,7 @@ export const PRODUCTION = {
   JOBS_MODE: "trigger",
   JOB_TRIGGER_SECRET: "trigger-secret-of-32-characters!",
   JOB_RUN_SECONDS: "45",
+  SENTRY_DSN: "https://key@errors.example.test/1",
 } as const;
 
 // The least a developer machine needs.
@@ -37,7 +38,7 @@ export const outsideProduction = (APP_ENV: string) => ({
 });
 
 // Settings with a default, which may be left out.
-export const OPTIONAL = ["DATABASE_POOL_SIZE", "JOB_RUN_SECONDS"];
+export const OPTIONAL = ["DATABASE_POOL_SIZE", "JOB_RUN_SECONDS", "SENTRY_DSN"];
 
 export type Settings = Readonly<Record<string, string | undefined>>;
 

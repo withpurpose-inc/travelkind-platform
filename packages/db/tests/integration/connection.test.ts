@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDatabase } from "../../src";
 import { sessionOf } from "../../src/transaction";
 import { createTestDatabase, query, type TestDatabase } from "../../../../tools/test-database";
-import { silentServer } from "../../../../tools/silent-database";
+import { ABSENT_DATABASE, silentServer } from "../../../../tools/failing-database";
 
 let server: TestDatabase;
 
@@ -29,7 +29,7 @@ const ping = (url: string, poolSize = 2) => {
 
 describe("database connections", () => {
   it("fail the work, not the process, when the server can't be reached", async () => {
-    const { database, run } = ping("postgresql://nobody:wrong@127.0.0.1:1/none");
+    const { database, run } = ping(ABSENT_DATABASE);
     await expect(run()).rejects.toThrow();
     await database.close();
   });

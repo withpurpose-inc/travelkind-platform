@@ -1,7 +1,7 @@
 // Giving jobs to their handlers.
 import { randomUUID } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
-import type { JobData, JobHandlers, QueueName } from "@travelkind/core";
+import { scrubError, type JobData, type JobHandlers, type QueueName } from "@travelkind/core";
 import type { JobWithMetadata, PgBoss } from "pg-boss";
 
 export const servedQueues = (handlers: JobHandlers) =>
@@ -23,7 +23,12 @@ export async function handle<Name extends QueueName>(
   job: JobWithMetadata<JobData[Name]>,
 ) {
   const handler: JobHandlers[Name] = handlers[queue];
-  await handler?.({ data: job.data, lastAttempt: job.retryCount >= job.retryLimit });
+  try {
+    await handler?.({ data: job.data, lastAttempt: job.retryCount >= job.retryLimit });
+  } catch (error) {
+    // The queue keeps what a handler failed with, beside the job.
+    throw scrubError(error instanceof Error ? error : new Error(String(error)));
+  }
 }
 
 // A handler that never returns must not hold a run for ever. It can't be
@@ -68,7 +73,8 @@ async function runNext<Name extends QueueName>(
   try {
     await withinSeconds(job.expireInSeconds, handle(queue, handlers, job));
   } catch (error) {
-    await boss.fail(queue, job, error instanceof Error ? error : new Error(String(error)));
+    // Either the handler's failure, or that it took too long.
+    await boss.fail(queue, job, error as Error);
     return true;
   }
   await boss.complete(queue, job);

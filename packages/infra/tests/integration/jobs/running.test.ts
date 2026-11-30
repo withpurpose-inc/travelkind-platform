@@ -151,6 +151,16 @@ describe("a run of the due jobs", () => {
     expect(messages.get("email.auth")).toBe("only words");
   });
 
+  it("keeps nothing private of why a job failed", async () => {
+    const queue = await fixture();
+    await sendJob(queue, "one");
+    const refuse = () => Promise.reject(new Error("no such user someone@example.test"));
+    await queue.jobs.drain({ "email.send": refuse }, soon());
+    const kept = await query(queue.url, "SELECT output::text AS output FROM pgboss.job");
+    expect(JSON.stringify(kept)).toContain("no such user [email]");
+    expect(JSON.stringify(kept)).not.toContain("someone@example.test");
+  });
+
   it("gives a dead letter its own queue's attempts", async () => {
     const queue = await fixture({
       queues: {

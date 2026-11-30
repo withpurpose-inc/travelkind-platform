@@ -5,10 +5,11 @@ import { once } from "node:events";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { errorIngest } from "../../../../tools/error-ingest";
 import { passTime } from "../../../../tools/queue-time";
 import { HELD, scriptedServer } from "../../../../tools/scripted-mail-server";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
-import { createTestDatabase, otherConnections } from "../../../../tools/test-database";
+import { createTestDatabase, otherConnections, query } from "../../../../tools/test-database";
 
 const worker = path.resolve(import.meta.dirname, "../..");
 const PATIENCE = { timeout: 15_000, interval: 100 };
@@ -173,6 +174,27 @@ describe("the worker", () => {
     expect(printed.errors).toContain("JOBS_MODE: the worker runs only in worker mode");
   });
 
+  it("reports why it could not start, with private things taken out", async () => {
+    const ingest = await errorIngest();
+    closing.push(ingest.close);
+    // A database that is not there, named in a way that must not leave.
+    const missing = new URL(app.url);
+    missing.pathname = "/someone%40example.test";
+    const { printed, ended } = launch({
+      DATABASE_URL: missing.toString(),
+      SENTRY_DSN: ingest.dsn,
+    });
+    await expect(ended).resolves.toBe(1);
+    // Sent before the process ended.
+    expect(ingest.received()).toContain('database \\"[email]\\" does not exist');
+    expect(ingest.received()).not.toContain("someone@example.test");
+    expect(printed.errors).toContain("[email]");
+    expect(printed.errors).not.toContain("someone@example.test");
+    // Nothing but the log: no library printing as it pleases.
+    const others = `${printed.out}${printed.errors}`.split("\n").filter(Boolean);
+    expect(others.filter((line) => !line.startsWith("{"))).toEqual([]);
+  });
+
   it("stops, saying why, when no release has set up the queues", async () => {
     const bare = await createTestDatabase();
     closing.push(bare.drop);
@@ -190,6 +212,31 @@ describe("the test email command", () => {
       stdout: expect.stringContaining("queued"),
     });
     await vi.waitFor(async () => expect(await app.mail.caught()).toHaveLength(2), PATIENCE);
+  });
+
+  it("logs why its settings can't be used, and nothing else", async () => {
+    // The mode the command is run in stands for any setting that is wrong.
+    const failed = await app
+      .sendTestEmail({ mode: "cron" })
+      .catch(({ code, stderr }: { code: number; stderr: string }) => ({ code, stderr }));
+    expect(failed).toMatchObject({ code: 1 });
+    const [line, ...others] = "stderr" in failed ? failed.stderr.trim().split("\n") : [];
+    expect(others).toEqual([]);
+    expect(JSON.parse(line)).toMatchObject({
+      level: "error",
+      message: expect.stringContaining("JOBS_MODE: must be one of worker, trigger"),
+    });
+    expect(await app.statuses()).toEqual([]);
+  });
+
+  it("says why it failed without repeating the address", async () => {
+    await query(app.url, "DROP TABLE notification");
+    await expect(app.sendTestEmail()).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining('relation \\"notification\\" does not exist'),
+    });
+    const refused = await app.sendTestEmail().catch(({ stderr }: { stderr: string }) => stderr);
+    expect(refused).not.toContain(app.recipient);
   });
 
   it.each([

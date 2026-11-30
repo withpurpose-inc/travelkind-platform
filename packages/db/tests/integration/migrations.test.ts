@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import config from "../../drizzle.config";
 import { createTestDatabase, query, type TestDatabase } from "../../../../tools/test-database";
 import { copyPackage, copyWithMigration, databasePackage, runMigrate } from "./migrate-command";
-import { silentServer } from "../../../../tools/silent-database";
+import { silentServer } from "../../../../tools/failing-database";
 
 // What the generator wrote, found where its configuration says. The migrate
 // command has to apply exactly this.

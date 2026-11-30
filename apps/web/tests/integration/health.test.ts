@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as deliveryHealth } from "@/app/api/health/jobs/route";
 import { GET as health } from "@/app/api/health/route";
 import { closeServices } from "@/server/services";
-import { silentServer, stallingDatabase } from "../../../../tools/silent-database";
+import {
+  ABSENT_DATABASE,
+  silentServer,
+  stallingDatabase,
+} from "../../../../tools/failing-database";
 import { createTestApp } from "../../../../tools/test-app";
 import { query } from "../../../../tools/test-database";
 
@@ -58,8 +62,7 @@ describe("the health routes", () => {
   });
 
   it("answer that neither is, when the database can't be reached", async () => {
-    // Nothing listens on port 1.
-    vi.stubEnv("DATABASE_URL", "postgresql://app:app@127.0.0.1:1/app");
+    vi.stubEnv("DATABASE_URL", ABSENT_DATABASE);
     await expect(ask(health)).resolves.toEqual(UNWELL);
     await expect(ask(deliveryHealth)).resolves.toEqual(UNWELL);
     expect(logged).toHaveBeenCalledTimes(2);

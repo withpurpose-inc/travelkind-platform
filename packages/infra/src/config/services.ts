@@ -29,10 +29,12 @@ type Options = Readonly<{
 }>;
 
 export function createServices(config: Config, { report }: Options) {
-  const database = createDatabase(config.database);
+  const reportLoss = (cause: Error) => report(new Error("Database connection lost", { cause }));
+  const database = createDatabase({ ...config.database, reportLoss });
   const healthDatabase = createHealthDatabase({
     url: config.database.url,
     answerWithinMs: HEALTH_ANSWER_MS,
+    reportLoss,
   });
   // A pool of its own, as large as the database's.
   const jobs = createPgBossJobQueue({ ...config.database, reportError: report });

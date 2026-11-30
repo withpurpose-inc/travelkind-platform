@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@sentry/node": "catalog:",
+    "@travelkind/core": "workspace:*",
     "@travelkind/infra": "workspace:*"
   },
   "devDependencies": {

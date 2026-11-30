@@ -23,6 +23,7 @@ describe("accepted settings", () => {
         triggerSecret: PRODUCTION.JOB_TRIGGER_SECRET,
         runSeconds: 45,
       },
+      errorReporting: { dsn: PRODUCTION.SENTRY_DSN },
     });
   });
 
@@ -32,6 +33,7 @@ describe("accepted settings", () => {
       database: { url: LOCAL.DATABASE_URL, poolSize: 10 },
       email: { provider: "fake" },
       jobs: { provider: "pg-boss", mode: "worker" },
+      errorReporting: {},
     });
   });
 
@@ -89,6 +91,14 @@ describe("accepted settings", () => {
   it("ignores the trigger settings in worker mode", () => {
     const config = loadConfig({ ...PRODUCTION, JOBS_MODE: "worker" });
     expect(config.jobs).toEqual({ provider: "pg-boss", mode: "worker" });
+  });
+
+  it.each([
+    "https://key@errors.example.test/1",
+    "http://key@localhost:9000/errors/42",
+    "https://key@[::1]:9000/7",
+  ])("reports errors to %s", (SENTRY_DSN) => {
+    expect(loadConfig({ ...LOCAL, SENTRY_DSN }).errorReporting).toEqual({ dsn: SENTRY_DSN });
   });
 
   it("ignores settings for ports that do not exist yet", () => {

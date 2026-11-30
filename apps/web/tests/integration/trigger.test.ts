@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/jobs/run/route";
 import { runJobsAfterResponse } from "@/server/jobs";
 import { closeServices, getServices } from "@/server/services";
+import { ABSENT_DATABASE } from "../../../../tools/failing-database";
 import { passTime } from "../../../../tools/queue-time";
 import { HELD, scriptedServer } from "../../../../tools/scripted-mail-server";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
@@ -67,6 +68,18 @@ describe("the trigger", () => {
     expect(await app.statuses()).toEqual([{ status: "failed" }]);
     expect(logged).toHaveBeenCalledOnce();
     expect(String(logged.mock.calls[0][0])).toContain("could not be delivered");
+    logged.mockRestore();
+  });
+
+  it("answers 500 when a run fails, and logs why", async () => {
+    await setUp();
+    vi.stubEnv("DATABASE_URL", ABSENT_DATABASE);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await call();
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe("");
+    expect(logged).toHaveBeenCalledOnce();
+    expect(String(logged.mock.calls[0][0])).toContain("ECONNREFUSED");
     logged.mockRestore();
   });
 
@@ -159,6 +172,17 @@ describe("a run after a response", () => {
     expect(run).not.toHaveBeenCalled();
     await respond();
     await sent();
+  });
+
+  it("logs a run after a response that fails, and raises nothing", async () => {
+    await setUp();
+    vi.stubEnv("DATABASE_URL", ABSENT_DATABASE);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    runJobsAfterResponse();
+    await expect(respond()).resolves.toBeUndefined();
+    expect(logged).toHaveBeenCalledOnce();
+    expect(String(logged.mock.calls[0][0])).toContain("ECONNREFUSED");
+    logged.mockRestore();
   });
 
   it("leaves the work to the worker in worker job mode", async () => {

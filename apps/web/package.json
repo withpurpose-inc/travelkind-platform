@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@sentry/nextjs": "catalog:",
     "@travelkind/core": "workspace:*",
     "@travelkind/infra": "workspace:*",
     "next": "16.4.6",

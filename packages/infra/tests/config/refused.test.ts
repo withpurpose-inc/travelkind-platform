@@ -1,4 +1,5 @@
 // Settings the app refuses to start with, and what it says about them.
+import { scrubText } from "@travelkind/core";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../../src";
 import { problemsWith } from "./problems";
@@ -190,6 +191,29 @@ describe("malformed values", () => {
   });
 });
 
+describe("the error reporting address", () => {
+  it.each([
+    "errors.example.test/1",
+    "ftp://key@errors.example.test/1",
+    "https://errors.example.test/1",
+    "https://key@errors.example.test",
+    "https://key@errors.example.test/project",
+    // Each of these reads as a web address, yet the reporting library would
+    // report nothing, without stopping the app.
+    " https://key@errors.example.test/1",
+    "HTTPS://key@errors.example.test/1",
+    "https:key@errors.example.test/1",
+    "https://k-e.y@errors.example.test/1",
+    // The old form with a secret part, which browsers must not be given.
+    "https://key:secret@errors.example.test/1",
+    "https://key@errors~example.test/1",
+  ])("is refused as %j", (SENTRY_DSN) => {
+    expect(problemsWith({ ...LOCAL, SENTRY_DSN })).toEqual([
+      "SENTRY_DSN: must be a Sentry DSN: a web address with a key, a host and a project number",
+    ]);
+  });
+});
+
 describe("the refusal", () => {
   it("names every problem at once", () => {
     const names = problemsWith({ APP_ENV: "production", EMAIL_PROVIDER: "fake" }).map(
@@ -204,6 +228,18 @@ describe("the refusal", () => {
     expect(() => loadConfig(settings)).toThrow(
       "Invalid configuration:\n- DATABASE_URL: is required\n- EMAIL_PROVIDER: must be one of smtp, fake",
     );
+  });
+
+  // The log takes private things out of what it is given: the refusal's own
+  // words must not be taken for them.
+  it("reads the same once logged", () => {
+    const wrong = Object.fromEntries(Object.keys(PRODUCTION).map((name) => [name, "wrong value"]));
+    for (const settings of [{ ...wrong, APP_ENV: "production" }, { APP_ENV: "local" }]) {
+      const text = refusal(settings);
+      expect(text).toContain("DATABASE_URL: ");
+      expect(scrubText(text)).toBe(text);
+    }
+    expect(refusal({ ...wrong, APP_ENV: "production" })).toContain("SENTRY_DSN: ");
   });
 
   it("never repeats a value, which may be a secret", () => {

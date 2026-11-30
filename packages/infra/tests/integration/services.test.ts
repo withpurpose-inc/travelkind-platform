@@ -1,5 +1,6 @@
 // The wired services: what an app is given (docs/02 §2).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ABSENT_DATABASE } from "../../../../tools/failing-database";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
 import { otherConnections, query } from "../../../../tools/test-database";
 import { createServices, loadConfig, type Services } from "../../src";
@@ -91,10 +92,28 @@ describe("the health checks", () => {
   });
 
   it("report why the database can't be asked", async () => {
-    // Nothing listens on port 1.
-    const open = start({ DATABASE_URL: "postgresql://app@127.0.0.1:1/app" });
+    const open = start({ DATABASE_URL: ABSENT_DATABASE });
     await expect(open.health.isUp()).resolves.toBe(false);
     expect(report.mock.calls[0][0]).toMatchObject({ cause: { code: "ECONNREFUSED" } });
+  });
+});
+
+describe("a connection the database drops", () => {
+  it("is reported, whichever of the app's pools held it", async () => {
+    const open = start();
+    await open.queueTestEmail(app.recipient);
+    await open.health.isUp();
+    await query(
+      app.url,
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+       WHERE datname = current_database() AND pid <> pg_backend_pid()
+         AND application_name NOT LIKE 'pgboss%'`,
+    );
+    await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(2), PATIENCE);
+    for (const [error] of report.mock.calls) {
+      expect(error.message).toBe("Database connection lost");
+      expect(String(error.cause)).toMatch(/terminat/i);
+    }
   });
 });
 

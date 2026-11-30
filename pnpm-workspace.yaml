@@ -3,6 +3,8 @@ packages:
   - packages/*
 
 catalog:
+  '@sentry/nextjs': ^11.20.0
+  '@sentry/node': ^11.20.0
   '@types/node': ^22
   '@types/pg': ^8.23.1
   '@vitest/coverage-v8': ^5.1.2

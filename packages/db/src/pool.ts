@@ -2,11 +2,16 @@
 import { Pool, type PoolConfig } from "pg";
 import limits from "./connection-limits.json";
 
-export function openPool(settings: PoolConfig) {
+// Told of a connection the server dropped.
+export type ReportLoss = (error: Error) => void;
+
+const toConsole: ReportLoss = (error) =>
+  console.error(`Database connection lost: ${error.message}`);
+
+export function openPool(settings: PoolConfig, reportLoss: ReportLoss = toConsole) {
   const pool = new Pool({ ...limits, ...settings });
   // The server may drop a connection, for example on a restart. The pool opens
   // another. Without a listener, losing an idle one stops the process.
-  const reportLoss = (error: Error) => console.error(`Database connection lost: ${error.message}`);
   pool.on("error", reportLoss);
   return { pool, reportLoss };
 }

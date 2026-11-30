@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { exampleEnv } from "../../../tools/example-env";
+import { ABSENT_DATABASE } from "../../../tools/failing-database";
 
 const worker = path.resolve(import.meta.dirname, "..");
 // The documented developer settings are the valid example.
@@ -18,6 +19,13 @@ const run = (command: string, args: string[], env: typeof LOCAL = {}) =>
   });
 
 const start = (env: typeof LOCAL) => run(process.execPath, ["dist/main.js"], env);
+
+// What it logged as errors: nothing but log lines, each of which can be read.
+const logged = (stderr: string) =>
+  stderr
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => (JSON.parse(line) as { message: string }).message);
 
 describe("worker start-up", () => {
   beforeAll(() => {
@@ -36,20 +44,23 @@ describe("worker start-up", () => {
   it("refuses to start without settings, naming what is wrong", () => {
     const result = start({});
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("Invalid configuration:\n- APP_ENV: must be one of");
+    expect(logged(result.stderr)).toEqual([
+      expect.stringContaining("Invalid configuration:\n- APP_ENV: must be one of"),
+    ]);
   });
 
   it("refuses a fake provider in production", () => {
     const result = start({ ...LOCAL, APP_ENV: "production", EMAIL_PROVIDER: "fake" });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("EMAIL_PROVIDER: the fake provider is not allowed");
+    expect(logged(result.stderr)).toEqual([
+      expect.stringContaining("EMAIL_PROVIDER: the fake provider is not allowed"),
+    ]);
   });
 
   // Gets past the settings check, and the built file loads all it needs. That it
   // runs against a database is tested in tests/integration.
   it("stops, saying why, when the database can't be reached", () => {
-    // Nothing listens on port 1.
-    const result = start({ ...LOCAL, DATABASE_URL: "postgresql://app@127.0.0.1:1/app" });
+    const result = start({ ...LOCAL, DATABASE_URL: ABSENT_DATABASE });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("ECONNREFUSED");
     expect(result.stdout).not.toContain("is running");

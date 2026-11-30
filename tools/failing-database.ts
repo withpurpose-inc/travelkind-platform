@@ -1,6 +1,9 @@
-// Databases that have stopped answering, as happens when a network or a database
-// stalls.
+// Databases that can't be used: one that is not there, and ones that have stopped
+// answering, as happens when a network or a database stalls.
 import net from "node:net";
+
+// Nothing listens on port 1, so a connection is refused at once.
+export const ABSENT_DATABASE = "postgresql://nobody:none@127.0.0.1:1/none";
 
 // Listens on a port of its own, doing with each connection what it is told.
 async function listen(accept: (socket: net.Socket) => net.Socket[]) {

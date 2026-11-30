@@ -116,6 +116,7 @@ export const rejected = [
   ["feature-layer:notification", `${CORE}/notification/up.ts`, "../fee/index"],
   ["feature-layer:audit", `${CORE}/audit/up.ts`, "../application/index"],
   ["feature-layer:ports", `${CORE}/ports/up.ts`, "../identity/index"],
+  ["feature-layer:privacy", `${CORE}/privacy/side.ts`, "../ports/index"],
   ["web-infra-only-from-server", `${APP}/admin/direct.tsx`, "@travelkind/infra"],
   ["role-areas-separate", `${APP}/volunteer/peek.ts`, "../host/page-data"],
   ["role-areas-separate", `${APP}/admin/peek.ts`, "@/app/volunteer/page-data"],

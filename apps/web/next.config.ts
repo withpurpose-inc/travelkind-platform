@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
@@ -21,4 +22,10 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Error reporting (ADR-11). Nothing is sent from the build: source maps can be
+// uploaded once there is an account to take them.
+export default withSentryConfig(nextConfig, {
+  silent: true,
+  telemetry: false,
+  sourcemaps: { disable: true },
+});

@@ -87,6 +87,17 @@ describe("sending a queued message", () => {
     expect(saved.get("one")?.delivery).toEqual({ status: "queued", error: why });
   });
 
+  it("notes why without saying who the message was for", async () => {
+    const refused = new Error("550 <someone@example.test>: no such user");
+    const { put, saved, sending } = setUp(() => Promise.reject(refused));
+    put("one");
+    await expect(sendNotification(sending, "one")).rejects.toBe(refused);
+    expect(saved.get("one")?.delivery).toEqual({
+      status: "queued",
+      error: "550 <[email]>: no such user",
+    });
+  });
+
   it("fails without noting anything sent when the words can't be made", async () => {
     const { put, saved, sender, sending } = setUp();
     put("one");

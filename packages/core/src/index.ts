@@ -5,3 +5,4 @@ export * from "./content";
 export * from "./identity";
 export * from "./notification";
 export * from "./ports";
+export * from "./privacy";
