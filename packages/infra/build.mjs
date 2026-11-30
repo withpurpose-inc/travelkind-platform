@@ -4,7 +4,7 @@ import { NODE_BUNDLE } from "../../tools/node-bundle.mjs";
 
 await build({
   ...NODE_BUNDLE,
-  entryPoints: ["bin/setup-jobs.ts", "bin/send-test-email.ts"],
+  entryPoints: ["bin/setup-jobs.ts", "bin/send-test-email.ts", "bin/seed.ts"],
   outdir: "dist",
   // The setup runs pg-boss's own command, which it finds in the installed package.
   external: ["pg-boss"],

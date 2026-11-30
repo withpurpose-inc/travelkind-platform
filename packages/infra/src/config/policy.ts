@@ -8,6 +8,8 @@ export type Policy = Readonly<{
   secureTransport: boolean;
   // Only production may email anyone.
   anyRecipient: boolean;
+  // Made-up records may be put in the database.
+  fictionalRecords: boolean;
 }>;
 
 export const policyFor = (appEnv: AppEnv): Policy => ({
@@ -15,4 +17,5 @@ export const policyFor = (appEnv: AppEnv): Policy => ({
   // local and ci reach their database and mail catcher over a private network.
   secureTransport: appEnv === "staging" || appEnv === "production",
   anyRecipient: appEnv === "production",
+  fictionalRecords: appEnv !== "production",
 });

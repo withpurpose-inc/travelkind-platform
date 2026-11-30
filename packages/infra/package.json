@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "seed": "node --env-file-if-exists=../../.env dist/seed.js",
     "send-test-email": "node --env-file-if-exists=../../.env dist/send-test-email.js",
     "setup-jobs": "node --env-file-if-exists=../../.env dist/setup-jobs.js",
     "typecheck": "tsc --noEmit"

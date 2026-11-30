@@ -51,6 +51,7 @@ pnpm db:generate      # after changing a table
 pnpm db:migrate       # after adding a migration
 pnpm jobs:setup       # after changing a queue's settings
 pnpm mail:test someone@example.test # queues a test email
+pnpm db:seed          # fictional records to work with; refused in production
 ```
 
 Mail sent on your machine goes no further than the mail catcher: read it at

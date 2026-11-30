@@ -26,6 +26,7 @@
     "db:generate": "pnpm --filter @travelkind/db generate",
     "db:migrate": "pnpm --filter @travelkind/db migrate",
     "db:check": "node tools/check-migrations.mjs",
+    "db:seed": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra seed",
     "jobs:setup": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra setup-jobs",
     "mail:test": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra send-test-email",
     "release": "pnpm db:migrate && pnpm jobs:setup",

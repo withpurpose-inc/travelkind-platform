@@ -65,6 +65,8 @@ async function prepare(database: TestDatabase, settings: Settings) {
         JOBS_MODE: mode,
         JOB_TRIGGER_SECRET: TRIGGER_SECRET,
       }),
+    // Runs the seed command.
+    seed: (overrides: Settings = {}) => run(path.join(infra, "dist/seed.js"), [], overrides),
     drop: async () => {
       try {
         await mail.remove();

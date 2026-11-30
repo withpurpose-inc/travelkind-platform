@@ -11,7 +11,10 @@ const workspaces = ["apps", "packages"].flatMap((group) =>
 const manifests = ["package.json", ...workspaces.map((dir) => `${dir}/package.json`)];
 
 // Package scripts that run or change something, and so are not checks.
-const OPERATING = ["dev", "start", "generate", "migrate", "setup-jobs", "send-test-email"];
+const OPERATING = [
+  ...["dev", "start", "generate", "migrate"],
+  ...["setup-jobs", "send-test-email", "seed"],
+];
 
 // Every root script that `pnpm verify` runs, directly or through another.
 function scriptsReachedFromVerify(scripts) {
@@ -49,7 +52,7 @@ describe("workspace configuration", () => {
     const { scripts } = read("package.json");
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
     // These write migrations, or change a database as a release or an operator does.
-    notChecks.push("db:generate", "db:migrate", "jobs:setup", "release", "mail:test");
+    notChecks.push("db:generate", "db:migrate", "db:seed", "jobs:setup", "release", "mail:test");
     // Needs a database server, so it is run beside verify (CI gets a job for it).
     notChecks.push("test:integration");
     const reached = scriptsReachedFromVerify(scripts);
