@@ -5,59 +5,36 @@
 // Not here: `auth_identity`, which belongs to a sign-in provider, and
 // `field_set`, whose versions come from migrations (docs/03 §4).
 //
-// A table is written by its feature's repository. People, history and content have
-// none yet, so they are written here until each gets one.
+// A table is written by its feature's repository. Content has none yet, so it is
+// written here until it gets one.
 import { SYSTEM_ACTOR, type TransactionContext } from "@travelkind/core";
-import { inArray } from "drizzle-orm";
+import { createAuditLog } from "../repositories/audit";
 import { createNotificationRepository } from "../repositories/notification";
-import { auditEvent } from "../schema/audit";
+import { createUserRepository } from "../repositories/user";
 import { contentBlock, contentOverride } from "../schema/content";
-import { user, userRole } from "../schema/identity";
-import { sessionOf, type Session } from "../transaction";
+import { sessionOf } from "../transaction";
 import { BLOCK, MESSAGES, OVERRIDE, PEOPLE } from "./records";
 
-async function writePeople(session: Session) {
-  // Answers with the people it saved, leaving out any who were there already.
-  const added = await session
-    .insert(user)
-    .values(PEOPLE.map(({ id, email, name }) => ({ id, email, name })))
-    .onConflictDoNothing()
-    .returning({ id: user.id });
-  const addresses = PEOPLE.map(({ email }) => email);
-  const found = await session
-    .select({ id: user.id, email: user.email })
-    .from(user)
-    .where(inArray(user.email, addresses));
-  const ids = new Map(found.map(({ email, id }) => [email, id]));
-  // Someone may hold the address already, under an ID of their own. Someone whose
-  // address was changed since is found by the ID the seed gave them.
-  const people = PEOPLE.map((each) => ({ ...each, id: ids.get(each.email) ?? each.id }));
-  await session
-    .insert(userRole)
-    .values(people.map(({ id, role }) => ({ userId: id, role })))
-    .onConflictDoNothing();
-  await noteAdded(
-    session,
-    people.filter(({ id }) => added.some((one) => one.id === id)),
-  );
-}
-
-// The history says that each person saved was added, and nothing about the rest.
-async function noteAdded(session: Session, people: typeof PEOPLE) {
-  if (people.length === 0) return;
-  await session
-    .insert(auditEvent)
-    .values(
-      people.map(({ id, eventId }) => ({
-        id: eventId,
-        actorRole: SYSTEM_ACTOR,
-        action: "seed.person_added",
-        entityType: "user",
-        entityId: id,
-      })),
-    )
-    // One saved a second time, after being removed, keeps the first entry.
-    .onConflictDoNothing();
+async function writePeople(context: TransactionContext) {
+  const users = createUserRepository();
+  const history = createAuditLog();
+  for (const { id, eventId, email, name, role } of PEOPLE) {
+    const added = await users.add(context, { id, email, name });
+    // Someone may hold the address already, under an ID of their own. Someone
+    // whose address was changed since is found by the ID the seed gave them.
+    const userId = added?.id ?? (await users.findByEmail(context, email))?.id ?? id;
+    await users.grantRole(context, userId, role);
+    // The history says that each person saved was added, and nothing about the
+    // rest. One saved a second time, after being removed, keeps the first entry.
+    if (!added) continue;
+    await history.record(context, {
+      id: eventId,
+      actorRole: SYSTEM_ACTOR,
+      action: "seed.person_added",
+      entityType: "user",
+      entityId: added.id,
+    });
+  }
 }
 
 async function writeMessages(context: TransactionContext) {
@@ -72,7 +49,7 @@ async function writeMessages(context: TransactionContext) {
 
 export async function writeFictionalRecords(context: TransactionContext): Promise<void> {
   const session = sessionOf(context);
-  await writePeople(session);
+  await writePeople(context);
   await writeMessages(context);
   await session.insert(contentBlock).values(BLOCK).onConflictDoNothing();
   await session.insert(contentOverride).values(OVERRIDE).onConflictDoNothing();

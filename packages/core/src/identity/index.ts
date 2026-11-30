@@ -1,3 +1,8 @@
-// Who a user is, which roles they hold, and the rules for signing in.
+// Who a user is, which roles they hold, what they may do, and the rules for
+// signing in.
+export { normaliseEmail } from "./email";
+export type { Actor, AuthIdentity, ProviderSubject, Scope, User, UserDraft } from "./model";
+export { holdsRole, type Policy } from "./policy";
+export type { AuthIdentityRepository, UserRepository } from "./repository";
 export { ROLES, type Role } from "./roles";
 export { LONGEST_SIGN_IN_SECONDS, SIGN_IN_CODE, signInSeconds } from "./sign-in-rules";
