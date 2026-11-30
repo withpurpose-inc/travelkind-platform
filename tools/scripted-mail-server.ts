@@ -16,17 +16,35 @@ const USUAL: Record<Step, string> = {
   message: "250 queued",
 };
 
-export async function scriptedServer(script: Script = {}) {
+type Options = Readonly<{
+  // Where to listen. Left out, a free port that only this machine reaches.
+  host?: string;
+  port?: number;
+  // How long an answer kept back is kept, for a server no test can speak to.
+  releaseAfterMs?: number;
+}>;
+
+export async function scriptedServer(
+  script: Script = {},
+  { host = "127.0.0.1", port: asked = 0, releaseAfterMs }: Options = {},
+) {
   const commands: string[] = [];
   const open = new Set<Socket>();
   const held: Array<() => void> = [];
+  const release = () => {
+    for (const answer of held.splice(0)) answer();
+  };
   const server = createServer((socket) => {
     open.add(socket);
     const say = (line: string) => socket.write(`${line}\r\n`);
     const answer = (step: Step) => {
       const line = step in script ? script[step] : USUAL[step];
-      if (line === HELD) held.push(() => say(USUAL[step]));
-      else if (line) say(line);
+      if (line !== HELD) {
+        if (line) say(line);
+        return;
+      }
+      held.push(() => say(USUAL[step]));
+      if (releaseAfterMs !== undefined) setTimeout(release, releaseAfterMs);
     };
     let inMessage = false;
     socket.on("data", (data) => {
@@ -52,17 +70,15 @@ export async function scriptedServer(script: Script = {}) {
     socket.on("error", () => {});
     answer("greeting");
   });
-  await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
+  await new Promise<void>((listening) => server.listen(asked, host, listening));
   const { port } = server.address() as AddressInfo;
   return {
-    host: "127.0.0.1",
+    host,
     port,
     commands,
     // How many answers are being kept back, and giving them.
     holding: () => held.length,
-    release: () => {
-      for (const answer of held.splice(0)) answer();
-    },
+    release,
     close: () =>
       new Promise<void>((closed) => {
         for (const socket of open) socket.destroy();

@@ -30,7 +30,8 @@
     "jobs:setup": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra setup-jobs",
     "mail:test": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra send-test-email",
     "release": "pnpm db:migrate && pnpm jobs:setup",
-    "test:integration": "vitest run --config vitest.integration.config.mjs --coverage"
+    "test:integration": "vitest run --config vitest.integration.config.mjs --coverage",
+    "test:stack": "vitest run --config vitest.stack.config.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

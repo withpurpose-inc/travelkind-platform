@@ -6,6 +6,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "node build.mjs",
     "seed": "node --env-file-if-exists=../../.env dist/seed.js",

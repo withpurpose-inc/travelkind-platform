@@ -57,6 +57,13 @@ pnpm db:seed          # fictional records to work with; refused in production
 Mail sent on your machine goes no further than the mail catcher: read it at
 <http://localhost:8025>.
 
+Needing Docker:
+
+```sh
+docker compose --profile app up -d --build --wait # the app, from its image
+pnpm test:stack       # the same under a project of its own, checked and removed
+```
+
 Settings are listed in `.env.example`. The web server and the worker read
 `.env` at the repository root, and stop if a setting is missing or unsafe.
 

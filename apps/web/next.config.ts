@@ -9,7 +9,10 @@ const sharedEnv = path.join(import.meta.dirname, "../../.env");
 if (existsSync(sharedEnv)) process.loadEnvFile(sharedEnv);
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // A folder holding the server and only the files it needs, for the container
+  // image (ADR-09). The app's own packages are above this folder.
+  output: "standalone",
+  outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

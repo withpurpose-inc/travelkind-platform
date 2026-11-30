@@ -6,8 +6,9 @@ export default defineConfig({
   resolve: { alias: WEB_ALIASES },
   test: {
     include: ["{apps,packages}/*/{src,tests}/**/*.test.{ts,tsx}", "tools/**/*.test.mjs"],
-    // These need a database: vitest.integration.config.mjs runs them.
-    exclude: [...configDefaults.exclude, "**/tests/integration/**"],
+    // These need a database (vitest.integration.config.mjs runs them) or the
+    // whole app in containers (vitest.stack.config.mjs).
+    exclude: [...configDefaults.exclude, "**/tests/integration/**", "**/tests/stack/**"],
     // The rule tests run real tools, which can be slow on a cold machine.
     testTimeout: 30_000,
     hookTimeout: 60_000,

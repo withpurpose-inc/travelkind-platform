@@ -1,0 +1,28 @@
+# Laid over compose.yaml by the stack test: stand-ins for services outside the app.
+services:
+  # A mail server that takes its time over each message.
+  slow-mail:
+    image: ${APP_IMAGE:-travelkind-app}
+    profiles: [app]
+    volumes:
+      - ./tools/scripted-mail-server.ts:/stand-in/scripted-mail-server.ts:ro
+    command:
+      - node
+      - --eval
+      - >-
+        import("/stand-in/scripted-mail-server.ts").then(({ HELD, scriptedServer }) =>
+        scriptedServer({ message: HELD },
+        { host: "0.0.0.0", port: 2525, releaseAfterMs: 8000 }))
+
+  # The error reporting service: it prints what it is sent.
+  ingest:
+    image: ${APP_IMAGE:-travelkind-app}
+    profiles: [app]
+    volumes:
+      - ./tools/error-ingest.ts:/stand-in/error-ingest.ts:ro
+    command:
+      - node
+      - --eval
+      - >-
+        import("/stand-in/error-ingest.ts").then(({ errorIngest }) =>
+        errorIngest({ host: "0.0.0.0", port: 3999, heard: console.log }))

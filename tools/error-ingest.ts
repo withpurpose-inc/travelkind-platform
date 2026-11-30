@@ -4,7 +4,15 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gunzipSync } from "node:zlib";
 
-export async function errorIngest() {
+type Options = Readonly<{
+  // Where to listen. Left out, a free port that only this machine reaches.
+  host?: string;
+  port?: number;
+  // Told of each thing sent, as it arrives.
+  heard?: (text: string) => void;
+}>;
+
+export async function errorIngest({ host = "127.0.0.1", port = 0, heard }: Options = {}) {
   const received: string[] = [];
   const server = createServer((request, response) => {
     const parts: Buffer[] = [];
@@ -12,15 +20,17 @@ export async function errorIngest() {
     request.on("end", () => {
       const body = Buffer.concat(parts);
       const packed = request.headers["content-encoding"] === "gzip";
-      received.push((packed ? gunzipSync(body) : body).toString());
+      const text = (packed ? gunzipSync(body) : body).toString();
+      received.push(text);
+      heard?.(text);
       response.end("{}");
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve) => server.listen(port, host, resolve));
+  const listening = server.address() as AddressInfo;
   return {
     // The address to report to, as a setting names it.
-    dsn: `http://key@127.0.0.1:${port}/1`,
+    dsn: `http://key@${host}:${listening.port}/1`,
     // Everything sent so far, as one text.
     received: () => received.join("\n"),
     close: () =>

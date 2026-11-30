@@ -1,0 +1,14 @@
+# What the image is not built from. Anything not needed to build it, and above all
+# anything secret.
+.git
+.github
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+**/*.pem
+**/.env*
+!.env.example
+**/tests
