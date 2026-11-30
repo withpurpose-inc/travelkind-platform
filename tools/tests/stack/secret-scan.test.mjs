@@ -117,6 +117,16 @@ describe("the secret scan", () => {
     expect(() => scanForSecrets(repository, nowhere)).toThrow("spawnSync docker ENOENT");
   });
 
+  it.each([
+    ["passes", "nothing to hide\n", 0],
+    ["fails", address(madeNow()), 1],
+  ])("as a command, %s with the scan's own verdict", (_, content, status) => {
+    commit("command.txt", content);
+    const command = path.join(import.meta.dirname, "../../secret-scan.mjs");
+    const run = spawnSync(process.execPath, [command, repository], { encoding: "utf8" });
+    expect(run.status, run.stdout + run.stderr).toBe(status);
+  });
+
   it("gives the scanner no network, and files it can only read", () => {
     const command = scanCommand(repository);
     expect(command.join(" ")).toContain("--network none");

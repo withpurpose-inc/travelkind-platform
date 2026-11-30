@@ -32,9 +32,9 @@
     "mail:test": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra send-test-email",
     "release": "pnpm db:migrate && pnpm jobs:setup",
     "test:integration": "vitest run --config vitest.integration.config.mjs --coverage",
-    "test:stack": "vitest run --config vitest.stack.config.mjs",
+    "test:stack": "vitest run --config vitest.stack.config.mjs --coverage",
     "test:browser": "pnpm --filter @travelkind/web exec playwright test",
-    "secrets:scan": "node tools/secret-scan.mjs"
+    "secrets:scan": "node tools/secret-scan.mjs ."
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

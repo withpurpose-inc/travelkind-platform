@@ -2,7 +2,6 @@
 // `pnpm secrets:scan`. Needs Docker. What may be there is in .betterleaks.toml.
 import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { repoRoot } from "./repo-files.mjs";
 
 // Betterleaks 1.10.1 (MIT), this exact image.
@@ -43,7 +42,9 @@ export function scanForSecrets(repository, options = {}) {
   return result;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const { status } = scanForSecrets(repoRoot, { stdio: "inherit" });
-  process.exitCode = status ?? 1;
+if (process.argv[1] === import.meta.filename) {
+  // The folder of the repository to look through, as `pnpm secrets:scan` names it.
+  const repository = path.resolve(process.argv[2]);
+  const { status } = scanForSecrets(repository, { stdio: "inherit" });
+  process.exitCode = status === 0 ? 0 : 1;
 }

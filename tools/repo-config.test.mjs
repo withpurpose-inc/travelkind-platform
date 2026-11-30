@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { TOOL_FILES, TOOL_THRESHOLDS, UNMEASURED } from "./measured-tools.mjs";
 import { listFiles, readJson, repoRoot as repo } from "./repo-files.mjs";
 
 const read = (file) => readJson(repo, file);
@@ -29,6 +30,22 @@ const said = (key) =>
   workflows.flatMap((text) =>
     [...text.matchAll(new RegExp(`^\\s*(?:- )?${key}: (.+)$`, "gm"))].map(([, value]) => value),
   );
+
+const matches = (patterns, file) => patterns.some((pattern) => path.matchesGlob(file, pattern));
+
+// Whether a run measures a source file's coverage.
+const covers = ({ test: { coverage } }, source) =>
+  matches(coverage.include, source) && !matches(coverage.exclude ?? [], source);
+
+// The runs that measure coverage: in `pnpm verify`, against servers, with Docker.
+async function coverageRuns() {
+  const loaded = await Promise.all([
+    import("../vitest.config.mjs"),
+    import("../vitest.integration.config.mjs"),
+    import("../vitest.stack.config.mjs"),
+  ]);
+  return loaded.map((config) => config.default);
+}
 
 // Every root script that `pnpm verify` runs, directly or through another.
 function scriptsReachedFromVerify(scripts) {
@@ -126,19 +143,13 @@ describe("workspace configuration", () => {
   });
 
   it("keeps the tests that need a database out of verify, and runs them elsewhere", async () => {
-    const [{ default: unit }, { default: integration }] = await Promise.all([
-      import("../vitest.config.mjs"),
-      import("../vitest.integration.config.mjs"),
-    ]);
+    const [unit, integration] = await coverageRuns();
     const needsDatabase = "packages/db/tests/integration/transaction.test.ts";
-    const matches = (patterns) =>
-      patterns.some((pattern) => path.matchesGlob(needsDatabase, pattern));
-    expect(matches(unit.test.include) && !matches(unit.test.exclude)).toBe(false);
-    expect(matches(integration.test.include)).toBe(true);
+    expect(
+      matches(unit.test.include, needsDatabase) && !matches(unit.test.exclude, needsDatabase),
+    ).toBe(false);
+    expect(matches(integration.test.include, needsDatabase)).toBe(true);
     // Each source file's coverage is measured by exactly one of the two.
-    const covers = ({ test: { coverage } }, source) =>
-      coverage.include.some((pattern) => path.matchesGlob(source, pattern)) &&
-      !(coverage.exclude ?? []).some((pattern) => path.matchesGlob(source, pattern));
     const measuredBy = (source) => [covers(unit, source), covers(integration, source)];
     const server = [
       "db/src/transaction.ts",
@@ -163,6 +174,28 @@ describe("workspace configuration", () => {
     for (const source of memory) {
       expect(measuredBy(source), source).toEqual([true, false]);
     }
+  });
+
+  it("measures the coverage of every tool in one run, or names it as unmeasured", async () => {
+    const runs = await coverageRuns();
+    const tools = listFiles(repo).filter(
+      (file) => matches(TOOL_FILES, file) && !/\.test\.|\/tests\//.test(file),
+    );
+    expect(tools).toContain("packages/db/bin/migrate.mjs");
+    const wrong = tools.filter(
+      (file) =>
+        runs.filter((run) => covers(run, file)).length !== (UNMEASURED.includes(file) ? 0 : 1),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it("fails any run in which a tool has a function no test reaches", async () => {
+    for (const { test } of await coverageRuns()) {
+      // Commands run as processes of their own are measured too.
+      expect(test.coverage.autoAttachSubprocess).toBe(true);
+      expect(test.coverage.thresholds).toMatchObject(TOOL_THRESHOLDS);
+    }
+    expect(Object.values(TOOL_THRESHOLDS).map((limits) => limits.functions)).toEqual([100]);
   });
 
   it("builds the image with the pinned Node and pnpm", () => {
