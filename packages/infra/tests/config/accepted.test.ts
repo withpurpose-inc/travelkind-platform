@@ -8,7 +8,7 @@ describe("accepted settings", () => {
   it("gives a complete production configuration", () => {
     expect(loadConfig(PRODUCTION)).toEqual({
       appEnv: "production",
-      app: { url: "https://app.example.test" },
+      app: { url: "https://app.example.test", clientAddressHeader: "x-real-ip" },
       auth: { provider: "better-auth", secret: PRODUCTION.AUTH_SECRET },
       database: { url: PRODUCTION.DATABASE_URL, poolSize: 20 },
       email: {
@@ -31,7 +31,7 @@ describe("accepted settings", () => {
   it("gives a minimal local configuration", () => {
     expect(loadConfig(LOCAL)).toEqual({
       appEnv: "local",
-      app: { url: "http://localhost:3000" },
+      app: { url: "http://localhost:3000", clientAddressHeader: "x-forwarded-for" },
       auth: { provider: "fake" },
       database: { url: LOCAL.DATABASE_URL, poolSize: 10 },
       email: { provider: "fake" },
@@ -62,7 +62,7 @@ describe("accepted settings", () => {
     ["https://app.example.test:443", "https://app.example.test"],
     ["https://[::1]:8443", "https://[::1]:8443"],
   ])("takes the app's address %s as %s", (APP_URL, url) => {
-    expect(loadConfig({ ...LOCAL, APP_URL }).app).toEqual({ url });
+    expect(loadConfig({ ...LOCAL, APP_URL }).app.url).toBe(url);
   });
 
   it.each(["local", "ci"])("needs no encryption or mail sign-in in %s", (APP_ENV) => {
@@ -132,6 +132,11 @@ describe("accepted settings", () => {
   it.each(["1", "100"])("accepts a pool of %s connections", (size) => {
     const { database } = loadConfig({ ...LOCAL, DATABASE_POOL_SIZE: size });
     expect(database.poolSize).toBe(Number(size));
+  });
+
+  it("reads the caller's address from the header named, in any capitals", () => {
+    const { app } = loadConfig({ ...PRODUCTION, CLIENT_ADDRESS_HEADER: "CF-Connecting-IP" });
+    expect(app.clientAddressHeader).toBe("cf-connecting-ip");
   });
 
   it.each(["1", "65535"])("accepts mail port %s", (SMTP_PORT) => {

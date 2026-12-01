@@ -15,7 +15,7 @@ type Dependencies = Readonly<{
 }>;
 
 export function createAuthProvider(
-  { app, auth }: Pick<Config, "app" | "auth">,
+  { app, auth }: Readonly<{ app: Pick<Config["app"], "url">; auth: Config["auth"] }>,
   { pool, rolesOf, report }: Dependencies,
 ): AuthProvider {
   const rolesFrom = (provider: string) => (subject: string) => rolesOf({ provider, subject });

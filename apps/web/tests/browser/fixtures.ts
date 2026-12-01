@@ -1,7 +1,7 @@
 // What every browser test shares: a watch on what the browser objects to, the
 // public pages, and the way to the header's links at either width.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Locator, type Page } from "@playwright/test";
 
 declare global {
   interface Window {
@@ -41,11 +41,16 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
+export const HOME_HEADING = /^Your skills\.\s*A locally defined need\.$/;
+export const ACCOUNT_HEADING = /^Start with\s*your purpose\.$/;
+
 export const PAGES = [
-  { path: "/", heading: /^Your skills\.\s*A locally defined need\.$/, current: [] },
+  { path: "/", heading: HOME_HEADING, current: [] },
   { path: "/placements", heading: /^Placements$/, current: ["Placements"] },
   { path: "/for-hosts", heading: /^For host organisations$/, current: ["For host organisations"] },
-  { path: "/sign-in", heading: /^Sign in$/, current: ["Sign in↗"] },
+  { path: "/sign-in", heading: ACCOUNT_HEADING, current: ["Sign in↗"] },
+  { path: "/sign-up", heading: ACCOUNT_HEADING, current: [] },
+  { path: "/second-step", heading: /^Second step$/, current: [] },
   { path: "/contact", heading: /^Contact$/, current: [] },
   { path: "/terms", heading: /^Terms$/, current: [] },
   { path: "/privacy", heading: /^Privacy$/, current: [] },
@@ -118,10 +123,42 @@ export async function followHeaderLink(page: Page, name: string) {
 export const footerLink = (page: Page, name: string) =>
   shown(page, "footer nav").getByRole("link", { name, exact: true });
 
+// Pixels by which the page is wider than the screen.
+export const sideways = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+// The least either side of a control may measure, to be tapped (docs/06).
+const TAP = 44;
+
+// Each of the controls that is smaller than that, with its size.
+export const tooSmall = (controls: Locator) =>
+  controls.evaluateAll(
+    (all, least) =>
+      all
+        .map((control) => ({ name: control.textContent, box: control.getBoundingClientRect() }))
+        .filter(({ box }) => Math.min(box.width, box.height) < least - 0.01)
+        .map(({ name, box }) => `${name} ${box.width}x${box.height}`),
+    TAP,
+  );
+
+// What has the keyboard, and whether that can be seen.
+export const focused = (page: Page) =>
+  page.evaluate(() => {
+    const element = document.activeElement!;
+    const style = getComputedStyle(element);
+    return {
+      name: element.getAttribute("aria-label") ?? element.textContent,
+      outline: `${style.outlineStyle} ${parseFloat(style.outlineWidth) >= 2}`,
+    };
+  });
+
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 // Each thing axe finds against WCAG 2.2 AA, with where: what a failure needs to say.
 export async function violations(page: Page) {
+  // After a form is answered Next.js takes the page's title away for a moment
+  // while it renders it again. A title that never comes back still fails here.
+  await expect(page).toHaveTitle(/./);
   const { violations: found } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   return found.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`);
 }

@@ -2,6 +2,7 @@
 // Forward, and the skip link.
 import type { Page } from "@playwright/test";
 import {
+  ACCOUNT_HEADING,
   expect,
   followHeaderLink,
   footerLink,
@@ -159,16 +160,16 @@ test("the skip link reaches the shown page's content after moving between areas"
 }) => {
   await visit(page, "/");
   await followHeaderLink(page, "Sign in");
-  await expect(heading(page)).toHaveText("Sign in");
+  await expect(heading(page)).toHaveText(ACCOUNT_HEADING);
   await logo(page, "header").click();
   await expect(heading(page)).toHaveText(HOME);
   await openMenu(page);
   await headerLink(page, "Sign in").click();
-  await expect(heading(page)).toHaveText("Sign in");
+  await expect(heading(page)).toHaveText(ACCOUNT_HEADING);
   // The pages left behind are still in the document, which is what makes this hard.
   expect(await page.locator("main").count()).toBeGreaterThan(1);
   await page.getByRole("link", { name: SKIP }).press("Enter");
   const main = shown(page, "main");
   await expect(main).toBeFocused();
-  await expect(main.locator("h1")).toHaveText("Sign in");
+  await expect(main.locator("h1")).toHaveText(ACCOUNT_HEADING);
 });

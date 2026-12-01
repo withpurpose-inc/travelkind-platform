@@ -5,17 +5,27 @@ import { sessionOf } from "@travelkind/db/transaction";
 import { sql } from "drizzle-orm";
 import { fromDrizzle, type JobWithMetadata } from "pg-boss";
 import type { ManagedJobQueue } from "../../../jobs/managed-queue";
+import type { QueueSettings } from "../../../jobs/queue-settings";
 import { timeOf } from "../due-time";
 import { createBoss, type BossSettings } from "./boss";
 import { handle, loadQueues, runDue, servedQueues } from "./run";
 
 type Settings = BossSettings &
-  // How often an idle worker looks for a job. pg-boss decides when not given.
-  Readonly<{ pollingSeconds?: number }>;
+  Readonly<{
+    // What the release step set the queues up with. Workers read from it how
+    // many jobs of a queue to handle at once.
+    queues: QueueSettings;
+    // How often an idle worker looks for a job. pg-boss decides when not given.
+    pollingSeconds?: number;
+  }>;
 
 // Closing waits for a job in progress: a run's until it ends or expires, a
 // worker's for 30 seconds, after which it counts as failed.
-export function createPgBossJobQueue({ pollingSeconds, ...settings }: Settings): ManagedJobQueue {
+export function createPgBossJobQueue({
+  queues: configured,
+  pollingSeconds,
+  ...settings
+}: Settings): ManagedJobQueue {
   const boss = createBoss(settings);
   // pg-boss refuses an interval that is named and left empty.
   const polling = pollingSeconds === undefined ? {} : { pollingIntervalSeconds: pollingSeconds };
@@ -38,17 +48,17 @@ export function createPgBossJobQueue({ pollingSeconds, ...settings }: Settings):
       });
     },
     async work(handlers) {
-      const queues = servedQueues(handlers);
-      await loadQueues(await started(), queues);
+      const served = servedQueues(handlers);
+      await loadQueues(await started(), served);
       const serve = async <Name extends QueueName>(queue: Name) => ({
         queue,
         id: await boss.work(
           queue,
-          { ...polling, includeMetadata: true },
+          { ...polling, includeMetadata: true, localConcurrency: configured[queue].atOnce ?? 1 },
           async ([job]: JobWithMetadata<JobData[Name]>[]) => handle(queue, handlers, job),
         ),
       });
-      const workers = await Promise.all(queues.map(serve));
+      const workers = await Promise.all(served.map(serve));
       return {
         stop: async () => {
           await Promise.all(

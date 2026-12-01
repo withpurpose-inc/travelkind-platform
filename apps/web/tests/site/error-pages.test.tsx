@@ -8,7 +8,10 @@ import { hrefs, render, texts } from "./render";
 
 const report = vi.hoisted(() => vi.fn());
 vi.mock("@/features/error-reporting/browser", () => ({ reportBrowserError: report }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/nothing-here" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/nothing-here",
+  unstable_isUnrecognizedActionError: () => false,
+}));
 
 beforeEach(() => report.mockClear());
 

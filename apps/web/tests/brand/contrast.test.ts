@@ -5,7 +5,8 @@ const tokens = readTokens(readSource(TOKENS_FILE));
 const colour = (name: string) => resolveToken(tokens, name);
 const names = [...tokens.keys()];
 
-// WCAG 2.2 AA: 4.5:1 for normal text, 3:1 for focus indicators.
+// WCAG 2.2 AA: 4.5:1 for normal text, 3:1 for focus indicators and the edges
+// that show where a field is.
 const TEXT_MINIMUM = 4.5;
 const NON_TEXT_MINIMUM = 3;
 const SIZE = /^(-?[\d.]+(rem|px|em)|clamp\(.+\))$/;
@@ -77,6 +78,17 @@ describe("text colours", () => {
 
   it("includes all six status colours", () => {
     expect(statusPairs).toHaveLength(6);
+  });
+
+  // A field and its choices lie on a card, over the page.
+  it.each(["--surface-raised", "--surface-page"])("shows a field's edge on %s", (surface) => {
+    const ratio = contrast(colour("--border-field"), colour(surface));
+    expect(ratio).toBeGreaterThanOrEqual(NON_TEXT_MINIMUM);
+  });
+
+  it("rejects the handoff's strong border for a field's edge", () => {
+    const ratio = contrast(colour("--border-strong"), colour("--surface-raised"));
+    expect(ratio).toBeLessThan(NON_TEXT_MINIMUM);
   });
 
   it.each(SURFACES)("shows the focus ring on %s", (surface) => {

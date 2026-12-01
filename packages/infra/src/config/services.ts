@@ -15,11 +15,13 @@ import { MAINTENANCE_SECONDS } from "../adapters/jobs/pg-boss/boss";
 import { createHealthChecks } from "../health/checks";
 import { withAppMaintenance } from "../jobs/maintenance";
 import { notificationHandlers } from "../jobs/notification-handlers";
+import { QUEUES } from "../jobs/queues";
 import { queueTestEmail } from "../jobs/test-email";
 import { createJobTrigger } from "../jobs/trigger-access";
 import { drainSoon, triggeredRun } from "../jobs/triggered-run";
 import { runWorker } from "../jobs/worker-run";
 import { createMessageRenderer } from "../messages/render";
+import { accountUseCases } from "./account";
 import { createAuthProvider } from "./auth-provider";
 import { createEmailSender } from "./email-sender";
 import { ConfigError, type Config } from "./load-config";
@@ -32,9 +34,15 @@ const HEALTH_ANSWER_MS = 3000;
 type Options = Readonly<{
   // Told of what goes wrong away from any request.
   report: (error: Error) => void;
+  // Runs work once the request at hand has been answered. Left out, it starts at
+  // once, and nobody waits for it.
+  afterResponse?: (work: () => Promise<void>) => void;
 }>;
 
-export function createServices(config: Config, { report }: Options) {
+export function createServices(
+  config: Config,
+  { report, afterResponse = (work) => void work().catch(report) }: Options,
+) {
   const reportLoss = (cause: Error) => report(new Error("Database connection lost", { cause }));
   const database = createDatabase({ ...config.database, reportLoss });
   const healthDatabase = createHealthDatabase({
@@ -46,7 +54,7 @@ export function createServices(config: Config, { report }: Options) {
   const { transaction } = database;
   const jobs = withAppMaintenance({
     // A pool of its own, as large as the database's.
-    jobs: createPgBossJobQueue({ ...config.database, reportError: report }),
+    jobs: createPgBossJobQueue({ ...config.database, queues: QUEUES, reportError: report }),
     transaction,
     notifications,
     report,
@@ -79,14 +87,29 @@ export function createServices(config: Config, { report }: Options) {
   });
   let closing: Promise<void> | undefined;
 
+  // Call after saving a change that queued a job. A worker needs no telling.
+  const runJobsSoon = async () => {
+    if (trigger) await drainSoon(trigger.run);
+  };
+
   const disconnect = async () => {
     await jobs.close();
     await Promise.all([database.close(), healthDatabase.close()]);
   };
 
   return {
+    // Where people reach the app, and how a request says who sent it.
+    app: config.app,
     // Signing in, for core's rules.
     auth,
+    // Registering, signing in and out, and who a request is from.
+    account: accountUseCases({
+      auth,
+      transaction,
+      notifications,
+      jobs,
+      onMessageQueued: () => afterResponse(runJobsSoon),
+    }),
     // For the `worker` command.
     async startWorker() {
       if (trigger) throw new ConfigError(["JOBS_MODE: the worker runs only in worker mode"]);
@@ -100,10 +123,7 @@ export function createServices(config: Config, { report }: Options) {
         run: () => triggeredRun(trigger.run),
       },
     }),
-    // Call after saving a change that queued a job. A worker needs no telling.
-    async runJobsSoon() {
-      if (trigger) await drainSoon(trigger.run);
-    },
+    runJobsSoon,
     queueTestEmail: (to: string) =>
       queueTestEmail({ transaction, notifications, jobs, allowedRecipients }, to),
     // For the health routes.

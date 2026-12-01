@@ -30,6 +30,9 @@ export const QUEUES: QueueSettings = {
     expireAfterSeconds: MINUTE,
     retainSeconds: SIGN_IN_CODE.validSeconds,
     deleteAfterSeconds: MINUTE,
+    // Someone is waiting for each of these: one at a time would make a burst of
+    // sign-ins wait minutes.
+    atOnce: 5,
   },
   "fee.due": { ...LASTING, deadLetter: "fee.due.failed" },
   "fee.due.failed": LASTING,

@@ -21,6 +21,7 @@
   --color-line: var(--border-default);
   --color-line-strong: var(--border-strong);
   --color-line-danger: var(--border-danger);
+  --color-field: var(--border-field);
   --color-focus: var(--focus-ring);
 
   --color-action: var(--action-primary-bg);
@@ -58,6 +59,8 @@
   --text-heading: var(--text-heading);
   --text-heading-narrow: var(--text-heading-narrow);
   --text-hero: var(--text-hero);
+  --text-page-title: var(--text-page-title);
+  --text-page-title-narrow: var(--text-page-title-narrow);
   --text-wordmark: var(--text-wordmark);
   --text-wordmark-narrow: var(--text-wordmark-narrow);
   --text-wordmark-footer: var(--text-wordmark-footer);

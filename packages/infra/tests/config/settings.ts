@@ -4,6 +4,7 @@
 export const PRODUCTION = {
   APP_ENV: "production",
   APP_URL: "https://app.example.test",
+  CLIENT_ADDRESS_HEADER: "x-real-ip",
   AUTH_PROVIDER: "better-auth",
   AUTH_SECRET: "auth-secret-of-32-characters-min!",
   DATABASE_URL: "postgresql://app:db-pass@db.example.test:5432/travelkind?sslmode=require",
@@ -41,7 +42,12 @@ export const outsideProduction = (APP_ENV: string) => ({
 });
 
 // Settings with a default, which may be left out.
-export const OPTIONAL = ["DATABASE_POOL_SIZE", "JOB_RUN_SECONDS", "SENTRY_DSN"];
+export const OPTIONAL = [
+  "CLIENT_ADDRESS_HEADER",
+  "DATABASE_POOL_SIZE",
+  "JOB_RUN_SECONDS",
+  "SENTRY_DSN",
+];
 
 export type Settings = Readonly<Record<string, string | undefined>>;
 

@@ -70,7 +70,6 @@ export const siteCopy = {
   placeholders: {
     placements: { title: "Placements", body: "[Page to be built.]" },
     forHosts: { title: "For host organisations", body: "[Page to be built.]" },
-    signIn: { title: "Sign in", body: "[Page to be built.]" },
     contact: { title: "Contact", body: "[Contact details and contact route — to be supplied.]" },
     terms: {
       title: "Terms",

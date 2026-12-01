@@ -1,7 +1,6 @@
 // Running jobs from the web app in `trigger` job mode (docs/02, ADR-08).
 import "server-only";
 import type { TriggerOutcome } from "@travelkind/infra";
-import { after } from "next/server";
 import { report } from "./error-reporting";
 import { getServices } from "./services";
 
@@ -26,7 +25,3 @@ export async function answerJobTrigger(request: Request): Promise<Response> {
   const headers = outcome === "refused" ? { "WWW-Authenticate": "Bearer" } : undefined;
   return new Response(null, { status: STATUS[outcome], headers });
 }
-
-// Call after saving a change that queued a job. The response is sent first.
-export const runJobsAfterResponse = (): void =>
-  after(() => getServices().runJobsSoon().catch(report));

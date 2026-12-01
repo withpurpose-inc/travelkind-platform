@@ -4,7 +4,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { after } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/jobs/run/route";
-import { runJobsAfterResponse } from "@/server/jobs";
+import { afterResponse } from "@/server/after-response";
 import { closeServices, getServices } from "@/server/services";
 import { ABSENT_DATABASE } from "../../../../tools/failing-database";
 import { passTime } from "../../../../tools/queue-time";
@@ -162,34 +162,36 @@ describe("a run after a response", () => {
     await task();
   };
 
+  // As signing in does: saves a message and its job, and leaves the run.
+  const askToRegister = () =>
+    getServices().account.register({ email: app.recipient, role: "volunteer" }, "203.0.113.7");
+
   it("sends what was queued, once the response is out", async () => {
     await setUp();
-    await app.sendTestEmail();
-    const run = vi.spyOn(getServices(), "runJobsSoon");
-    runJobsAfterResponse();
+    await expect(askToRegister()).resolves.toEqual({ outcome: "sent" });
     expect(after).toHaveBeenCalledOnce();
-    // Nothing is started while the response is still to be sent.
-    expect(run).not.toHaveBeenCalled();
+    // Nothing is started while the response is still to be sent, however long
+    // that takes.
+    await wait(1000);
+    expect(await app.jobs()).toEqual([{ name: "email.auth", state: "created" }]);
     await respond();
     await sent();
   });
 
   it("logs a run after a response that fails, and raises nothing", async () => {
     await setUp();
-    vi.stubEnv("DATABASE_URL", ABSENT_DATABASE);
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    runJobsAfterResponse();
+    afterResponse(() => Promise.reject(new Error("the run broke")));
     await expect(respond()).resolves.toBeUndefined();
     expect(logged).toHaveBeenCalledOnce();
-    expect(String(logged.mock.calls[0][0])).toContain("ECONNREFUSED");
+    expect(String(logged.mock.calls[0][0])).toContain("the run broke");
     logged.mockRestore();
   });
 
   it("leaves the work to the worker in worker job mode", async () => {
     await setUp("worker");
-    await app.sendTestEmail();
-    runJobsAfterResponse();
+    await askToRegister();
     await respond();
-    expect(await app.jobs()).toEqual([{ name: "email.send", state: "created" }]);
+    expect(await app.jobs()).toEqual([{ name: "email.auth", state: "created" }]);
   });
 });

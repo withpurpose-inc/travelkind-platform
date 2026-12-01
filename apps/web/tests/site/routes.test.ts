@@ -21,8 +21,8 @@ describe("routes", () => {
 
   it.each([
     ["the home page and legal pages", "(public)", ["", "contact", "terms", "privacy"]],
-    ["sign-in", "(auth)", ["sign-in"]],
-  ])("keeps %s in the %s area", (_, area, folders) => {
+    ["account", "(auth)", ["sign-in", "sign-up", "enter-code", "second-step"]],
+  ])("keeps the %s pages in the %s area", (_, area, folders) => {
     for (const folder of folders) {
       expect(fs.existsSync(path.join(app, area, folder, "page.tsx"))).toBe(true);
     }

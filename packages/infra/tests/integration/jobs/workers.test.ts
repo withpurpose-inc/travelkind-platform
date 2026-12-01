@@ -2,7 +2,8 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import { query } from "../../../../../tools/test-database";
-import { queueFixtures, sendJob, soon, type QueueFixture } from "./fixture";
+import { CONTRACT_QUEUES } from "../../contracts/job-queue";
+import { queueFixtures, sendCode, sendJob, soon, type QueueFixture } from "./fixture";
 
 const fixture = queueFixtures();
 
@@ -77,6 +78,62 @@ describe("a worker", () => {
     await sendJob(queue, "one");
     await vi.waitFor(() => expect(seen).toEqual(["second"]), PATIENCE);
     await second.stop();
+  });
+});
+
+describe("how many jobs a worker handles at once", () => {
+  const AT_ONCE = 3;
+  const queues = {
+    ...CONTRACT_QUEUES,
+    "email.auth": { ...CONTRACT_QUEUES["email.auth"], atOnce: AT_ONCE },
+  };
+  // Longer than a quick worker takes to look again.
+  const LOOKED_AGAIN_MS = 1500;
+
+  it("is what the queue is set to, and no more", async () => {
+    const queue = await fixture({ queues });
+    const { steps, release, handler } = held();
+    await queue.jobs.work({ "email.auth": handler });
+    for (let sent = 0; sent <= AT_ONCE; sent++) await sendCode(queue);
+    const started = Array<string>(AT_ONCE).fill("started");
+    await vi.waitFor(() => expect(steps).toEqual(started), PATIENCE);
+    await wait(LOOKED_AGAIN_MS);
+    expect(steps).toEqual(started);
+    release();
+    await vi.waitFor(
+      () => expect(steps.filter((step) => step === "finished")).toHaveLength(AT_ONCE + 1),
+      PATIENCE,
+    );
+  });
+
+  it("is one where the queue says nothing", async () => {
+    const queue = await fixture({ queues });
+    const { steps, release, handler } = held();
+    await queue.jobs.work({ "email.send": handler });
+    await sendJob(queue, "first");
+    await sendJob(queue, "second");
+    await vi.waitFor(() => expect(steps).toEqual(["started"]), PATIENCE);
+    await wait(LOOKED_AGAIN_MS);
+    expect(steps).toEqual(["started"]);
+    release();
+  });
+
+  it("all finish before a worker that is told to stop has stopped", async () => {
+    const queue = await fixture({ queues });
+    const { steps, release, handler } = held();
+    const worker = await queue.jobs.work({ "email.auth": handler });
+    for (let sent = 0; sent < AT_ONCE; sent++) await sendCode(queue);
+    await vi.waitFor(() => expect(steps).toHaveLength(AT_ONCE), PATIENCE);
+    const stopped = worker.stop().then(() => steps.push("stopped"));
+    await wait(LOOKED_AGAIN_MS);
+    release();
+    await stopped;
+    expect(steps.at(-1)).toBe("stopped");
+    expect(steps.filter((step) => step === "finished")).toHaveLength(AT_ONCE);
+    // None of them looks for another job.
+    await sendCode(queue);
+    await wait(LOOKED_AGAIN_MS);
+    expect(steps.filter((step) => step === "started")).toHaveLength(AT_ONCE);
   });
 });
 

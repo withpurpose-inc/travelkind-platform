@@ -1,0 +1,221 @@
+// What each sign-in form does when it is sent.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  submitCode,
+  submitNewCode,
+  submitRegistration,
+  submitSignIn,
+  submitSignOut,
+} from "@/server/account-forms";
+import { PENDING_COOKIE } from "@/server/pending-sign-in";
+import { currentVisitor } from "@/server/visitor";
+import { newRequest, request } from "./request";
+
+class Redirected extends Error {
+  constructor(readonly to: string) {
+    super(`redirected to ${to}`);
+  }
+}
+
+const account = vi.hoisted(() => ({
+  register: vi.fn(),
+  askForCode: vi.fn(),
+  confirmCode: vi.fn(),
+  signOut: vi.fn(),
+  currentSession: vi.fn(),
+}));
+
+vi.mock("next/headers", async () => (await import("./request")).nextHeaders);
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Redirected(to);
+  },
+}));
+vi.mock("@/server/services", () => ({
+  getServices: () => ({
+    app: { url: "https://app.example.test", clientAddressHeader: "x-real-ip" },
+    account,
+  }),
+}));
+
+const CLIENT = "203.0.113.7";
+const EMAIL = "person@example.test";
+const SENT = { outcome: "sent" };
+const cookie = (name: string, value: string) =>
+  ({ name, value, path: "/", httpOnly: true, secure: true, sameSite: "lax" }) as const;
+
+const formWith = (fields: Record<string, string | Blob>) => {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  return form;
+};
+const pending = (value: string) => request.jar.set(PENDING_COOKIE, value);
+const kept = () => request.jar.get(PENDING_COOKIE);
+const goesTo = (to: string, sending: Promise<unknown>) =>
+  expect(sending).rejects.toMatchObject({ to });
+
+beforeEach(() => {
+  newRequest();
+  request.headers.set("x-real-ip", CLIENT);
+  request.jar.set("session", "old");
+  vi.resetAllMocks();
+});
+
+describe("the registration form", () => {
+  const form = () => formWith({ email: ` ${EMAIL} `, role: "host_member" });
+
+  it("asks for a code and goes to enter it, remembering whose", async () => {
+    account.register.mockResolvedValue(SENT);
+    await goesTo("/enter-code", submitRegistration(form()));
+    expect(account.register).toHaveBeenCalledWith(
+      { email: ` ${EMAIL} `, role: "host_member" },
+      CLIENT,
+    );
+    expect(kept()).toBe("email=person%40example.test&role=host_member");
+  });
+
+  it.each([
+    [{ outcome: "invalid", field: "email" }, "email"],
+    [{ outcome: "invalid", field: "role" }, "role"],
+    [{ outcome: "limited" }, "limited"],
+  ])("says what is wrong, with what was typed: %j", async (result, error) => {
+    account.register.mockResolvedValue(result);
+    await expect(submitRegistration(form())).resolves.toEqual({
+      error,
+      email: ` ${EMAIL} `,
+      role: "host_member",
+    });
+    expect(kept()).toBeUndefined();
+  });
+
+  it("reads a field that is missing, or a file, as empty", async () => {
+    account.register.mockResolvedValue({ outcome: "invalid", field: "email" });
+    await submitRegistration(formWith({ email: new Blob(["x"]) }));
+    expect(account.register).toHaveBeenCalledWith({ email: "", role: "" }, CLIENT);
+  });
+});
+
+describe("the sign-in form", () => {
+  it("asks for a code and goes to enter it, with no role", async () => {
+    account.askForCode.mockResolvedValue(SENT);
+    await goesTo("/enter-code", submitSignIn(formWith({ email: `${EMAIL} ` })));
+    expect(account.askForCode).toHaveBeenCalledWith(`${EMAIL} `, CLIENT);
+    expect(kept()).toBe("email=person%40example.test");
+  });
+
+  it.each([
+    [{ outcome: "invalid", field: "email" }, "email"],
+    [{ outcome: "limited" }, "limited"],
+  ])("says what is wrong: %j", async (result, error) => {
+    account.askForCode.mockResolvedValue(result);
+    await expect(submitSignIn(formWith({ email: "x" }))).resolves.toEqual({ error, email: "x" });
+    expect(kept()).toBeUndefined();
+  });
+});
+
+describe("the code form", () => {
+  const form = () => formWith({ code: "123 456" });
+  const NEW = cookie("session", "new");
+
+  it.each([
+    ["signed-in", "/sign-in"],
+    ["second-step-needed", "/second-step"],
+  ])("keeps the new cookies and forgets the code's address: %s", async (outcome, to) => {
+    pending("email=person%40example.test&role=volunteer");
+    account.confirmCode.mockResolvedValue({ outcome, cookies: [NEW] });
+    await goesTo(to, submitCode(form()));
+    expect(account.confirmCode).toHaveBeenCalledWith(
+      { email: EMAIL, role: "volunteer", code: "123 456" },
+      { session: "old", [PENDING_COOKIE]: "email=person%40example.test&role=volunteer" },
+      CLIENT,
+    );
+    expect(request.jar.get("session")).toBe("new");
+    expect(kept()).toBeUndefined();
+  });
+
+  it.each([
+    ["refused", "code"],
+    ["limited", "limited"],
+  ])("says why not when %s, and keeps everything as it was", async (outcome, error) => {
+    pending("email=person%40example.test");
+    account.confirmCode.mockResolvedValue({ outcome });
+    await expect(submitCode(form())).resolves.toEqual({ error });
+    expect(request.set).toEqual([]);
+  });
+
+  it("goes back to the start when no code was asked for", async () => {
+    await goesTo("/sign-in", submitCode(form()));
+    expect(account.confirmCode).not.toHaveBeenCalled();
+  });
+});
+
+describe("asking for a new code", () => {
+  it("registers again with the role that was chosen", async () => {
+    pending("email=person%40example.test&role=volunteer");
+    account.register.mockResolvedValue(SENT);
+    await expect(submitNewCode()).resolves.toEqual({ sent: true });
+    expect(account.register).toHaveBeenCalledWith({ email: EMAIL, role: "volunteer" }, CLIENT);
+    expect(account.askForCode).not.toHaveBeenCalled();
+    expect(kept()).toBe("email=person%40example.test&role=volunteer");
+  });
+
+  it("asks to sign in again when no role was chosen", async () => {
+    pending("email=person%40example.test");
+    account.askForCode.mockResolvedValue(SENT);
+    await expect(submitNewCode()).resolves.toEqual({ sent: true });
+    expect(account.askForCode).toHaveBeenCalledWith(EMAIL, CLIENT);
+    expect(account.register).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ outcome: "limited" }, "limited"],
+    [{ outcome: "invalid", field: "email" }, "email"],
+  ])("says why not: %j", async (result, error) => {
+    pending("email=nonsense");
+    account.askForCode.mockResolvedValue(result);
+    await expect(submitNewCode()).resolves.toEqual({ error });
+    expect(request.set).toEqual([]);
+  });
+
+  it("goes back to the start when no code was asked for", async () => {
+    await goesTo("/sign-in", submitNewCode());
+  });
+});
+
+describe("an action called without a form", () => {
+  // An action is an address anyone can call, with anything at all.
+  const calls = [undefined, null, "person@example.test", { email: EMAIL }];
+
+  it.each(calls)("reads %j as a form with nothing in it", async (sent) => {
+    // Only "unknown" can say that what arrives need not be what the type says.
+    const form = sent as unknown as FormData;
+    account.register.mockResolvedValue({ outcome: "invalid", field: "email" });
+    account.askForCode.mockResolvedValue({ outcome: "invalid", field: "email" });
+    account.confirmCode.mockResolvedValue({ outcome: "refused" });
+    pending("email=person%40example.test");
+    await expect(submitRegistration(form)).resolves.toMatchObject({ error: "email" });
+    await expect(submitSignIn(form)).resolves.toMatchObject({ error: "email" });
+    await expect(submitCode(form)).resolves.toEqual({ error: "code" });
+    expect(account.register).toHaveBeenCalledWith({ email: "", role: "" }, CLIENT);
+    expect(account.askForCode).toHaveBeenCalledWith("", CLIENT);
+    expect(account.confirmCode.mock.calls[0][0]).toMatchObject({ code: "" });
+  });
+});
+
+describe("signing out", () => {
+  it("ends the session, drops its cookies and anything pending", async () => {
+    pending("email=person%40example.test");
+    account.signOut.mockResolvedValue([{ ...cookie("session", ""), maxAgeSeconds: 0 }]);
+    await goesTo("/sign-in", submitSignOut());
+    expect(account.signOut).toHaveBeenCalledWith(expect.objectContaining({ session: "old" }));
+    expect([...request.jar.keys()]).toEqual([]);
+  });
+});
+
+describe("who a page is from", () => {
+  it("is asked of the sign-in rules with the request's cookies", async () => {
+    account.currentSession.mockResolvedValue({ status: "signed-out", cookies: [] });
+    await expect(currentVisitor()).resolves.toEqual({ status: "signed-out", cookies: [] });
+    expect(account.currentSession).toHaveBeenCalledWith({ session: "old" });
+  });
+});

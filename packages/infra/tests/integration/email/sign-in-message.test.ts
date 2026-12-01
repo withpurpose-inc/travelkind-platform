@@ -7,6 +7,7 @@ import { passTime } from "../../../../../tools/queue-time";
 import { scriptedServer, type Script } from "../../../../../tools/scripted-mail-server";
 import { createTestApp, TRIGGER_SECRET } from "../../../../../tools/test-app";
 import { holds, query } from "../../../../../tools/test-database";
+import { QUEUES } from "../../../src/jobs/queues";
 import { createPgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
 import { createServices, loadConfig } from "../../../src";
 
@@ -28,7 +29,12 @@ async function setUp(settings: Readonly<Record<string, string>> = {}) {
   });
   open.push(services.close);
   const database = createDatabase({ url: app.url, poolSize: 2 });
-  const jobs = createPgBossJobQueue({ url: app.url, poolSize: 2, reportError: console.error });
+  const jobs = createPgBossJobQueue({
+    url: app.url,
+    poolSize: 2,
+    queues: QUEUES,
+    reportError: console.error,
+  });
   open.push(database.close, jobs.close);
   // As the sign-in adapter will ask.
   const ask = (validForSeconds: number = SIGN_IN_CODE.validSeconds) =>
@@ -75,7 +81,12 @@ describe.each(["worker", "trigger"])("a sign-in code in %s job mode", (mode) => 
     expect(await holds(app.url, CODE)).toBe(true);
     await worker?.stop();
     await passTime(app.url, "2 minutes");
-    const sweeper = createPgBossJobQueue({ url: app.url, poolSize: 1, reportError: console.error });
+    const sweeper = createPgBossJobQueue({
+      url: app.url,
+      poolSize: 1,
+      queues: QUEUES,
+      reportError: console.error,
+    });
     open.push(sweeper.close);
     await sweeper.maintain();
     expect(await holds(app.url, CODE)).toBe(false);

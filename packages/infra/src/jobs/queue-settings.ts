@@ -18,6 +18,10 @@ export type QueueSettings = Readonly<
       // How long a job is kept once it has succeeded or failed for good.
       // Maintenance then removes it on its next pass.
       deleteAfterSeconds: number;
+      // How many of its jobs one worker process handles at once: one when not
+      // given. A worker looks again only every couple of seconds, so a queue
+      // that people wait on needs more.
+      atOnce?: number;
       // Takes the jobs whose attempts ran out, with the same data.
       deadLetter?: QueueName;
     }>

@@ -31,6 +31,10 @@ export default async function startApp() {
     process.env.E2E_BASE_URL = `http://${await stack.address("web", 3000)}`;
     process.env.E2E_REPORTING_URL = `http://${reporting.address}`;
     process.env.E2E_INGEST_PORT = port;
+    // The stack's own mail catcher, as tools/mail-catcher.ts is told of it.
+    const mail = new URL(`http://${await stack.address("mailpit", 8025)}`);
+    process.env.MAILPIT_HOST = mail.hostname;
+    process.env.MAILPIT_WEB_PORT = mail.port;
     await answers(process.env.E2E_REPORTING_URL);
   } catch (error) {
     await stack.down();

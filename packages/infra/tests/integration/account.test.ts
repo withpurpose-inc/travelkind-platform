@@ -13,8 +13,9 @@ import {
   startSecondStep,
   type SentCookies,
 } from "@travelkind/core";
-import { describe, expect, it } from "vitest";
-import { accountApp, browser } from "./account-app";
+import { describe, expect, it, vi } from "vitest";
+import { keep } from "../contracts/auth-provider/subject";
+import { accountApp } from "./account-app";
 import { authenticatorCode } from "./auth/authenticator";
 
 const app = accountApp();
@@ -29,7 +30,7 @@ const history = () =>
 
 async function confirm(email: string, code: string, role?: string, sent: SentCookies = {}) {
   const result = await confirmCode(app.dependencies())({ email, code, role }, sent, CLIENT);
-  const cookies = "cookies" in result ? browser(result.cookies, sent) : sent;
+  const cookies = "cookies" in result ? keep(sent, result.cookies) : sent;
   return { ...result, sent: cookies };
 }
 
@@ -91,6 +92,26 @@ describe("registering", () => {
     await expect(current(second.sent)).resolves.toMatchObject({ actor: { roles: ["volunteer"] } });
     // The session it replaced has ended.
     await expect(current(first.sent)).resolves.toMatchObject({ status: "signed-out" });
+  });
+});
+
+describe("many people asking at once", () => {
+  // A worker that took one code at a time would need twice as long.
+  const BURST = 12;
+  const SOON = { timeout: 12_000, interval: 250 };
+
+  it("are all sent their codes without waiting in a line", async () => {
+    const addresses = Array.from({ length: BURST }, () => app.address());
+    const ask = register(app.dependencies());
+    await Promise.all(
+      addresses.map((email, at) => ask({ email, role: "volunteer" }, `203.0.113.${at}`)),
+    );
+    await vi.waitFor(async () => {
+      const [{ sent }] = await app.rows<{ sent: number }>(
+        "SELECT count(*)::int AS sent FROM notification WHERE status = 'sent'",
+      );
+      expect(sent).toBe(BURST);
+    }, SOON);
   });
 });
 
@@ -156,7 +177,7 @@ describe("an Admin saved by another way", () => {
       CLIENT,
     );
     if (confirmed.outcome !== "confirmed") throw new Error(confirmed.outcome);
-    const setUp = browser(confirmed.cookies, first.sent);
+    const setUp = keep(first.sent, confirmed.cookies);
     await expect(current(setUp)).resolves.toMatchObject({ actor: { roles: ["admin"] } });
 
     const next = await signIn(email);
@@ -166,7 +187,7 @@ describe("an Admin saved by another way", () => {
     const proof = { kind: "authenticator", code: authenticator() } as const;
     const passed = await passSecondStep(app.dependencies())(next.sent, proof, CLIENT);
     if (passed.outcome !== "signed-in") throw new Error(passed.outcome);
-    const full = browser(passed.cookies, next.sent);
+    const full = keep(next.sent, passed.cookies);
     await expect(current(full)).resolves.toMatchObject({ actor: { roles: ["admin"] } });
     expect((await history()).map(({ action }) => action)).toEqual(["user.second_step_set_up"]);
   });

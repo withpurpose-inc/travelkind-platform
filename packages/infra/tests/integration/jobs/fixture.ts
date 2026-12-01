@@ -58,6 +58,7 @@ export async function createQueueFixture({
   const jobs = createPgBossJobQueue({
     url: server.url,
     poolSize,
+    queues,
     ...(quickPolling && { pollingSeconds: POLLING_SECONDS }),
     reportError: (error) => errors.push(error),
   });

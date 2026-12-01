@@ -1,0 +1,130 @@
+// What the account tests share: a caller and a mailbox of each test's own, and
+// the steps a person takes.
+import { SIGN_IN_CODE, type RegistrationRole } from "@travelkind/core";
+import { randomBytes, randomInt } from "node:crypto";
+import type { Page } from "@playwright/test";
+import { accountCopy } from "../../src/features/account/copy";
+import { mailMatching } from "../../../../tools/mail-catcher";
+import { expect, test as base, takenOver } from "./fixtures";
+
+export { accountCopy as copy, expect };
+
+const CODE = new RegExp(String.raw`\b\d{${SIGN_IN_CODE.digits}}\b`);
+// The worker takes a moment to send.
+const PATIENCE = { timeout: 20_000 };
+
+export const newAddress = () => `tk-browser-${randomBytes(6).toString("hex")}@example.test`;
+
+function mailbox() {
+  const used: string[] = [];
+  const read = new Set<string>();
+  const to = (address: string) => mailMatching(`to:"${address}"`);
+  return {
+    // An address no other test sends to.
+    address(address = newAddress()) {
+      used.push(address);
+      return address;
+    },
+    sentTo: async (address: string) => (await to(address).caught()).length,
+    // The code in the next message to arrive for the address.
+    async nextCode(address: string) {
+      let code: string | undefined;
+      await expect(async () => {
+        const mail = (await to(address).caught()).find(({ MessageID }) => !read.has(MessageID));
+        code = mail && CODE.exec(mail.Text)?.[0];
+        expect(code).toBeDefined();
+        read.add(mail!.MessageID);
+      }).toPass(PATIENCE);
+      return code!;
+    },
+    async empty() {
+      for (const address of used) await to(address).remove();
+    },
+  };
+}
+
+// Next.js 16.4 loses what a form was told when it is sent without scripts
+// (vercel/next.js#99756, mended in 16.5). The tests of those messages are
+// expected to fail without them, and say so once the upgrade has been made.
+export const losesMessagesWithout = (scripts: boolean) =>
+  test.fail(!scripts, "Next.js #99756: no message is shown without scripts");
+
+// A code that is not the one given.
+const otherThan = (code: string) => `${code.slice(0, -1)}${(Number(code.at(-1)) + 1) % 10}`;
+
+const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
+export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+export const emailField = (page: Page) => field(page, accountCopy.email.label);
+export const codeField = (page: Page) => field(page, accountCopy.code.label);
+// What a form says is wrong. Next.js has an alert of its own, outside the page.
+export const alert = (page: Page) => page.getByRole("main").getByRole("alert");
+
+function steps(page: Page, scripts: boolean) {
+  const open = async (path: string) => {
+    await page.goto(path);
+    if (scripts) await takenOver(page);
+  };
+  const askToRegister = async (email: string, role: RegistrationRole = "volunteer") => {
+    await open("/sign-up");
+    const { name, submit } = accountCopy.register.roles[role];
+    await page.getByRole("radio", { name }).check();
+    await emailField(page).fill(email);
+    await button(page, submit).click();
+  };
+  const askToSignIn = async (email: string) => {
+    await open("/sign-in");
+    await emailField(page).fill(email);
+    await button(page, accountCopy.signIn.submit).click();
+  };
+  const enter = async (code: string) => {
+    await codeField(page).fill(code);
+    await button(page, accountCopy.code.submit).click();
+  };
+  const atCodeEntry = async (email: string) => {
+    await expect(page).toHaveURL(/\/enter-code$/);
+    await expect(page.getByText(accountCopy.code.sentTo(email))).toBeVisible();
+  };
+  const signedIn = async () => {
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByRole("heading", { name: accountCopy.signedIn.title })).toBeVisible();
+    await expect(emailField(page)).toBeHidden();
+  };
+  // Enters a code that is not the one sent, and sees it refused.
+  const missCode = async (code: string) => {
+    await enter(otherThan(code));
+    await expect(alert(page)).toHaveText(accountCopy.errors.code);
+  };
+  const signedOut = async () => {
+    await expect(emailField(page)).toBeVisible();
+    await expect(button(page, accountCopy.signedIn.leave)).toBeHidden();
+  };
+  return { open, askToRegister, askToSignIn, enter, missCode, atCodeEntry, signedIn, signedOut };
+}
+
+type Fixtures = {
+  mail: ReturnType<typeof mailbox>;
+  person: ReturnType<typeof steps>;
+  caller: void;
+};
+
+export const test = base.extend<Fixtures>({
+  // Each test calls from an address of its own, as a proxy would tell the app, so
+  // that no test uses up another's limits.
+  caller: [
+    async ({ context }, provide) => {
+      const part = () => randomInt(1, 255);
+      await context.setExtraHTTPHeaders({
+        "x-forwarded-for": `10.${part()}.${part()}.${part()}`,
+      });
+      await provide();
+    },
+    { auto: true },
+  ],
+  mail: async ({}, provide) => {
+    const box = mailbox();
+    await provide(box);
+    await box.empty();
+  },
+  person: async ({ page, javaScriptEnabled }, provide) =>
+    provide(steps(page, javaScriptEnabled !== false)),
+});

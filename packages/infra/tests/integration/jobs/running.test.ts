@@ -91,7 +91,12 @@ describe("a run of the due jobs", () => {
   it("gives each job to only one of two queues running at once", async () => {
     const queue = await fixture();
     // With connections of its own, as a second process would have.
-    const other = createPgBossJobQueue({ url: queue.url, poolSize: 3, reportError: console.error });
+    const other = createPgBossJobQueue({
+      url: queue.url,
+      poolSize: 3,
+      queues: CONTRACT_QUEUES,
+      reportError: console.error,
+    });
     const ids = Array.from({ length: 20 }, (_, at) => `job ${at}`);
     for (const id of ids) await sendJob(queue, id);
     const taken: { by: string; id: string }[] = [];

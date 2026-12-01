@@ -4,24 +4,22 @@ import type { Page } from "@playwright/test";
 import {
   BRAND,
   expect,
+  focused,
   FOOTER_LINKS,
   HEADER_LINKS,
   openMenu,
   PAGES,
   shown,
+  sideways,
   SKIP,
   test,
+  tooSmall,
   visit,
   WIDE,
 } from "./fixtures";
 import { DESKTOP, PHONE } from "../../playwright.config";
 
 const HEIGHT = 800;
-const TAP = 44;
-
-// Pixels by which the page is wider than the screen.
-const sideways = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 const sizes = (page: Page) =>
   page.evaluate(() => ({
@@ -62,15 +60,7 @@ for (const width of [280, 320, 390, 700, 701, 900, 1280]) {
       const controls = shown(page, ":is(header, footer) :is(a, button)");
       // Logo and five links above, logo and six below; on a phone, Menu and Close.
       await expect(controls).toHaveCount(width < WIDE ? 15 : 13);
-      const small = await controls.evaluateAll(
-        (all, least) =>
-          all
-            .map((control) => ({ name: control.textContent, box: control.getBoundingClientRect() }))
-            .filter(({ box }) => Math.min(box.width, box.height) < least - 0.01)
-            .map(({ name, box }) => `${name} ${box.width}x${box.height}`),
-        TAP,
-      );
-      expect(small).toEqual([]);
+      expect(await tooSmall(controls)).toEqual([]);
     });
   }
 }
@@ -78,17 +68,6 @@ for (const width of [280, 320, 390, 700, 701, 900, 1280]) {
 const IN_HEADER = HEADER_LINKS.map(([name]) => name);
 // The page's own action, then the footer.
 const AFTER = ["Find a placement→", BRAND, ...FOOTER_LINKS.map(([name]) => name)];
-
-// What has the keyboard, and whether that can be seen.
-const focused = (page: Page) =>
-  page.evaluate(() => {
-    const element = document.activeElement!;
-    const style = getComputedStyle(element);
-    return {
-      name: element.getAttribute("aria-label") ?? element.textContent,
-      outline: `${style.outlineStyle} ${parseFloat(style.outlineWidth) >= 2}`,
-    };
-  });
 
 async function expectStops(page: Page, names: ReadonlyArray<string>) {
   for (const name of names) {

@@ -212,6 +212,17 @@ describe("the error reporting address", () => {
   });
 });
 
+describe("the header with the caller's address", () => {
+  it.each(["x forwarded for", "x-real-ip: 1.2.3.4", "x_real_ip", "x-real-ip,x-forwarded-for"])(
+    "is refused as %j, which is no header name",
+    (CLIENT_ADDRESS_HEADER) => {
+      expect(problemsWith({ ...PRODUCTION, CLIENT_ADDRESS_HEADER })).toEqual([
+        "CLIENT_ADDRESS_HEADER: must be a header name",
+      ]);
+    },
+  );
+});
+
 describe("the refusal", () => {
   it("names every problem at once", () => {
     const names = problemsWith({ APP_ENV: "production", EMAIL_PROVIDER: "fake" }).map(

@@ -26,8 +26,12 @@ afterEach(async () => {
   }
 });
 
-const start = (settings: Readonly<Record<string, string>> = {}) =>
-  (services = createServices(loadConfig({ ...app.env, ...settings }), { report }));
+type AfterResponse = Parameters<typeof createServices>[1]["afterResponse"];
+
+const start = (settings: Readonly<Record<string, string>> = {}, afterResponse?: AfterResponse) => {
+  const config = loadConfig({ ...app.env, ...settings });
+  return (services = createServices(config, { report, afterResponse }));
+};
 
 const TRIGGER = { JOBS_MODE: "trigger", JOB_TRIGGER_SECRET: TRIGGER_SECRET };
 
@@ -114,6 +118,16 @@ describe("signing in through the services", () => {
   });
 });
 
+describe("what the services say of the app", () => {
+  it("is where people reach it, and how a request says who sent it", () => {
+    const open = start({ APP_URL: "https://app.example.test", CLIENT_ADDRESS_HEADER: "X-Real-IP" });
+    expect(open.app).toEqual({
+      url: "https://app.example.test",
+      clientAddressHeader: "x-real-ip",
+    });
+  });
+});
+
 describe("the services' auth provider", () => {
   it("names the app to an authenticator, and keeps cookies as its address asks", async () => {
     const open = start({ APP_URL: "https://app.example.test" });
@@ -182,6 +196,57 @@ describe("a connection the database drops", () => {
       expect(error.message).toBe("Database connection lost");
       expect(String(error.cause)).toMatch(/terminat/i);
     }
+  });
+});
+
+describe("registering through the services", () => {
+  const register = (open: Services) =>
+    open.account.register({ email: app.recipient, role: "volunteer" }, "203.0.113.7");
+
+  it("leaves the code's job for once the request is answered", async () => {
+    const later: (() => Promise<void>)[] = [];
+    const open = start(TRIGGER, (work) => void later.push(work));
+    await expect(register(open)).resolves.toEqual({ outcome: "sent" });
+    expect(await app.statuses()).toEqual([{ status: "queued" }]);
+    expect(later).toHaveLength(1);
+    await later[0]();
+    expect(await app.statuses()).toEqual([{ status: "sent" }]);
+  });
+
+  it("runs the job without being waited for, when nothing says when", async () => {
+    await register(start(TRIGGER));
+    await vi.waitFor(async () => {
+      expect(await app.statuses()).toEqual([{ status: "sent" }]);
+    }, PATIENCE);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("reports a run that fails, and still answers", async () => {
+    const open = start(TRIGGER);
+    // A job can be saved, and then not be taken up.
+    await query(
+      app.url,
+      `CREATE FUNCTION refuse_taking() RETURNS trigger LANGUAGE plpgsql
+         AS $$ BEGIN RAISE EXCEPTION 'no job is taken'; END $$;
+       CREATE TRIGGER none_taken BEFORE UPDATE ON pgboss.job
+         FOR EACH ROW EXECUTE FUNCTION refuse_taking();`,
+    );
+    await expect(register(open)).resolves.toEqual({ outcome: "sent" });
+    await vi.waitFor(() => expect(report).toHaveBeenCalled(), PATIENCE);
+    expect(await app.statuses()).toEqual([{ status: "queued" }]);
+  });
+
+  it("signs in with the code, and reads who the request is from", async () => {
+    const open = start({ AUTH_PROVIDER: "fake" });
+    await register(open);
+    const code = await open.auth.newCode(app.recipient);
+    const form = { email: app.recipient, code: String(code), role: "volunteer" };
+    const confirmed = await open.account.confirmCode(form, {}, "203.0.113.7");
+    if (!("cookies" in confirmed)) throw new Error(confirmed.outcome);
+    const sent = keep({}, confirmed.cookies);
+    await expect(open.account.currentSession(sent)).resolves.toMatchObject({
+      actor: { roles: ["volunteer"] },
+    });
   });
 });
 

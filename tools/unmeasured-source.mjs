@@ -32,5 +32,8 @@ export const UNMEASURED = [
   // Pages and what frames them, which the browser tests cover.
   "apps/web/src/app/**/{page,layout,error,not-found,global-error}.tsx",
   "apps/web/src/app/fonts.ts",
+  // Server Actions: each hands its form straight to a function in server/, which
+  // is measured. The browser tests send the forms.
+  "apps/web/src/app/**/actions.ts",
   ...START_UP.map(([file]) => file),
 ];

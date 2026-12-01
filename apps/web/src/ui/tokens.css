@@ -47,6 +47,9 @@
   --border-default: var(--brand-border);
   --border-strong: #b9cacc;
   --border-danger: var(--brand-red-700);
+  /* The edge of something typed in or chosen: 3.7:1 on white, 3.3:1 on the
+     sunken surface. WCAG asks 3:1 of it. */
+  --border-field: #6f898e;
 
   /* ---- semantic: actions ----
      Primary is an orange fill with ink text: 6.89:1. The orange never carries text. */
@@ -117,6 +120,9 @@
   --text-heading: 1.875rem;
   --text-heading-narrow: 1.625rem;
   --text-hero: clamp(2.625rem, 6vw, 4.5rem);
+  /* The heading beside a form. */
+  --text-page-title: clamp(2.25rem, 4vw, 3.25rem);
+  --text-page-title-narrow: 2.375rem;
   --lh-hero: 1.06;
   --lh-heading: 1.2;
   --lh-subheading: 1.35;

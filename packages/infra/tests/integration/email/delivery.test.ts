@@ -61,7 +61,12 @@ beforeEach(async () => {
       await content.addDefault(context, { key, body });
     }
   });
-  jobs = createPgBossJobQueue({ url: server.url, poolSize: 3, reportError: console.error });
+  jobs = createPgBossJobQueue({
+    url: server.url,
+    poolSize: 3,
+    queues: CONTRACT_QUEUES,
+    reportError: console.error,
+  });
   box = mailbox();
 });
 

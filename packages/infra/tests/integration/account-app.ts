@@ -1,6 +1,6 @@
 // The app's sign-in use cases wired as the app is: the real auth adapter, a
 // released database, the job queue and a worker that sends to the mail catcher.
-import { type AccountDependencies, type Cookie, type SentCookies } from "@travelkind/core";
+import { SIGN_IN_CODE, type AccountDependencies } from "@travelkind/core";
 import {
   createAuditLog,
   createAuthIdentityRepository,
@@ -14,21 +14,12 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { mailMatching } from "../../../../tools/mail-catcher";
 import { createTestApp } from "../../../../tools/test-app";
 import { query } from "../../../../tools/test-database";
+import { QUEUES } from "../../src/jobs/queues";
 import { createPgBossJobQueue } from "../../src/adapters/jobs/pg-boss";
 import { createServices, loadConfig } from "../../src";
 
 const PATIENCE = { timeout: 15_000, interval: 200 };
-const CODE = /\b\d{6}\b/;
-
-// The cookies a browser would send after being given these, over what it had.
-export function browser(given: ReadonlyArray<Cookie>, had: SentCookies = {}): SentCookies {
-  const kept = new Map(Object.entries(had));
-  for (const { name, value, maxAgeSeconds } of given) {
-    if (maxAgeSeconds === 0) kept.delete(name);
-    else kept.set(name, value);
-  }
-  return Object.fromEntries(kept);
-}
+const CODE = new RegExp(String.raw`\b\d{${SIGN_IN_CODE.digits}}\b`);
 
 export function accountApp() {
   let started: Awaited<ReturnType<typeof start>>;
@@ -41,7 +32,12 @@ export function accountApp() {
     const services = createServices(loadConfig(app.env), { report });
     open.push(services.close);
     const database = createDatabase({ url: app.url, poolSize: 3 });
-    const jobs = createPgBossJobQueue({ url: app.url, poolSize: 2, reportError: report });
+    const jobs = createPgBossJobQueue({
+      url: app.url,
+      poolSize: 2,
+      queues: QUEUES,
+      reportError: report,
+    });
     open.push(database.close, jobs.close);
     const worker = await services.startWorker();
     open.push(worker.stop);
