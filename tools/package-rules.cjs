@@ -108,4 +108,4 @@ const packageRules = [
   },
 ];
 
-module.exports = { packageRules };
+module.exports = { lib, packageRules };

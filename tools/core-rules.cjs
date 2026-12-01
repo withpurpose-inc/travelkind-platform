@@ -1,4 +1,9 @@
 // Rules inside packages/core. A feature imports only from levels below its own.
+const { lib } = require("./package-rules.cjs");
+
+// The libraries core may use: pure ones, which tie the rules to nothing outside.
+const CORE_LIBS = "zod";
+
 const LEVELS = [
   ["application"],
   ["placement", "fee", "preparation"],
@@ -31,10 +36,10 @@ const layerRules = LEVELS.flatMap((level, index) =>
 
 const coreRules = [
   {
-    name: "core-has-no-dependencies",
-    comment: "No framework, database or provider libraries",
+    name: "core-allowed-imports",
+    comment: "No framework, database or provider libraries. Add a pure library here",
     from: { path: SRC },
-    to: { pathNot: SRC },
+    to: { pathNot: [SRC, lib(CORE_LIBS)] },
   },
   {
     name: "feature-through-index",

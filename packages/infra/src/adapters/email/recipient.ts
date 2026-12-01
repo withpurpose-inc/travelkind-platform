@@ -1,11 +1,7 @@
 // One message goes to one address. A list, or a line break, could reach more.
-import { z } from "zod";
-
-const address = z.email();
+import { isEmailAddress } from "@travelkind/core";
 
 // The refusal does not repeat the value, which is someone's address.
 export function assertRecipient(to: string): void {
-  if (!address.safeParse(to).success) {
-    throw new Error("The recipient must be a single email address");
-  }
+  if (!isEmailAddress(to)) throw new Error("The recipient must be a single email address");
 }

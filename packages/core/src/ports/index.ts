@@ -8,6 +8,7 @@ export type {
   SentCookies,
   SignInAttempt,
 } from "./auth-provider";
+export { isEmailAddress } from "./email-address";
 export { RecipientNotAllowedError, type EmailMessage, type EmailSender } from "./email-sender";
 export type { Job, JobData, JobHandlers, JobQueue, QueueName, Worker } from "./job-queue";
 export type { RateLimit, RateLimiter } from "./rate-limiter";
