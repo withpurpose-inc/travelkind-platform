@@ -104,6 +104,11 @@ describe("the stack, started from nothing", () => {
     }, PATIENCE);
   });
 
+  it("has the current form versions, which the app can read", async () => {
+    const { stdout } = await asTheApp("SELECT key, version FROM field_set ORDER BY key, version");
+    expect(stdout.trim()).toBe("organisation_details|1");
+  });
+
   it("takes the fictional records, signed in as the app", async () => {
     const run = await stack.run("worker", "node", "release/dist/seed.js");
     expect(run.stdout).toContain("fictional records are in place");
@@ -112,9 +117,9 @@ describe("the stack, started from nothing", () => {
   });
 
   it("releases again without harm", async () => {
-    await expect(stack.run("release", "sh", "release.sh")).resolves.toMatchObject({
-      stdout: expect.stringContaining("The wording is in place (0 added)."),
-    });
+    const { stdout } = await stack.run("release", "sh", "release.sh");
+    expect(stdout).toContain("The wording is in place (0 added).");
+    expect(stdout).toContain("The forms are in place (new: none).");
   });
 });
 

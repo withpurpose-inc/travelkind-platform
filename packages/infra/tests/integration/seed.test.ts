@@ -121,11 +121,12 @@ describe("a seeded database", () => {
   // A person is linked to the sign-in provider when they sign in, and form
   // versions come with the release.
   it("fills only what it can honestly make up", async () => {
+    const released = await saved();
     await seed();
     const tables = await saved();
     expect(tables.auth_identity).toEqual([]);
     expect(tables.auth_user).toEqual([]);
-    expect(tables.field_set).toEqual([]);
+    expect(tables.field_set).toEqual(released.field_set);
     expect(tables.rate_limit).toEqual([]);
   });
 

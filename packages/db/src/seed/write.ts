@@ -3,7 +3,7 @@
 // to (docs/03 §6).
 //
 // Not here: `auth_identity`, which belongs to a sign-in provider, and
-// `field_set`, whose versions come from migrations (docs/03 §4).
+// `field_set`, whose versions the release step publishes (docs/03 §4).
 //
 // A table is written by its feature's repository. Wording overrides have none
 // yet, so one is written here until they get theirs.

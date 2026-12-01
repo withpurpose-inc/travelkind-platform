@@ -1,6 +1,7 @@
-// The release step that gives a database its starting wording: as a function, and
-// as the command a release runs (built before the tests start).
-import { defaultEmailBlocks } from "@travelkind/core";
+// The release step that gives a database its starting wording and the form
+// versions: as a function, and as the command a release runs (built before the
+// tests start).
+import { currentForm, currentForms, defaultEmailBlocks } from "@travelkind/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   createTestDatabase,
@@ -31,7 +32,7 @@ const DEFAULTS = [...defaultEmailBlocks()].sort((one, two) => one.key.localeComp
 
 describe("publishing the starting wording", () => {
   it("adds every block the database does not hold", async () => {
-    await expect(publishContent(server.url)).resolves.toBe(DEFAULTS.length);
+    await expect(publishContent(server.url)).resolves.toMatchObject({ blocks: DEFAULTS.length });
     expect(await wording()).toEqual(DEFAULTS);
     expect(await versions()).toBe(DEFAULTS.length);
   });
@@ -44,7 +45,7 @@ describe("publishing the starting wording", () => {
       `UPDATE content_block SET body = 'Words someone wrote.' WHERE key = '${edited.key}'`,
     );
     await query(server.url, `DELETE FROM content_block WHERE key = '${removed.key}'`);
-    await expect(publishContent(server.url)).resolves.toBe(1);
+    await expect(publishContent(server.url)).resolves.toMatchObject({ blocks: 1 });
     expect(await wording()).toEqual([
       { key: edited.key, body: "Words someone wrote." },
       ...DEFAULTS.slice(1),
@@ -52,13 +53,102 @@ describe("publishing the starting wording", () => {
   });
 });
 
+const ORGANISATION = currentForm("organisation_details");
+// The next version, which asks one section less.
+const NEXT = { ...ORGANISATION, version: 2, sections: ORGANISATION.sections.slice(1) };
+
+const forms = () =>
+  query<{ key: string; version: number }>(
+    server.url,
+    "SELECT key, version FROM field_set ORDER BY key, version",
+  );
+
+const V1 = { key: "organisation_details", version: 1 };
+const V2 = { key: "organisation_details", version: 2 };
+
+describe("publishing the forms", () => {
+  it("keeps the current version of each, once", async () => {
+    await expect(publishContent(server.url)).resolves.toMatchObject({
+      forms: ["organisation_details 1"],
+    });
+    await expect(publishContent(server.url)).resolves.toMatchObject({ forms: [] });
+    expect(await forms()).toEqual([V1]);
+    const [{ definition }] = await query<{ definition: object }>(
+      server.url,
+      "SELECT definition FROM field_set",
+    );
+    expect(definition).toEqual(ORGANISATION);
+  });
+
+  it("adds a new version beside the old", async () => {
+    await publishContent(server.url);
+    await expect(publishContent(server.url, [NEXT])).resolves.toMatchObject({
+      forms: ["organisation_details 2"],
+    });
+    expect(await forms()).toEqual([V1, V2]);
+  });
+
+  it("takes a rollback to an earlier build, which finds its version there", async () => {
+    await publishContent(server.url);
+    await publishContent(server.url, [NEXT]);
+    await expect(publishContent(server.url, currentForms())).resolves.toMatchObject({ forms: [] });
+    expect(await forms()).toEqual([V1, V2]);
+  });
+
+  const [first] = ORGANISATION.sections;
+  const [name, ...rest] = first.fields;
+  const retyped = { ...name, type: "long_text" as const };
+
+  it.each([
+    [
+      "a version published with other content",
+      [{ ...ORGANISATION, sections: NEXT.sections }],
+      "published already with other content",
+    ],
+    [
+      "a retired key coming back",
+      [{ ...ORGANISATION, version: 3 }],
+      "was retired and can't come back",
+    ],
+    [
+      "a field of another type",
+      [{ ...NEXT, version: 3, sections: [{ ...first, key: "new", fields: [retyped, ...rest] }] }],
+      "has changed its type",
+    ],
+    ["an older version never published", [{ ...NEXT, version: 0 }], "older than version 2"],
+  ])("refuses %s, and publishes nothing", async (_, refused, reason) => {
+    await publishContent(server.url);
+    await publishContent(server.url, [NEXT]);
+    await query(server.url, "DELETE FROM content_block");
+    await expect(publishContent(server.url, refused)).rejects.toThrow(reason);
+    expect(await forms()).toEqual([V1, V2]);
+    // Nor any of the wording it was to add with them.
+    expect(await wording()).toEqual([]);
+  });
+
+  it("lets one of two releases with different content for a version through", async () => {
+    const other = { ...ORGANISATION, sections: NEXT.sections };
+    const outcomes = await Promise.allSettled([
+      publishContent(server.url, [ORGANISATION]),
+      publishContent(server.url, [other]),
+    ]);
+    expect(outcomes.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+    const refused = outcomes.find((outcome) => outcome.status === "rejected");
+    expect(String(refused?.reason)).toContain("published already with other content");
+    expect(await forms()).toEqual([V1]);
+  });
+});
+
 describe("the publish command", () => {
   it("publishes, and says how much it added", async () => {
     await expect(publish(server.url)).resolves.toMatchObject({
-      stdout: expect.stringContaining(`The wording is in place (${DEFAULTS.length} added).`),
+      stdout: [
+        `The wording is in place (${DEFAULTS.length} added).`,
+        "The forms are in place (new: organisation_details 1).\n",
+      ].join("\n"),
     });
     await expect(publish(server.url)).resolves.toMatchObject({
-      stdout: expect.stringContaining("(0 added)"),
+      stdout: "The wording is in place (0 added).\nThe forms are in place (new: none).\n",
     });
     expect(await wording()).toEqual(DEFAULTS);
   });
@@ -67,6 +157,16 @@ describe("the publish command", () => {
     await Promise.all([publish(server.url), publish(server.url)]);
     expect(await wording()).toEqual(DEFAULTS);
     expect(await versions()).toBe(DEFAULTS.length);
+    expect(await forms()).toEqual([V1]);
+  });
+
+  it("fails, saying why, when a published version has other content", async () => {
+    await publish(server.url);
+    await query(server.url, "UPDATE field_set SET definition = definition || '{\"sections\": []}'");
+    await expect(publish(server.url)).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining("published already with other content: raise the version"),
+    });
   });
 
   failsWithoutADatabase(publish, () => server.url);

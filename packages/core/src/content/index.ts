@@ -20,6 +20,7 @@ export {
 } from "./field-types";
 export {
   currentForm,
+  currentForms,
   fieldsOf,
   toForm,
   type Field,
@@ -33,5 +34,7 @@ export {
   OVERRIDE_TARGETS,
   type ContentBlock,
 } from "./model";
-export type { ContentRepository } from "./repository";
+export { publicationOf, type Publication } from "./publication";
+export { FormPublicationError, publishForms } from "./publish-forms";
+export type { ContentRepository, FormRepository } from "./repository";
 export { saveSections, type FilledForm, type SaveResult, type Submission } from "./save";

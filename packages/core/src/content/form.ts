@@ -33,4 +33,6 @@ export type FormKey = keyof typeof FORM_DEFINITIONS;
 
 export const currentForm = (key: FormKey): Form => toForm(FORM_DEFINITIONS[key]);
 
+export const currentForms = (): ReadonlyArray<Form> => Object.values(FORM_DEFINITIONS).map(toForm);
+
 export const fieldsOf = (form: Form) => form.sections.flatMap((section) => section.fields);
