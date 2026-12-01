@@ -9,7 +9,7 @@ type AuditDetail = Readonly<Record<string, string | number | boolean | null>>;
 // Who acted: a person, named and in one of their roles, or the system. The
 // caller names the role: roles belong to identity, which this feature does not
 // import.
-type AuditActor<Role extends string> =
+export type AuditActor<Role extends string> =
   | Readonly<{ actorRole: Role; actorUserId: string }>
   | Readonly<{ actorRole: typeof SYSTEM_ACTOR; actorUserId?: undefined }>;
 

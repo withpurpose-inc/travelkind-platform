@@ -1,8 +1,9 @@
 // The published versions of the forms, as the database keeps them.
 import { currentForm, toForm } from "@travelkind/core";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createFormRepository } from "../../../src/repositories/form";
 import { migratedDatabase } from "../schema/migrated";
+import { expectHeldBack } from "./held-back";
 
 const database = migratedDatabase();
 const forms = createFormRepository();
@@ -39,34 +40,7 @@ describe("published forms", () => {
 });
 
 describe("the publishing lock", () => {
-  const SETTLE_MS = 300;
-  // Well under the time an idle connection is kept.
-  const PROMPTLY_MS = 3000;
-  const soon = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-
   it("keeps a second publisher waiting until the first is done", async () => {
-    const order: string[] = [];
-    let finish = () => {};
-    const held = new Promise<void>((resolve) => (finish = resolve));
-    const first = database.run(async (context) => {
-      await forms.lockPublishing(context);
-      order.push("first in");
-      await held;
-      order.push("first out");
-    });
-    await soon();
-    const second = database.run(async (context) => {
-      await forms.lockPublishing(context);
-      order.push("second in");
-    });
-    await soon();
-    expect(order).toEqual(["first in"]);
-    finish();
-    // At once: a lock left with its connection would go only when that closed.
-    await vi.waitFor(
-      () => expect(order).toEqual(["first in", "first out", "second in"]),
-      PROMPTLY_MS,
-    );
-    await Promise.all([first, second]);
+    await expectHeldBack(database, forms.lockPublishing, forms.lockPublishing);
   });
 });

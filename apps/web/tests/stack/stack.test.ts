@@ -120,6 +120,7 @@ describe("the stack, started from nothing", () => {
     const { stdout } = await stack.run("release", "sh", "release.sh");
     expect(stdout).toContain("The wording is in place (0 added).");
     expect(stdout).toContain("The forms are in place (new: none).");
+    expect(stdout).toContain("Organisations are up to date (status changed: 0).");
   });
 });
 

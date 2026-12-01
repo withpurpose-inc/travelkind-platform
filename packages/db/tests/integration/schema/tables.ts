@@ -6,10 +6,12 @@ import * as auth from "../../../src/schema/auth";
 import * as content from "../../../src/schema/content";
 import * as identity from "../../../src/schema/identity";
 import * as notifications from "../../../src/schema/notification";
+import * as organisations from "../../../src/schema/organisation";
 import * as rateLimits from "../../../src/schema/rate-limit";
 
-export const TABLES = [audit, auth, content, identity, notifications, rateLimits]
-  .flatMap((module) => Object.values(module))
+const MODULES = [audit, auth, content, identity, notifications, organisations, rateLimits];
+
+export const TABLES = MODULES.flatMap((module) => Object.values(module))
   .filter((value) => is(value, PgTable))
   .map((table) => getTableConfig(table))
   .sort((one, two) => one.name.localeCompare(two.name));

@@ -7,8 +7,10 @@ import { auditEvent } from "../../../src/schema/audit";
 import { contentBlock, contentHistory, contentOverride } from "../../../src/schema/content";
 import { authIdentity, user, userRole } from "../../../src/schema/identity";
 import { notification } from "../../../src/schema/notification";
+import { organisationMember } from "../../../src/schema/organisation";
 import type { Session } from "../../../src/transaction";
 import { migratedDatabase } from "./migrated";
+import { addAgreement, addOrganisation } from "./organisation-rows";
 import { TABLES } from "./tables";
 
 const database = migratedDatabase();
@@ -39,6 +41,14 @@ const REFERENCES: Readonly<Record<string, Naming>> = {
       templateKey: "email.test",
       purpose: "information",
     }),
+  organisation_member_user_id_user_id_fk: async (session, userId) => {
+    const { id: organisationId } = await addOrganisation(session);
+    return session
+      .insert(organisationMember)
+      .values({ organisationId, userId, memberRole: "owner" });
+  },
+  host_agreement_signed_by_user_id_user_id_fk: (session, signedByUserId) =>
+    addAgreement(session, { signedByUserId }),
   content_block_updated_by_user_id_fk: (session, updatedBy) =>
     session.insert(contentBlock).values({ key: "home.lead", body: "[placeholder]", updatedBy }),
   content_history_changed_by_user_id_fk: (session, changedBy) =>

@@ -50,7 +50,7 @@ pnpm test:integration
 pnpm db:generate      # after changing a table
 pnpm db:migrate       # after adding a migration
 pnpm jobs:setup       # after changing a queue's settings
-pnpm content:publish  # after adding a message, or a new version of a form
+pnpm content:publish  # after adding a message or a form version, or changing a field type
 pnpm mail:test someone@example.test # queues a test email
 pnpm db:seed          # fictional records to work with; refused in production
 ```

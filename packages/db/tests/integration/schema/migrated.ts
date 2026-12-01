@@ -23,13 +23,14 @@ export function migratedDatabase() {
   // guards are set aside.
   beforeEach(async () => {
     const guards = (action: "DISABLE" | "ENABLE") =>
-      ["audit_event", "content_history"]
+      ["audit_event", "content_history", "host_agreement"]
         .map((table) => `ALTER TABLE ${table} ${action} TRIGGER ${table}_not_emptied;`)
         .join(" ");
     await query(
       server.url,
       `${guards("DISABLE")}
-       TRUNCATE "user", field_set, audit_event, content_history, rate_limit CASCADE;
+       TRUNCATE "user", organisation, conditions_version, field_set, audit_event, content_history,
+         rate_limit CASCADE;
        ${guards("ENABLE")}`,
     );
   });

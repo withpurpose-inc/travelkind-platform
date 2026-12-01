@@ -1,16 +1,31 @@
 // Gives a database the wording it starts with, leaving anything already written
-// as it is, and a copy of each version of the forms: part of the release step
-// (ADR-09).
-import { currentForms, defaultEmailBlocks, publishForms, type Form } from "@travelkind/core";
-import { createContentRepository, createDatabase, createFormRepository } from "@travelkind/db";
+// as it is, and a copy of each version of the forms. Then works out again which
+// unsigned organisations are ready to sign. Part of the release step (ADR-09).
+import {
+  currentForms,
+  defaultEmailBlocks,
+  publishForms,
+  recomputeStatuses,
+  type Form,
+} from "@travelkind/core";
+import {
+  createAuditLog,
+  createContentRepository,
+  createDatabase,
+  createFormRepository,
+  createOrganisationRepository,
+} from "@travelkind/db";
 
 // It is all one transaction, which needs one connection.
 const CONNECTIONS = 1;
 
-// Says how many blocks were added, and which form versions.
+// Says how many blocks were added, which form versions, and how many
+// organisations changed status.
 export async function publishContent(url: string, forms: ReadonlyArray<Form> = currentForms()) {
   const database = createDatabase({ url, poolSize: CONNECTIONS });
   const content = createContentRepository();
+  const organisations = createOrganisationRepository();
+  const audit = createAuditLog();
   try {
     return await database.transaction.run(async (context) => {
       let blocks = 0;
@@ -18,7 +33,13 @@ export async function publishContent(url: string, forms: ReadonlyArray<Form> = c
         if (await content.addDefault(context, block)) blocks += 1;
       }
       const published = await publishForms(createFormRepository(), context, forms);
-      return { blocks, forms: published.map(({ key, version }) => `${key} ${version}`) };
+      // Under the same lock as the publishing: one release at a time.
+      const recomputed = await recomputeStatuses({ organisations, audit }, context, forms);
+      return {
+        blocks,
+        forms: published.map(({ key, version }) => `${key} ${version}`),
+        recomputed,
+      };
     });
   } finally {
     await database.close();
