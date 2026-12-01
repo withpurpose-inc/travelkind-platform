@@ -2,8 +2,11 @@
 import type { TransactionContext } from "./transaction";
 
 type NotificationJob = Readonly<{ notificationId: string }>;
-// The link is in the job because it is saved nowhere else.
-type AuthEmailJob = NotificationJob & Readonly<{ link: string }>;
+// What signs the person in is in the job, because it is saved nowhere else. It
+// goes under a name that keeps it out of logs and error reports. The job is of no
+// use after `validUntil`, an ISO date.
+type SignInJob = NotificationJob &
+  Readonly<{ secret: Readonly<Record<string, string>>; validUntil: string }>;
 type FeeDueJob = Readonly<{ applicationId: string }>;
 
 // Each queue and what its jobs carry. A feature adds its queue here.
@@ -12,8 +15,8 @@ export type JobData = Readonly<{
   "email.send": NotificationJob;
   // The email.send jobs that ran out of attempts.
   "email.failed": NotificationJob;
-  // Send a verification, reset or invite link.
-  "email.auth": AuthEmailJob;
+  // Send a sign-in code or an Admin's invitation.
+  "email.auth": SignInJob;
   // Say that an application's fee is now due.
   "fee.due": FeeDueJob;
   // The fee.due jobs that ran out of attempts.

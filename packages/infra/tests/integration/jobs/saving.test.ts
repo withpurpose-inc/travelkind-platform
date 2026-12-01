@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { query } from "../../../../../tools/test-database";
 import { setUpJobQueues } from "../../../src/adapters/jobs/pg-boss/setup";
 import { CONTRACT_QUEUES } from "../../contracts/job-queue";
-import { queueFixtures, removeQueue, rollBack, schemaVersion, sendJob } from "./fixture";
+import { queueFixtures, removeQueue, rollBack, schemaVersion, sendJob, signInJob } from "./fixture";
 
 const fixture = queueFixtures();
 
@@ -45,7 +45,7 @@ describe("saving a job", () => {
     await query(queue.url, "CREATE TABLE change (made boolean)");
     const change = queue.transaction.run(async (context) => {
       await sessionOf(context).execute(sql`INSERT INTO change VALUES (true)`);
-      await queue.jobs.enqueue(context, "email.auth", { notificationId: "one", link: "l" });
+      await queue.jobs.enqueue(context, "email.auth", signInJob("one"));
     });
     await expect(change).rejects.toThrow(/Queue email.auth does not exist/);
     expect(await query(queue.url, "SELECT * FROM change")).toEqual([]);

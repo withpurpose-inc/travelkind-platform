@@ -2,12 +2,14 @@
 import {
   failNotification,
   sendNotification,
+  sendSignInMessage,
   type EmailSender,
   type JobHandlers,
   type NotificationRepository,
   type RenderMessage,
   type Transaction,
 } from "@travelkind/core";
+import { reportUndelivered } from "./undelivered";
 
 type Dependencies = Readonly<{
   transaction: Transaction;
@@ -18,13 +20,24 @@ type Dependencies = Readonly<{
   report: (error: Error) => void;
 }>;
 
-export const notificationHandlers = ({
+export function notificationHandlers({
   report,
   ...sending
-}: Dependencies): Pick<JobHandlers, "email.send" | "email.failed"> => ({
-  "email.send": ({ data }) => sendNotification(sending, data.notificationId),
-  "email.failed": async ({ data }) => {
-    const marked = await failNotification(sending, data.notificationId);
-    if (marked) report(new Error(`Notification ${data.notificationId} could not be delivered`));
-  },
-});
+}: Dependencies): Pick<JobHandlers, "email.send" | "email.failed" | "email.auth"> {
+  const giveUp = async (id: string) => {
+    if (await failNotification(sending, id)) reportUndelivered(report, id);
+  };
+  return {
+    "email.send": ({ data }) => sendNotification(sending, data.notificationId),
+    "email.failed": ({ data }) => giveUp(data.notificationId),
+    // Its queue has no dead letter queue, which would keep the code: the last
+    // attempt gives the message up itself.
+    "email.auth": async ({ data, lastAttempt }) => {
+      const inTime = await sendSignInMessage(sending, data).catch(async (error: Error) => {
+        if (lastAttempt) await giveUp(data.notificationId);
+        throw error;
+      });
+      if (!inTime) await giveUp(data.notificationId);
+    },
+  };
+}

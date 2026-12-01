@@ -7,7 +7,7 @@ export const SCHEMA = "pgboss";
 
 // How long maintenance leaves between its passes over a queue, which remove the
 // jobs that are old enough. pg-boss leaves a day, in which a job holding a
-// sign-in link would stay.
+// sign-in code would stay.
 export const MAINTENANCE_SECONDS = 60;
 
 export type BossSettings = Readonly<{

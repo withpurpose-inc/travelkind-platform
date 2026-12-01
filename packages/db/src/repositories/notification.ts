@@ -35,6 +35,17 @@ const changes = (delivery: Delivery) => {
   }
 };
 
+// The statuses of a message still to be sent.
+const AWAITING = NOTIFICATION_STATUSES.filter(isAwaitingDelivery);
+
+// Still to be sent, and saved at least that long ago. The database's clock saved
+// the time, so it also says how long ago that was.
+const queuedSince = (seconds: number) =>
+  and(
+    inArray(notification.status, AWAITING),
+    lte(notification.createdAt, sql`now() - make_interval(secs => ${seconds})`),
+  );
+
 export const createNotificationRepository = (): NotificationRepository<Role> => ({
   async add(context, draft) {
     // Named one by one: an object with more than a draft holds is still a draft
@@ -79,20 +90,22 @@ export const createNotificationRepository = (): NotificationRepository<Role> => 
       values: changes(delivery),
     });
   },
+  async queuedOlderThan(context, templateKeys, seconds) {
+    const found = await sessionOf(context)
+      .select({ id: notification.id })
+      .from(notification)
+      .where(and(inArray(notification.templateKey, [...templateKeys]), queuedSince(seconds)));
+    return found.map(({ id }) => id);
+  },
 });
-
-// The statuses of a message still to be sent.
-const AWAITING = NOTIFICATION_STATUSES.filter(isAwaitingDelivery);
 
 // Read outside any transaction, by the check on delivery.
 export const createDeliveryWatch = (database: NodePgDatabase): DeliveryWatch => ({
   async hasQueuedFor(seconds) {
-    // The database's clock saved the time, so it also says how long ago that was.
-    const saved = lte(notification.createdAt, sql`now() - make_interval(secs => ${seconds})`);
     const found = await database
       .select({ id: notification.id })
       .from(notification)
-      .where(and(inArray(notification.status, AWAITING), saved))
+      .where(queuedSince(seconds))
       .limit(1);
     return found.length > 0;
   },

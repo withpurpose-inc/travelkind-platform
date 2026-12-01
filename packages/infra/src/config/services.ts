@@ -10,6 +10,7 @@ import {
 import { createPgBossJobQueue } from "../adapters/jobs/pg-boss";
 import { MAINTENANCE_SECONDS } from "../adapters/jobs/pg-boss/boss";
 import { createHealthChecks } from "../health/checks";
+import { withAppMaintenance } from "../jobs/maintenance";
 import { notificationHandlers } from "../jobs/notification-handlers";
 import { queueTestEmail } from "../jobs/test-email";
 import { createJobTrigger } from "../jobs/trigger-access";
@@ -37,10 +38,15 @@ export function createServices(config: Config, { report }: Options) {
     answerWithinMs: HEALTH_ANSWER_MS,
     reportLoss,
   });
-  // A pool of its own, as large as the database's.
-  const jobs = createPgBossJobQueue({ ...config.database, reportError: report });
   const notifications = createNotificationRepository();
   const { transaction } = database;
+  const jobs = withAppMaintenance({
+    // A pool of its own, as large as the database's.
+    jobs: createPgBossJobQueue({ ...config.database, reportError: report }),
+    transaction,
+    notifications,
+    report,
+  });
   const handlers = notificationHandlers({
     transaction,
     notifications,

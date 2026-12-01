@@ -1,6 +1,13 @@
 // Each recipient rule of docs/05, as it is written there.
 import { describe, expect, it } from "vitest";
-import { carriedBy, NOTIFICATION_RULES, ROLES, type NotificationEvent } from "../../src";
+import {
+  carriedBy,
+  NOTIFICATION_RULES,
+  purposeFor,
+  ROLES,
+  SIGN_IN_TEMPLATES,
+  type NotificationEvent,
+} from "../../src";
 
 const CATALOGUE: ReadonlyArray<[NotificationEvent, object, "code" | "link" | undefined]> = [
   [
@@ -30,6 +37,15 @@ describe("the recipient rules", () => {
   it("name only roles the app has", () => {
     const named = Object.values(NOTIFICATION_RULES).flatMap((rule) => Object.keys(rule.to));
     expect(named.filter((role) => !(ROLES as ReadonlyArray<string>).includes(role))).toEqual([]);
+  });
+
+  it("name the messages that sign someone in", () => {
+    expect(SIGN_IN_TEMPLATES).toEqual(["account.code_requested", "admin.invited"]);
+  });
+
+  it("say what is asked of a recipient", () => {
+    expect(purposeFor("account.code_requested", "host_member")).toBe("action");
+    expect(purposeFor("host.activated", "host_member")).toBe("information");
   });
 
   it("say nothing is carried by a template no event has", () => {

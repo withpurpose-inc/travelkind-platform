@@ -5,7 +5,7 @@ import type { NotificationDraft } from "./model";
 import type { NotificationRepository } from "./repository";
 
 type Dependencies<Role extends string> = Readonly<{
-  notifications: NotificationRepository<Role>;
+  notifications: Pick<NotificationRepository<Role>, "add">;
   jobs: JobQueue;
 }>;
 

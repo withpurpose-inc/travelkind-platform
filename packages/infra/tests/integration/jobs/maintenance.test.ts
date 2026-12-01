@@ -3,9 +3,9 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import { passTime } from "../../../../../tools/queue-time";
-import { query } from "../../../../../tools/test-database";
+import { holds, query } from "../../../../../tools/test-database";
 import { QUEUES } from "../../../src/jobs/queues";
-import { queueFixtures, sendJob, sendLink, soon, type QueueFixture } from "./fixture";
+import { queueFixtures, sendCode, sendJob, soon, type QueueFixture } from "./fixture";
 
 const fixture = queueFixtures();
 
@@ -67,7 +67,7 @@ describe("maintenance", () => {
     }
   });
 
-  it("removes a finished link job on a pass a minute after the last", async () => {
+  it("removes a finished sign-in job on a pass a minute after the last", async () => {
     const queue = await fixture({
       queues: {
         ...QUEUES,
@@ -75,7 +75,7 @@ describe("maintenance", () => {
       },
     });
     await queue.jobs.maintain();
-    await sendLink(queue);
+    await sendCode(queue);
     await queue.jobs.drain({ "email.auth": () => Promise.reject(new Error("no")) }, soon());
     expect(await queue.rows()).toMatchObject([{ state: "failed" }]);
     // Old enough to be removed.
@@ -90,25 +90,11 @@ describe("maintenance", () => {
   });
 });
 
-describe("a sign-in link, with the app's own queue settings", () => {
-  const TOKEN = "tk-link-token";
+describe("a sign-in code, with the app's own queue settings", () => {
+  // Unlike anything else the queue's tables hold.
+  const TOKEN = "tk-sign-in-code";
 
-  const sendTokenLink = (queue: QueueFixture) =>
-    sendLink(queue, `https://app.test/sign-in?token=${TOKEN}`);
-
-  // Whether any of the queue's tables still holds the token, in any column.
-  async function kept(queue: QueueFixture) {
-    const tables = await query<{ name: string }>(
-      queue.url,
-      "SELECT tablename AS name FROM pg_tables WHERE schemaname = 'pgboss'",
-    );
-    const found = await Promise.all(
-      tables.map(({ name }) =>
-        query(queue.url, `SELECT 1 FROM pgboss."${name}" t WHERE t::text LIKE '%${TOKEN}%'`),
-      ),
-    );
-    return found.some((rows) => rows.length > 0);
-  }
+  const sendTokenCode = (queue: QueueFixture) => sendCode(queue, TOKEN);
 
   it.each([
     ["succeeded", "completed", () => Promise.resolve()],
@@ -116,7 +102,7 @@ describe("a sign-in link, with the app's own queue settings", () => {
   ])("is gone soon after its job has %s", async (_, state, handler) => {
     const queue = await fixture({ queues: QUEUES });
     const { attempts, retryDelaySeconds } = QUEUES["email.auth"];
-    await sendTokenLink(queue);
+    await sendTokenCode(queue);
     // A run for each attempt the job has, with the wait between them over.
     for (let attempt = 0; attempt < attempts; attempt += 1) {
       await queue.jobs.drain({ "email.auth": handler }, soon());
@@ -124,19 +110,19 @@ describe("a sign-in link, with the app's own queue settings", () => {
     }
     await queue.jobs.maintain();
     expect(await queue.rows()).toMatchObject([{ state }]);
-    expect(await kept(queue)).toBe(true);
+    expect(await holds(queue.url, TOKEN)).toBe(true);
     // Soon, whatever the settings say: two minutes on.
     await maintainAfter(queue, "2 minutes");
-    expect(await kept(queue)).toBe(false);
+    expect(await holds(queue.url, TOKEN)).toBe(false);
   });
 
-  it("is dropped when nothing has run its job within an hour", async () => {
+  it("is dropped when nothing has run its job while the code is of use", async () => {
     const queue = await fixture({ queues: QUEUES });
-    await sendTokenLink(queue);
-    await maintainAfter(queue, "59 minutes");
-    expect(await kept(queue)).toBe(true);
+    await sendTokenCode(queue);
+    await maintainAfter(queue, "9 minutes");
+    expect(await holds(queue.url, TOKEN)).toBe(true);
     await maintainAfter(queue, "2 minutes");
-    expect(await kept(queue)).toBe(false);
+    expect(await holds(queue.url, TOKEN)).toBe(false);
   });
 });
 

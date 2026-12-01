@@ -9,9 +9,14 @@ import { isAwaitingDelivery } from "./state";
 // The words of a message.
 export type RenderMessage = (notification: Notification) => Promise<Omit<EmailMessage, "to">>;
 
-type Sending = Records & Readonly<{ sender: EmailSender; render: RenderMessage }>;
+export type Sending = Records & Readonly<{ sender: EmailSender; render: RenderMessage }>;
 
-export async function sendNotification(sending: Sending, id: string): Promise<void> {
+// `unsaved` is what the message needs that is not saved with it.
+export async function sendNotification(
+  sending: Sending,
+  id: string,
+  unsaved: Notification["data"] = {},
+): Promise<void> {
   const { transaction, notifications, sender, render } = sending;
   const found = await transaction.run((context) => notifications.find(context, id));
   // A message already sent, or given up, is never sent again.
@@ -19,7 +24,8 @@ export async function sendNotification(sending: Sending, id: string): Promise<vo
   // No transaction is held while the provider answers.
   let receipt;
   try {
-    receipt = await sender.send({ ...(await render(found)), to: found.recipientEmail });
+    const complete = { ...found, data: { ...found.data, ...unsaved } };
+    receipt = await sender.send({ ...(await render(complete)), to: found.recipientEmail });
   } catch (error) {
     if (error instanceof RecipientNotAllowedError) {
       await recordDelivery(sending, id, { status: "suppressed" });

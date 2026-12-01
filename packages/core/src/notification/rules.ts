@@ -12,14 +12,18 @@ type Rule = Readonly<{
   // together.
   to: Readonly<Record<string, NotificationPurpose>>;
   carries?: Carried;
+  // What it carries signs the person in, so it is saved with the sending job
+  // only, and the message goes by a queue of its own (docs/02, ADR-08).
+  signsIn?: true;
 }>;
 
 export const NOTIFICATION_RULES = {
   "account.code_requested": {
     to: { volunteer: "action", host_member: "action", admin: "action" },
     carries: "code",
+    signsIn: true,
   },
-  "admin.invited": { to: { admin: "action" }, carries: "link" },
+  "admin.invited": { to: { admin: "action" }, carries: "link", signsIn: true },
   "organisation.details_completed": { to: { host_member: "information" }, carries: "link" },
   "host.activated": { to: { host_member: "information" }, carries: "link" },
   // An operator's check that mail is delivered (docs/02, ADR-08).
@@ -28,7 +32,22 @@ export const NOTIFICATION_RULES = {
 
 export type NotificationEvent = keyof typeof NOTIFICATION_RULES;
 
+export type SignInEvent = {
+  [Event in NotificationEvent]: (typeof NOTIFICATION_RULES)[Event] extends { signsIn: true }
+    ? Event
+    : never;
+}[NotificationEvent];
+
+const RULES: Readonly<Record<string, Rule>> = NOTIFICATION_RULES;
+
+// The templates of the messages that sign someone in.
+export const SIGN_IN_TEMPLATES: ReadonlyArray<string> = Object.keys(RULES).filter(
+  (event) => RULES[event].signsIn,
+);
+
+// What is asked of a recipient the event's rule names.
+export const purposeFor = (event: NotificationEvent, role: string) => RULES[event].to[role];
+
 // What the message of this template carries. Nothing is known of a template that
 // no event has.
-export const carriedBy = (templateKey: string): Carried | undefined =>
-  (NOTIFICATION_RULES as Readonly<Record<string, Rule>>)[templateKey]?.carries;
+export const carriedBy = (templateKey: string): Carried | undefined => RULES[templateKey]?.carries;

@@ -1,4 +1,5 @@
-// Which email adapter sends, and its settings (ADR-06). Mailgun arrives in M1.
+// Which email adapter sends, and its settings (ADR-06). SMTP reaches any provider
+// that offers it.
 import { z } from "zod";
 import { FAKE } from "../adapters/fake-provider";
 import { fakeAllowed, oneOf, required, wholeNumber } from "./fields";

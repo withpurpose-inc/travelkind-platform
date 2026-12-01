@@ -11,6 +11,13 @@ export interface NotificationRepository<Role extends string> {
   // Notes the result of an attempt. Refused as a stale write when the message
   // changed after it was read.
   record(context: TransactionContext, read: Notification, delivery: Delivery): Promise<void>;
+  // The messages of these templates saved at least that long ago and still to be
+  // sent, by the data store's own clock.
+  queuedOlderThan(
+    context: TransactionContext,
+    templateKeys: ReadonlyArray<string>,
+    seconds: number,
+  ): Promise<string[]>;
 }
 
 // What the check on delivery asks of the saved messages.

@@ -1,7 +1,7 @@
 // A message sent to show that email is delivered: a notification and its job,
 // saved together like any other (docs/07, M0).
 import {
-  NOTIFICATION_RULES,
+  purposeFor,
   queueNotification,
   type JobQueue,
   type NotificationRepository,
@@ -16,7 +16,7 @@ const ROLE = "admin";
 
 type Dependencies = Readonly<{
   transaction: Transaction;
-  notifications: NotificationRepository<Role>;
+  notifications: Pick<NotificationRepository<Role>, "add">;
   jobs: JobQueue;
   // None where anyone may be emailed.
   allowedRecipients?: ReadonlyArray<string>;
@@ -37,7 +37,7 @@ export async function queueTestEmail(
       role: ROLE,
       templateKey: EVENT,
       data: {},
-      purpose: NOTIFICATION_RULES[EVENT].to[ROLE],
+      purpose: purposeFor(EVENT, ROLE),
     }),
   );
 }

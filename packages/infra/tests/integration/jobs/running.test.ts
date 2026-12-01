@@ -8,7 +8,7 @@ import { query } from "../../../../../tools/test-database";
 import { createPgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
 import { withinSeconds } from "../../../src/adapters/jobs/pg-boss/run";
 import { CONTRACT_QUEUES } from "../../contracts/job-queue";
-import { queueFixtures, sendJob, sendLink, soon, type QueueFixture } from "./fixture";
+import { queueFixtures, sendCode, sendJob, soon, type QueueFixture } from "./fixture";
 
 const fixture = queueFixtures();
 
@@ -117,7 +117,7 @@ describe("a run of the due jobs", () => {
   it("takes from each queue in turn", async () => {
     const queue = await fixture();
     for (const id of ["a", "b", "c"]) await sendJob(queue, id);
-    await sendLink(queue);
+    await sendCode(queue);
     const order: string[] = [];
     const note = async ({ data }: { data: { notificationId: string } }) => {
       order.push(data.notificationId);
@@ -128,7 +128,7 @@ describe("a run of the due jobs", () => {
 
   it("serves only the queues given a handler", async () => {
     const queue = await fixture();
-    await sendLink(queue);
+    await sendCode(queue);
     await queue.jobs.drain({ "email.auth": undefined }, soon());
     expect(await queue.rows()).toMatchObject([{ state: "created", started: false }]);
   });
@@ -136,7 +136,7 @@ describe("a run of the due jobs", () => {
   it("keeps why a job failed, whatever was thrown", async () => {
     const queue = await fixture();
     await sendJob(queue, "one");
-    await sendLink(queue);
+    await sendCode(queue);
     await queue.jobs.drain(
       {
         "email.send": async () => {

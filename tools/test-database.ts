@@ -37,6 +37,19 @@ export const otherConnections = (url: string) =>
      WHERE datname = current_database() AND pid <> pg_backend_pid()`,
   );
 
+// Whether any table of the app or its job queue holds the text, in any column.
+export async function holds(url: string, text: string): Promise<boolean> {
+  const tables = await query<{ name: string }>(
+    url,
+    `SELECT format('%I.%I', schemaname, tablename) AS name FROM pg_tables
+     WHERE schemaname IN ('public', 'pgboss')`,
+  );
+  const found = await Promise.all(
+    tables.map(({ name }) => query(url, `SELECT 1 FROM ${name} t WHERE t::text LIKE '%${text}%'`)),
+  );
+  return found.some((rows) => rows.length > 0);
+}
+
 export type TestDatabase = Readonly<{ url: string; drop: () => Promise<void> }>;
 
 export async function createTestDatabase(): Promise<TestDatabase> {

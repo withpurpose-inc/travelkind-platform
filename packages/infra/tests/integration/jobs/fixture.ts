@@ -99,10 +99,16 @@ export const sendJob = (fixture: QueueFixture, notificationId: string) =>
     fixture.jobs.enqueue(context, "email.send", { notificationId }),
   );
 
-// A job holding a sign-in link.
-export const sendLink = (fixture: QueueFixture, link = "l") =>
+// A job holding a sign-in code, of use for as long as the test lasts.
+export const signInJob = (notificationId: string, code = "481516") => ({
+  notificationId,
+  secret: { code },
+  validUntil: new Date(Date.now() + 600_000).toISOString(),
+});
+
+export const sendCode = (fixture: QueueFixture, code?: string) =>
   fixture.transaction.run((context) =>
-    fixture.jobs.enqueue(context, "email.auth", { notificationId: "auth", link }),
+    fixture.jobs.enqueue(context, "email.auth", signInJob("auth", code)),
   );
 
 // The version of the installed pg-boss schema.

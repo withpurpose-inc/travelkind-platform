@@ -43,7 +43,7 @@ const queue = (
 // ADR-08: 5 attempts is 4 retries. 30 days is 2592000 seconds, 7 days 604800.
 const LASTING: [number, number, number] = [120, 2592000, 604800];
 const EXPECTED = [
-  queue("email.auth", [2, 10, false], [60, 3600, 60]),
+  queue("email.auth", [2, 10, false], [60, 600, 60]),
   queue("email.failed", [4, 60, true], LASTING),
   queue("email.send", [4, 60, true], LASTING, "email.failed"),
   queue("fee.due", [4, 60, true], LASTING, "fee.due.failed"),

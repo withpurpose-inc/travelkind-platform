@@ -9,7 +9,7 @@ import {
   type Transaction,
 } from "../../src";
 
-export type Saved = Notification & Readonly<{ delivery?: Delivery }>;
+export type Saved = Notification & Readonly<{ delivery?: Delivery; savedSecondsAgo?: number }>;
 
 export function inMemory() {
   const saved = new Map<string, Saved>();
@@ -58,6 +58,15 @@ export function inMemory() {
         status: delivery.status,
         delivery,
       });
+    },
+    async queuedOlderThan(context, templateKeys, seconds) {
+      handles.stateOf(context);
+      return [...saved.values()]
+        .filter(
+          ({ status, templateKey }) => status === "queued" && templateKeys.includes(templateKey),
+        )
+        .filter(({ savedSecondsAgo = 0 }) => savedSecondsAgo >= seconds)
+        .map(({ id }) => id);
     },
   };
   return { saved, put, transaction, notifications, isOpen: () => open > 0 };
