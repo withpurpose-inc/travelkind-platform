@@ -1,0 +1,108 @@
+// @vitest-environment happy-dom
+// Every page of a role's area, found where it is: each asks who is there before
+// showing anything (docs/04). A new page is checked without being listed here.
+import { ROLES, type Role } from "@travelkind/core";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AREAS } from "@/features/roles/areas";
+import { render, texts } from "../site/render";
+
+const visitor = vi.hoisted(() => vi.fn());
+vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirected to ${to}`);
+  },
+  notFound: () => {
+    throw new Error("no such page");
+  },
+}));
+
+type Page = {
+  default: () => Promise<ReactNode>;
+  // A page's title is sent to whoever is sent the page, so it asks too.
+  generateMetadata: () => Promise<Metadata>;
+  instant: boolean;
+};
+
+const found = import.meta.glob<Page>("../../src/app/{volunteer,host,admin}/**/page.tsx", {
+  eager: true,
+});
+// Each with its address and the role its area is for.
+const PAGES = Object.entries(found).map(([file, page]) => {
+  const path = file.replace(/^.*\/app/, "").replace(/\/page\.tsx$/, "");
+  const role = ROLES.find((one) => `${path}/`.startsWith(`${AREAS[one].home}/`));
+  return { path, role: role as Role, page };
+});
+
+const signedIn = (...roles: Role[]) =>
+  visitor.mockResolvedValue({
+    status: "signed-in",
+    actor: { userId: "one", roles, emailVerified: true },
+  });
+
+beforeEach(() => vi.resetAllMocks());
+
+it("finds a first page for every role", () => {
+  expect(PAGES.map(({ path }) => path)).toEqual(
+    expect.arrayContaining(ROLES.map((role) => AREAS[role].home)),
+  );
+  for (const { role } of PAGES) expect(ROLES).toContain(role);
+});
+
+describe.each(PAGES)("$path", ({ path, role, page }) => {
+  const others = ROLES.filter((one) => one !== role);
+  // Everyone who is signed in and may not see the page.
+  const REFUSED = [
+    ["no role", { roles: [], emailVerified: true }],
+    ["every other role", { roles: others, emailVerified: true }],
+    ...others.map((one) => [one, { roles: [one], emailVerified: true }]),
+    ["the role, at an unverified address", { roles: [role], emailVerified: false }],
+  ] as [string, { roles: Role[]; emailVerified: boolean }][];
+
+  const refusedAs = (actor: (typeof REFUSED)[number][1]) =>
+    visitor.mockResolvedValue({ status: "signed-in", actor: { userId: "one", ...actor } });
+  const signedOut = () => visitor.mockResolvedValue({ status: "signed-out", cookies: [] });
+  const owesAStep = () => visitor.mockResolvedValue({ status: "second-step-setup", userId: "one" });
+
+  it("sends someone not signed in to sign in, and back", async () => {
+    signedOut();
+    const back = new URLSearchParams({ next: path }).toString();
+    await expect(page.default()).rejects.toThrow(`redirected to /sign-in?${back}`);
+  });
+
+  it("sends an Admin with no second step yet to set it up", async () => {
+    owesAStep();
+    await expect(page.default()).rejects.toThrow("redirected to /second-step");
+  });
+
+  it.each(REFUSED)("is no page at all to someone with %s", async (_, actor) => {
+    refusedAs(actor);
+    await expect(page.default()).rejects.toThrow("no such page");
+  });
+
+  // The title goes out with a refusal too, so it is kept to those let in.
+  it.each([
+    ["someone not signed in", signedOut],
+    ["an Admin who owes a second step", owesAStep],
+    ...REFUSED.map(([name, actor]) => [`someone with ${name}`, () => refusedAs(actor)] as const),
+  ] as const)("has no title for %s", async (_, arrive) => {
+    arrive();
+    await expect(page.generateMetadata()).resolves.toEqual({});
+  });
+
+  it("is shown and titled for someone with its role, alone or among others", async () => {
+    for (const roles of [[role], [...ROLES]]) {
+      signedIn(...roles);
+      const { title } = await page.generateMetadata();
+      const shown = await render(await page.default());
+      expect(title).toBe(AREAS[role].title);
+      expect(texts(shown, "h1")).toEqual([title]);
+    }
+  });
+
+  it("is made whole for each request", () => {
+    expect(page.instant).toBe(false);
+  });
+});

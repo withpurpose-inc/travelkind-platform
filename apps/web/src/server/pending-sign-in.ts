@@ -9,9 +9,14 @@ export type PendingSignIn = Readonly<{
   email: string;
   // Chosen at registration. None when signing in.
   role?: string;
+  // The page asked for before signing in, still to be checked.
+  next?: string;
 }>;
 
 export const PENDING_COOKIE = "tk_pending_sign_in";
+// A browser drops a cookie whose name and value, as sent, pass this many bytes.
+const MOST_BYTES = 4096;
+const KEPT = ["email", "role", "next"] as const;
 // Long enough to ask for another code a few times.
 const KEEP_SECONDS = 60 * 60;
 
@@ -22,16 +27,32 @@ const settings = () => ({
   secure: getServices().app.url.startsWith("https:"),
 });
 
-export async function keepPending({ email, role }: PendingSignIn): Promise<void> {
-  const value = new URLSearchParams(role === undefined ? { email } : { email, role });
+function written(pending: PendingSignIn): string {
+  const value = new URLSearchParams();
+  for (const name of KEPT) {
+    const held = pending[name];
+    if (held !== undefined) value.set(name, held);
+  }
+  return value.toString();
+}
+
+// Next.js encodes a cookie's value once more as it sends it.
+const fits = (value: string) =>
+  PENDING_COOKIE.length + encodeURIComponent(value).length <= MOST_BYTES;
+
+export async function keepPending(pending: PendingSignIn): Promise<void> {
+  const whole = written(pending);
+  // Without room for the page to come back to, signing in goes on without it.
+  const value = fits(whole) ? whole : written({ ...pending, next: undefined });
   const held = await cookies();
-  held.set(PENDING_COOKIE, value.toString(), { ...settings(), maxAge: KEEP_SECONDS });
+  held.set(PENDING_COOKIE, value, { ...settings(), maxAge: KEEP_SECONDS });
 }
 
 export async function readPending(): Promise<PendingSignIn | undefined> {
   const kept = new URLSearchParams((await cookies()).get(PENDING_COOKIE)?.value);
   const email = kept.get("email");
-  return email ? { email, role: kept.get("role") ?? undefined } : undefined;
+  if (!email) return undefined;
+  return { email, role: kept.get("role") ?? undefined, next: kept.get("next") ?? undefined };
 }
 
 // The address a code was asked for from this browser, to be shown to it.

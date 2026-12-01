@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useId, useRef } from "react";
+import { Suspense, useEffect, useId, useRef, type ReactNode } from "react";
 import { WIDE_QUERY } from "./breakpoint";
 import { PageLink } from "./page-link";
 
@@ -11,6 +11,8 @@ export type NavProps = Readonly<{
   label: string;
   menuLabel: string;
   closeLabel: string;
+  // Anything else the menu offers, after its links.
+  children?: ReactNode;
 }>;
 
 // Below the wide breakpoint the links sit in a popover menu. The browser opens
@@ -31,7 +33,8 @@ const MENU = [
   // The offsets only matter to a menu left open without script: it then sits
   // where the row normally is, under the brand on a mid-width screen.
   "wide:static wide:top-24 wide:right-auto wide:bottom-auto wide:left-8",
-  "wide:m-0 wide:block wide:h-auto wide:w-auto wide:overflow-visible",
+  "wide:m-0 wide:flex wide:h-auto wide:w-auto wide:flex-wrap wide:items-center",
+  "wide:gap-4.5 wide:overflow-visible roomy:gap-5.5",
   "wide:border-0 wide:bg-transparent wide:p-0",
 ].join(" ");
 
@@ -46,8 +49,11 @@ const EMPHASIS = [
   "font-semibold text-secondary hover:bg-accent",
 ].join(" ");
 
+// A button among the links.
+export const NAV_BUTTON = `${LINK} ${EMPHASIS} cursor-pointer justify-center`;
+
 // The Menu and Close buttons, which exist only below the wide breakpoint.
-const TOGGLE = `${LINK} ${EMPHASIS} cursor-pointer justify-center wide:hidden`;
+const TOGGLE = `${NAV_BUTTON} wide:hidden`;
 
 type ListProps = Pick<NavProps, "items"> &
   Readonly<{ current: string | null; onFollow: () => void }>;
@@ -76,7 +82,7 @@ function CurrentNavList(props: Omit<ListProps, "current">) {
   return <NavList {...props} current={usePathname()} />;
 }
 
-export function SiteNav({ items, label, menuLabel, closeLabel }: NavProps) {
+export function SiteNav({ items, label, menuLabel, closeLabel, children }: NavProps) {
   const menuId = useId();
   const menu = useRef<HTMLElement>(null);
 
@@ -112,6 +118,7 @@ export function SiteNav({ items, label, menuLabel, closeLabel }: NavProps) {
         <Suspense fallback={<NavList {...list} current={null} />}>
           <CurrentNavList {...list} />
         </Suspense>
+        {children}
       </nav>
     </>
   );

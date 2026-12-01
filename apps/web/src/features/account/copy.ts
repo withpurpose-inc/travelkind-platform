@@ -86,7 +86,6 @@ export const accountCopy = {
   sending: "Sending…",
   signedIn: {
     title: "[You’re signed in]",
-    next: "[Your dashboard — coming next.]",
     setUp: "[Setting up your second step — coming next.]",
     leave: "Sign out",
   },

@@ -63,7 +63,10 @@ test("the later states fit narrow screens, with controls large enough", async ({
   await person.enter(await mail.nextCode(email));
   await person.signedIn();
   await fits(page);
-  await sized(page, 2);
+  await person.open("/sign-in");
+  await fits(page);
+  // Back, the area and the way out.
+  await sized(page, 3);
 });
 
 test("a keyboard alone registers, seeing where it is", async ({ page, mail, person }) => {

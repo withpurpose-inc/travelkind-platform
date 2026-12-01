@@ -3,6 +3,7 @@
 import type { Locator } from "@playwright/test";
 import {
   alert,
+  AREAS,
   button,
   codeField,
   copy,
@@ -18,20 +19,20 @@ for (const scripts of [true, false]) {
     test.use({ javaScriptEnabled: scripts });
 
     for (const role of ["volunteer", "host_member"] as const) {
-      test(`a ${role} registers, signs out and signs in again`, async ({ page, mail, person }) => {
+      test(`a ${role} registers, signs out and signs in again`, async ({ mail, person }) => {
         const email = mail.address();
         await person.askToRegister(email, role);
         await person.atCodeEntry(email);
         await person.enter(await mail.nextCode(email));
-        await person.signedIn();
+        await person.signedIn(role);
 
-        await button(page, copy.signedIn.leave).click();
+        await person.signOut();
         await person.signedOut();
 
         await person.askToSignIn(email);
         await person.atCodeEntry(email);
         await person.enter(await mail.nextCode(email));
-        await person.signedIn();
+        await person.signedIn(role);
       });
     }
 
@@ -94,17 +95,17 @@ for (const scripts of [true, false]) {
       await button(page, copy.code.again).click();
       await expect(page.getByRole("status")).toHaveText(copy.code.sentAgain);
       await person.enter(await mail.nextCode(email));
-      await person.signedIn();
+      await person.signedIn("host_member");
     });
 
-    test("signing out ends the session itself", async ({ page, context, mail, person }) => {
+    test("signing out ends the session itself", async ({ context, mail, person }) => {
       const email = mail.address();
       await person.askToRegister(email);
       await person.enter(await mail.nextCode(email));
       await person.signedIn();
       const held = await context.cookies();
 
-      await button(page, copy.signedIn.leave).click();
+      await person.signOut();
       await person.signedOut();
       // Its cookies, put back, sign nobody in.
       await context.addCookies(held);
@@ -126,6 +127,12 @@ for (const scripts of [true, false]) {
         await expect(page.getByRole("heading", { name: copy.signedIn.title })).toBeVisible();
         await expect(emailField(page)).toBeHidden();
       }
+      // From there to their area, or out.
+      await page.getByRole("link", { name: `Open ${AREAS.volunteer.title}` }).click();
+      await person.signedIn();
+      await person.open("/sign-in");
+      await page.getByRole("main").getByRole("button", { name: copy.signedIn.leave }).click();
+      await person.signedOut();
     });
   });
 }

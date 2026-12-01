@@ -35,7 +35,7 @@ describe("the account wording", () => {
     const added = [
       ...[code.sentTo("a@example.test"), code.sentAgain, code.noCode, code.none],
       ...Object.values(errors),
-      ...[signedIn.title, signedIn.next, signedIn.setUp, accountCopy.secondStep.body],
+      ...[signedIn.title, signedIn.setUp, accountCopy.secondStep.body],
       ...[stale.title, stale.body],
     ];
     expect(added.filter((words) => !/^\[.*\]$/.test(words))).toEqual([]);

@@ -50,4 +50,6 @@ test("the account's later states use no class without a style", async ({ page, m
   await person.enter(code);
   await person.signedIn();
   expect(await unstyled(page)).toEqual([]);
+  await person.open("/sign-in");
+  expect(await unstyled(page)).toEqual([]);
 });

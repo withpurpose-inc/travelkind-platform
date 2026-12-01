@@ -96,6 +96,21 @@ describe("the registration form", () => {
 });
 
 describe("the sign-in form", () => {
+  it("remembers the page that asked for the sign-in", async () => {
+    account.askForCode.mockResolvedValue(SENT);
+    await goesTo("/enter-code", submitSignIn(formWith({ email: EMAIL, next: "/host" })));
+    expect(kept()).toBe("email=person%40example.test&next=%2Fhost");
+  });
+
+  it.each(["//elsewhere.example/host", "/privacy", `/host?${"&".repeat(1000)}`, ""])(
+    "keeps no page outside the role areas, nor one too long for its cookie: %#",
+    async (next) => {
+      account.askForCode.mockResolvedValue(SENT);
+      await goesTo("/enter-code", submitSignIn(formWith({ email: EMAIL, next })));
+      expect(kept()).toBe("email=person%40example.test");
+    },
+  );
+
   it("asks for a code and goes to enter it, with no role", async () => {
     account.askForCode.mockResolvedValue(SENT);
     await goesTo("/enter-code", submitSignIn(formWith({ email: `${EMAIL} ` })));
@@ -117,11 +132,15 @@ describe("the code form", () => {
   const form = () => formWith({ code: "123 456" });
   const NEW = cookie("session", "new");
 
+  const signedInAs = (...roles: string[]) =>
+    account.currentSession.mockResolvedValue({ status: "signed-in", actor: { roles } });
+
   it.each([
-    ["signed-in", "/sign-in"],
+    ["signed-in", "/volunteer"],
     ["second-step-needed", "/second-step"],
   ])("keeps the new cookies and forgets the code's address: %s", async (outcome, to) => {
     pending("email=person%40example.test&role=volunteer");
+    signedInAs("volunteer");
     account.confirmCode.mockResolvedValue({ outcome, cookies: [NEW] });
     await goesTo(to, submitCode(form()));
     expect(account.confirmCode).toHaveBeenCalledWith(
@@ -131,6 +150,31 @@ describe("the code form", () => {
     );
     expect(request.jar.get("session")).toBe("new");
     expect(kept()).toBeUndefined();
+  });
+
+  it.each([
+    ["the page asked for, in an area they hold", "%2Fvolunteer%2Fsaved", "/volunteer/saved"],
+    ["their first area, for a page in an area they don't hold", "%2Fadmin", "/host"],
+    ["their first area, for another site's page", "%2F%2Felsewhere.example", "/host"],
+  ])("goes on to %s", async (_, next, to) => {
+    pending(`email=person%40example.test&next=${next}`);
+    signedInAs("volunteer", "host_member");
+    account.confirmCode.mockResolvedValue({ outcome: "signed-in", cookies: [NEW] });
+    await goesTo(to, submitCode(form()));
+    // Asked with the cookies the sign-in set.
+    expect(account.currentSession).toHaveBeenCalledWith(
+      expect.objectContaining({ session: "new" }),
+    );
+  });
+
+  it.each([
+    ["second-step-setup", "/second-step"],
+    ["signed-out", "/sign-in"],
+  ])("goes to %s where that is how the sign-in stands", async (status, to) => {
+    pending("email=person%40example.test&next=%2Fadmin");
+    account.currentSession.mockResolvedValue({ status });
+    account.confirmCode.mockResolvedValue({ outcome: "signed-in", cookies: [NEW] });
+    await goesTo(to, submitCode(form()));
   });
 
   it.each([

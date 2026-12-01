@@ -1,8 +1,10 @@
 // What each sign-in form does when it is sent. The rules are core's: this reads
 // the form, asks, keeps what comes back in cookies and says where to go next.
 import "server-only";
+import { ROLES } from "@travelkind/core";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/features/account/form-state";
+import { landingPath, returnPath } from "@/features/roles/landing";
 import { routes } from "@/features/site/routes";
 import { requestClient } from "./client-address";
 import { forgetPending, keepPending, readPending } from "./pending-sign-in";
@@ -30,10 +32,12 @@ export async function submitRegistration(form: FormData): Promise<FormState> {
 
 export async function submitSignIn(form: FormData): Promise<FormState> {
   const email = textOf(form, "email");
+  // Whose it is isn't known yet: any role's area will do until then.
+  const next = returnPath(textOf(form, "next"), ROLES);
   const result = await account().askForCode(email, await requestClient());
   if (result.outcome === "invalid") return { error: result.field, email };
   if (result.outcome === "limited") return { error: "limited", email };
-  await keepPending({ email: email.trim() });
+  await keepPending({ email: email.trim(), next });
   redirect(routes.enterCode);
 }
 
@@ -46,7 +50,16 @@ export async function submitCode(form: FormData): Promise<FormState> {
   if (result.outcome === "limited") return { error: "limited" };
   await keepCookies(result.cookies);
   await forgetPending();
-  redirect(result.outcome === "signed-in" ? routes.signIn : routes.secondStep);
+  if (result.outcome === "second-step-needed") redirect(routes.secondStep);
+  redirect(await arrival(pending.next));
+}
+
+// Where someone just signed in goes: asked with the cookies just set.
+async function arrival(asked: string | undefined): Promise<string> {
+  const visitor = await account().currentSession(await sentCookies());
+  if (visitor.status === "second-step-setup") return routes.secondStep;
+  if (visitor.status === "signed-out") return routes.signIn;
+  return landingPath(visitor.actor.roles, asked);
 }
 
 export async function submitNewCode(): Promise<FormState> {

@@ -9,7 +9,7 @@ import SignIn, * as signIn from "@/app/(auth)/sign-in/page";
 import SignUp, * as signUp from "@/app/(auth)/sign-up/page";
 import { accountCopy } from "@/features/account/copy";
 import { click, hrefs, render, texts } from "../site/render";
-import { openAccount } from "./open-pages";
+import { asked, openAccount } from "./open-pages";
 
 const actions = vi.hoisted(() => ({
   createAccount: vi.fn(),
@@ -26,6 +26,7 @@ vi.mock("@/server/visitor", () => server);
 vi.mock("@/server/pending-sign-in", () => server);
 
 vi.mock("@/app/(auth)/actions", () => actions);
+vi.mock("@/features/account/actions", () => actions);
 vi.mock("next/navigation", () => ({
   usePathname: () => "/sign-in",
   unstable_isUnrecognizedActionError: () => stale.is,
@@ -52,6 +53,20 @@ async function send(page: ParentNode, button = 0, typed: Record<string, string> 
   for (const [name, value] of Object.entries(typed)) field(page, name).value = value;
   await click(buttons(page)[button]);
 }
+
+describe("the page that asked for a sign-in", () => {
+  it("is carried by the form, to be gone back to", async () => {
+    server.currentVisitor.mockResolvedValue({ status: "signed-out", cookies: [] });
+    const shown = await render(await SignIn(asked({ next: "/host?tab=1" })));
+    const carried = shown.querySelector<HTMLInputElement>('input[name="next"]');
+    expect(carried).toMatchObject({ type: "hidden", value: "/host?tab=1" });
+  });
+
+  it("is carried by no form where none asked", async () => {
+    const shown = await open.signIn();
+    expect(shown.querySelector('input[name="next"]')).toBeNull();
+  });
+});
 
 describe("the sign-in form", () => {
   it("asks for an email address, and says what happens next", async () => {
@@ -215,17 +230,28 @@ describe("the account pages", () => {
   });
 
   describe.each([
-    ["sign-in", () => SignIn()],
-    ["sign-up", () => SignUp({ searchParams: Promise.resolve({}), params: Promise.resolve({}) })],
+    ["sign-in", () => SignIn(asked())],
+    ["sign-up", () => SignUp(asked())],
   ])("on %s, to someone signed in", (_, page) => {
-    it.each([
-      ["signed-in", accountCopy.signedIn.next],
-      ["second-step-setup", accountCopy.signedIn.setUp],
-    ])("offer a way out, and no form: %s", async (status, words) => {
-      server.currentVisitor.mockResolvedValue({ status });
+    const actor = { userId: "one", roles: ["volunteer", "admin"], emailVerified: true };
+
+    it("offer their areas and a way out, and no form", async () => {
+      server.currentVisitor.mockResolvedValue({ status: "signed-in", actor });
       const shown = await render(await page());
-      expect(shown.textContent).toContain(words);
+      // The one that answers for most comes first.
+      expect(hrefs(shown, "h2 ~ ul a")).toEqual(["/admin", "/volunteer"]);
+      expect(texts(shown, "h2 ~ ul a")[0]).toContain("Open TravelKind Admin dashboard");
+      expect(shown.textContent).not.toContain(accountCopy.signedIn.setUp);
       expect(shown.querySelectorAll("input, nav a")).toHaveLength(0);
+      await send(shown);
+      expect(actions.leave).toHaveBeenCalledOnce();
+    });
+
+    it("offer someone still to set up their second step only the way out", async () => {
+      server.currentVisitor.mockResolvedValue({ status: "second-step-setup" });
+      const shown = await render(await page());
+      expect(shown.textContent).toContain(accountCopy.signedIn.setUp);
+      expect(hrefs(shown, "h2 ~ ul a")).toEqual([]);
       await send(shown);
       expect(actions.leave).toHaveBeenCalledOnce();
     });

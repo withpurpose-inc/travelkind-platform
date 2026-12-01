@@ -86,8 +86,8 @@ describe("whom a code was asked for", () => {
   const ODD = "a+b&role=admin@example.test";
 
   it.each([
-    { email: ODD, role: "host_member" },
-    { email: "person@example.test", role: undefined },
+    { email: ODD, role: "host_member", next: undefined },
+    { email: "person@example.test", role: undefined, next: "/host?tab=1&x=%2F" },
   ])("is kept and read back: %j", async (pending) => {
     await keepPending(pending);
     await expect(readPending()).resolves.toEqual(pending);
@@ -115,6 +115,33 @@ describe("whom a code was asked for", () => {
       await expect(pendingAddress()).resolves.toBeUndefined();
     },
   );
+
+  // A browser drops a cookie of more than 4096 bytes, name and value as sent.
+  // Next.js encodes the value once more as it sends it.
+  const sentBytes = () => PENDING_COOKIE.length + encodeURIComponent(request.set[0].value).length;
+  const person = { email: "person@example.test", role: "volunteer" };
+
+  it("keeps a page to come back to that just fits what a browser holds", async () => {
+    await keepPending({ ...person, next: "/host?" });
+    const room = 4096 - sentBytes();
+    newRequest();
+    const next = `/host?${"a".repeat(room)}`;
+    await keepPending({ ...person, next });
+    expect(sentBytes()).toBe(4096);
+    await expect(readPending()).resolves.toEqual({ ...person, next });
+  });
+
+  it.each([
+    ["one byte more than fits", () => "a"],
+    ["a few characters that grow as they are encoded", () => "&".repeat(5)],
+  ])("leaves the page out, and keeps the rest, given %s", async (_, more) => {
+    await keepPending({ ...person, next: "/host?" });
+    const room = 4096 - sentBytes();
+    newRequest();
+    await keepPending({ ...person, next: `/host?${"a".repeat(room)}${more()}` });
+    expect(sentBytes()).toBeLessThanOrEqual(4096);
+    await expect(readPending()).resolves.toEqual({ ...person, next: undefined });
+  });
 
   it("is forgotten", async () => {
     await keepPending({ email: ODD });

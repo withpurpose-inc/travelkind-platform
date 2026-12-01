@@ -28,6 +28,9 @@ test("entering a code, being refused, asking again and being signed in", async (
   await person.enter(await mail.nextCode(email));
   await person.signedIn();
   expect(await violations(page)).toEqual([]);
+  await person.open("/sign-in");
+  await expect(page.getByRole("heading", { name: copy.signedIn.title })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
 });
 
 test("being told to ask for a code first", async ({ page, person }) => {

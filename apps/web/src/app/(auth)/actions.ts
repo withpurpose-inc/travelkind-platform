@@ -8,7 +8,6 @@ import {
   submitNewCode,
   submitRegistration,
   submitSignIn,
-  submitSignOut,
 } from "@/server/account-forms";
 
 export async function createAccount(_: FormState, form: FormData): Promise<FormState> {
@@ -25,8 +24,4 @@ export async function enterCode(_: FormState, form: FormData): Promise<FormState
 
 export async function sendNewCode(): Promise<FormState> {
   return submitNewCode();
-}
-
-export async function leave(): Promise<void> {
-  await submitSignOut();
 }

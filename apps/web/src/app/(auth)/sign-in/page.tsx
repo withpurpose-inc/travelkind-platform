@@ -11,7 +11,9 @@ export const metadata: Metadata = { title: accountCopy.titles.signIn };
 // scripts (docs/02, ADR-01).
 export const instant = false;
 
-export default async function SignIn() {
+export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
+  // The page that asked for a sign-in, to go back to: checked when it is used.
+  const { next } = await searchParams;
   const signedIn = await signedInInstead();
   return (
     <AccountEntry>
@@ -19,7 +21,7 @@ export default async function SignIn() {
         <>
           <ModeSwitch current="signIn" />
           <FormIntro {...accountCopy.signIn} />
-          <SignInForm />
+          <SignInForm next={typeof next === "string" ? next : undefined} />
         </>
       )}
     </AccountEntry>

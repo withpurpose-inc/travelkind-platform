@@ -1,13 +1,14 @@
 // What the account tests share: a caller and a mailbox of each test's own, and
 // the steps a person takes.
-import { SIGN_IN_CODE, type RegistrationRole } from "@travelkind/core";
+import { SIGN_IN_CODE, type RegistrationRole, type Role } from "@travelkind/core";
 import { randomBytes, randomInt } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { accountCopy } from "../../src/features/account/copy";
+import { AREAS } from "../../src/features/roles/areas";
 import { mailMatching } from "../../../../tools/mail-catcher";
-import { expect, test as base, takenOver } from "./fixtures";
+import { expect, openMenu, test as base, takenOver } from "./fixtures";
 
-export { accountCopy as copy, expect };
+export { accountCopy as copy, AREAS, expect };
 
 const CODE = new RegExp(String.raw`\b\d{${SIGN_IN_CODE.digits}}\b`);
 // The worker takes a moment to send.
@@ -84,10 +85,15 @@ function steps(page: Page, scripts: boolean) {
     await expect(page).toHaveURL(/\/enter-code$/);
     await expect(page.getByText(accountCopy.code.sentTo(email))).toBeVisible();
   };
-  const signedIn = async () => {
-    await expect(page).toHaveURL(/\/sign-in$/);
-    await expect(page.getByRole("heading", { name: accountCopy.signedIn.title })).toBeVisible();
-    await expect(emailField(page)).toBeHidden();
+  // Signed in, a person arrives at the start of their area.
+  const signedIn = async (role: Role = "volunteer") => {
+    const { home, title } = AREAS[role];
+    await expect(page).toHaveURL(new RegExp(`${home}$`));
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  };
+  const signOut = async () => {
+    await openMenu(page);
+    await button(page, accountCopy.signedIn.leave).click();
   };
   // Enters a code that is not the one sent, and sees it refused.
   const missCode = async (code: string) => {
@@ -98,10 +104,20 @@ function steps(page: Page, scripts: boolean) {
     await expect(emailField(page)).toBeVisible();
     await expect(button(page, accountCopy.signedIn.leave)).toBeHidden();
   };
-  return { open, askToRegister, askToSignIn, enter, missCode, atCodeEntry, signedIn, signedOut };
+  return {
+    open,
+    askToRegister,
+    askToSignIn,
+    enter,
+    missCode,
+    atCodeEntry,
+    signedIn,
+    signOut,
+    signedOut,
+  };
 }
 
-type Fixtures = {
+export type Fixtures = {
   mail: ReturnType<typeof mailbox>;
   person: ReturnType<typeof steps>;
   caller: void;

@@ -10,11 +10,12 @@ import { ErrorMessage, useFormFault } from "./form-message";
 import { NextStep } from "./next-step";
 import { SubmitButton } from "./submit-button";
 
-export function SignInForm() {
+export function SignInForm({ next }: Readonly<{ next?: string }>) {
   const [state, send] = useActionState(askForSignInCode, NOTHING_SENT);
   const fault = useFormFault(state.error);
   return (
     <form action={send}>
+      {next !== undefined && <input type="hidden" name="next" value={next} />}
       <EmailField value={state.email} fault={fault.of("email")} />
       <ErrorMessage id={fault.id} error={state.error} />
       <SubmitButton>{accountCopy.signIn.submit}</SubmitButton>

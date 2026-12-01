@@ -35,6 +35,10 @@ export default async function startApp() {
     const mail = new URL(`http://${await stack.address("mailpit", 8025)}`);
     process.env.MAILPIT_HOST = mail.hostname;
     process.env.MAILPIT_WEB_PORT = mail.port;
+    // The stack's database, as the account that owns its tables: for a test to
+    // give a role that no page gives.
+    const database = await stack.address("postgres", 5432);
+    process.env.E2E_DATABASE_URL = `postgresql://travelkind:travelkind@${database}/travelkind`;
     await answers(process.env.E2E_REPORTING_URL);
   } catch (error) {
     await stack.down();

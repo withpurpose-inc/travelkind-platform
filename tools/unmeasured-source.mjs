@@ -34,6 +34,6 @@ export const UNMEASURED = [
   "apps/web/src/app/fonts.ts",
   // Server Actions: each hands its form straight to a function in server/, which
   // is measured. The browser tests send the forms.
-  "apps/web/src/app/**/actions.ts",
+  "apps/web/src/{app,features}/**/actions.ts",
   ...START_UP.map(([file]) => file),
 ];

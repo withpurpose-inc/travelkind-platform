@@ -1,4 +1,4 @@
-// The public addresses and the navigation built from them.
+// The pages' addresses, and the public pages' navigation built from them.
 import type { NavItem } from "@/ui/site-nav";
 import { siteCopy } from "./copy";
 
@@ -10,6 +10,10 @@ export const routes = {
   signUp: "/sign-up",
   enterCode: "/enter-code",
   secondStep: "/second-step",
+  // Each role's own area (docs/04).
+  volunteer: "/volunteer",
+  host: "/host",
+  admin: "/admin",
   contact: "/contact",
   terms: "/terms",
   privacy: "/privacy",

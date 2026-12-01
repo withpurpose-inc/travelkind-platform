@@ -5,6 +5,7 @@ export type { Actor, AuthIdentity, ProviderSubject, Scope, User, UserDraft } fro
 export { holdsRole, type Policy } from "./policy";
 export type { AuthIdentityRepository, UserRepository } from "./repository";
 export {
+  byRank,
   isRegistrationRole,
   REGISTRATION_ROLES,
   ROLES,

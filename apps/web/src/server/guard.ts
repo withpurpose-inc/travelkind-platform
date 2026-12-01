@@ -1,0 +1,22 @@
+// Who may see a page of a role's area (docs/04). Every such page asks: a check
+// in a layout would not hold the page back, whose content is sent all the same.
+import "server-only";
+import { entryTo, type Actor, type Role } from "@travelkind/core";
+import { notFound, redirect } from "next/navigation";
+import { sentTo } from "@/features/roles/landing";
+import { currentVisitor } from "./visitor";
+
+// Whether the one asking has the role: for what a page says of itself, such as
+// its title, which is sent along with a refusal. Refusing there would leave the
+// refusal unreadable without scripts.
+export const hasRole = async (role: Role): Promise<boolean> =>
+  entryTo(role, await currentVisitor()).to === "open";
+
+// `path` is the page's own address, to come back to after signing in. Someone
+// without the role is told there is no such page.
+export async function requireRole(role: Role, path: string): Promise<Actor> {
+  const entry = entryTo(role, await currentVisitor());
+  if (entry.to === "open") return entry.actor;
+  if (entry.to === "no-page") notFound();
+  redirect(sentTo(entry.to, path));
+}
