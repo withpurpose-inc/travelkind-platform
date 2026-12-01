@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normaliseEmail } from "../../src";
+import { asciiAddress, normaliseEmail } from "../../src";
 
 describe("an email address, as it is kept", () => {
   it("has small letters only, whichever were typed", () => {
@@ -25,4 +25,22 @@ describe("an email address, as it is kept", () => {
   it("keeps spaces, for the checks that refuse them", () => {
     expect(normaliseEmail(" One@example.test ")).toBe(" one@example.test ");
   });
+});
+
+describe("an email address, as an auth provider is given it", () => {
+  it("is spelled as it is kept", () => {
+    expect(asciiAddress("O'Neil+News@Mail.EXAMPLE.test")).toBe("o'neil+news@mail.example.test");
+  });
+
+  // The last character of ASCII is in it, the first one after is not.
+  it("may hold any character of ASCII", () => {
+    expect(asciiAddress("a\x7f@example.test")).toBe("a\x7f@example.test");
+  });
+
+  it.each(["\u212Aate@example.test", "jos\u00e9@example.test", "a\x80@example.test"])(
+    "is refused with a letter outside ASCII, without being repeated: %j",
+    (typed) => {
+      expect(() => asciiAddress(typed)).toThrow(/^The address has a letter outside ASCII$/);
+    },
+  );
 });

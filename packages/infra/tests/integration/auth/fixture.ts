@@ -11,14 +11,11 @@ import {
   createBetterAuth,
   type BetterAuthSettings,
 } from "../../../src/adapters/auth/better-auth/instance";
+import { newAddress, wrongCode } from "../../contracts/auth-provider/subject";
 
 type Sent = Parameters<BetterAuthSettings["sendCode"]>[0];
 
-// An address no other test uses.
-export const newAddress = () => `person-${randomBytes(6).toString("hex")}@example.test`;
-
-// Six digits that are not the right ones.
-export const wrongCode = (right: string) => (right === "000000" ? "111111" : "000000");
+export { newAddress, wrongCode };
 
 // What a browser would send next: the cookies it held, changed by an answer.
 export function cookiesAfter(answer: Headers, held = new Headers()) {
