@@ -59,8 +59,8 @@ jobs:
       - uses: ./.github/actions/install
       - run: pnpm secrets:scan
 
-  # The container image, and the app running from it. One job, so that the image
-  # is built once.
+  # The container image, and the app running from it. One job, so that the tests
+  # share what Docker has built.
   image:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

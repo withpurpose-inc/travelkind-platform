@@ -12,7 +12,7 @@ export const SERVER_TOOLS = [
 ];
 
 // Measured by the run that needs Docker.
-export const DOCKER_TOOLS = ["tools/secret-scan.mjs", "tools/stack.ts"];
+export const DOCKER_TOOLS = ["tools/secret-scan.mjs", "tools/{docker,stack}.ts"];
 
 // House rule: above 90%. For the tools, every function must also be run, so that
 // one no test reaches fails the run among the many that are reached.

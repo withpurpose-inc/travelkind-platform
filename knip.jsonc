@@ -3,9 +3,13 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "workspaces": {
+    // The image's build runs this one: see the Dockerfile.
+    ".": { "entry": ["tools/run-with-actions-key.mjs"] },
     // The start-up files build.mjs bundles.
     "packages/infra": { "entry": ["bin/*.ts"] },
     "apps/web": {
+      // A page the Server Actions key test copies into a copy of the app.
+      "entry": ["tests/stack/actions-check.page.tsx"],
       // Next.js provides "server-only" itself; it is not installed.
       "ignoreDependencies": ["server-only"],
     },

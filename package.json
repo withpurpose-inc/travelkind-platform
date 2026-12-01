@@ -35,7 +35,8 @@
     "test:integration": "vitest run --config vitest.integration.config.mjs --coverage",
     "test:stack": "vitest run --config vitest.stack.config.mjs --coverage",
     "test:browser": "pnpm --filter @travelkind/web exec playwright test",
-    "secrets:scan": "node tools/secret-scan.mjs ."
+    "secrets:scan": "node tools/secret-scan.mjs .",
+    "image:build": "node --env-file-if-exists=.env tools/build-image.mjs --tag travelkind-app ."
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

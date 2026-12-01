@@ -83,7 +83,7 @@ describe("workspace configuration", () => {
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
     // These write migrations, or change a database as a release or an operator does.
     notChecks.push("db:generate", "db:migrate", "db:seed", "jobs:setup", "content:publish");
-    notChecks.push("release", "mail:test");
+    notChecks.push("release", "mail:test", "image:build");
     notChecks.push(...BESIDE_VERIFY);
     const reached = scriptsReachedFromVerify(scripts);
     const skipped = Object.keys(scripts).filter(

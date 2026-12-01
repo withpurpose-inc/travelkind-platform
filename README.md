@@ -62,10 +62,11 @@ Needing Docker:
 
 ```sh
 docker compose --profile app up -d --build --wait # the app, from its image
-pnpm test:stack       # the same under a project of its own, checked and removed
+pnpm test:stack       # the image and the app from it, apart from your own, then removed
 pnpm --filter @travelkind/web exec playwright install chromium # once
 pnpm test:browser     # pages, wireframe match and accessibility, on that image
 pnpm secrets:scan     # no secret in anything committed
+pnpm image:build      # the image to deploy, with NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 ```
 
 Settings are listed in `.env.example`. The web server and the worker read

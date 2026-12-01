@@ -1,14 +1,9 @@
 // The whole app as compose.yaml runs it, under a project name of its own, so that
 // nothing of a developer's is touched. For tests of the built image.
-import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import path from "node:path";
-import { promisify } from "node:util";
+import { docker, OUTPUT_BYTES, runCommand, serverFlags } from "./docker";
+import { repoRoot } from "./repo-files.mjs";
 
-const root = path.resolve(import.meta.dirname, "..");
-const runCommand = promisify(execFile);
-// Enough for the log of an image being built.
-const OUTPUT_BYTES = 64 * 1024 * 1024;
 // Keeps a developer's own stack and image apart. Port 0 lets Docker choose one.
 const APART = {
   APP_IMAGE: "travelkind-app:test",
@@ -32,7 +27,7 @@ export function composeStack({ settings, overlays = [] }: Options = {}) {
     runCommand(
       "docker",
       ["compose", ...files, "--project-name", project, "--profile", "app", ...args],
-      { cwd: root, env: { ...process.env, ...APART, ...settings }, maxBuffer: OUTPUT_BYTES },
+      { cwd: repoRoot, env: { ...process.env, ...APART, ...settings }, maxBuffer: OUTPUT_BYTES },
     );
   return {
     compose,
@@ -48,11 +43,9 @@ export function composeStack({ settings, overlays = [] }: Options = {}) {
     // Starts one more container of a service, with settings of its own, and
     // leaves it running.
     start: async (service: string, port: number, extra: Readonly<Record<string, string>>) => {
-      const env = Object.entries(extra).flatMap(([name, value]) => ["--env", `${name}=${value}`]);
-      const publish = ["--publish", `127.0.0.1:0:${port}`];
-      const { stdout } = await compose("run", "--detach", "--no-deps", ...publish, ...env, service);
+      const flags = serverFlags(port, extra);
+      const { stdout } = await compose("run", "--detach", "--no-deps", ...flags, service);
       const id = stdout.trim();
-      const docker = async (...args: string[]) => (await runCommand("docker", args)).stdout.trim();
       return {
         address: await docker("port", id, String(port)),
         // Asks it to stop, giving it the time compose.yaml does, and answers with

@@ -3,7 +3,8 @@
 #   node apps/web/server.js          the web server (the default)
 #   node apps/worker/dist/main.js    the worker, in `worker` job mode
 #   sh release.sh                    the release step, before the others start
-# Settings come from the environment when it runs. None are built in.
+# Settings come from the environment when it runs. None are built in but the key
+# for Server Actions, below.
 
 # The version in .nvmrc, and the pnpm that package.json names. A test keeps both
 # the same.
@@ -23,9 +24,13 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs package.json ./
 RUN pnpm fetch
 COPY . .
 RUN pnpm install --offline --frozen-lockfile
-# Next.js seals Server Actions with a key made new for each build and kept in it,
-# so instances of one image share it (ADR-09).
-RUN pnpm build
+# Next.js seals Server Actions with a key, kept in the build, and names each
+# action by it (ADR-09). Builds given the same key serve each other's forms. It
+# arrives as a secret, which the image's history doesn't keep, with its mark, an
+# argument that makes Docker build again when the key changes: `pnpm
+# image:build` passes both. Given neither, the build makes a key of its own.
+ARG ACTIONS_MARK
+RUN --mount=type=secret,id=actions_key node tools/run-with-actions-key.mjs pnpm build
 # What the release step and the operator's commands need: their built files and
 # the libraries they use at run time, without the tools that built them.
 RUN pnpm --filter @travelkind/infra deploy --prod --legacy /release
