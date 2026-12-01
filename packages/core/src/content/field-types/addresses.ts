@@ -1,10 +1,8 @@
 // Email and web addresses.
 import { z } from "zod";
-import { isEmailAddress } from "../../ports";
+import { EMAIL_ADDRESS_LENGTH, isEmailAddress } from "../../ports";
 import { textRules } from "./text";
 
-// The longest address mail can be sent to.
-const EMAIL_LENGTH = 254;
 const WEB_ADDRESS_LENGTH = 2000;
 
 const web = z.httpUrl();
@@ -16,7 +14,7 @@ const SIGNS_IN = /^[a-z]+:\/\/[^/?#]*@/i;
 const isWebAddress = (text: string) =>
   !/\s/.test(text) && !SIGNS_IN.test(text) && web.safeParse(text).success;
 
-export const emailAddress = textRules(EMAIL_LENGTH, (text) =>
+export const emailAddress = textRules(EMAIL_ADDRESS_LENGTH, (text) =>
   isEmailAddress(text) ? undefined : "not_an_email_address",
 );
 

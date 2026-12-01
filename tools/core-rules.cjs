@@ -7,7 +7,7 @@ const CORE_LIBS = "zod";
 const LEVELS = [
   ["application"],
   ["placement", "fee", "preparation"],
-  ["organisation"],
+  ["organisation", "account"],
   ["identity", "content", "notification", "audit"],
   ["ports", "privacy", "placeholder", "brand"],
 ];

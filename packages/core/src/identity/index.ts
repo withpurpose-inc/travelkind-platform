@@ -4,6 +4,18 @@ export { asciiAddress, normaliseEmail } from "./email";
 export type { Actor, AuthIdentity, ProviderSubject, Scope, User, UserDraft } from "./model";
 export { holdsRole, type Policy } from "./policy";
 export type { AuthIdentityRepository, UserRepository } from "./repository";
-export { ROLES, type Role } from "./roles";
+export {
+  isRegistrationRole,
+  REGISTRATION_ROLES,
+  ROLES,
+  type RegistrationRole,
+  type Role,
+} from "./roles";
 export { rolesOfAccount } from "./roles-of-account";
-export { LONGEST_SIGN_IN_SECONDS, SECOND_STEP, SIGN_IN_CODE, signInSeconds } from "./sign-in-rules";
+export {
+  LONGEST_SIGN_IN_SECONDS,
+  SECOND_STEP,
+  SIGN_IN_CODE,
+  SIGN_IN_RATE_LIMITS,
+  signInSeconds,
+} from "./sign-in-rules";

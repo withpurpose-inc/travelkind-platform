@@ -11,7 +11,7 @@ export const targets = [
   `${CORE}/ports/index.ts`,
   `${CORE}/placeholder/index.ts`,
   `${CORE}/brand/index.ts`,
-  ...["application", "placement", "fee", "preparation", "organisation"].map(
+  ...["application", "placement", "fee", "preparation", "organisation", "account"].map(
     (name) => `${CORE}/${name}/index.ts`,
   ),
   ...["identity", "content", "notification", "audit"].map((name) => `${CORE}/${name}/index.ts`),
@@ -41,6 +41,7 @@ export const allowed = [
   [`${CORE}/fee/quote.ts`, "../ports/index"],
   [`${CORE}/content/check.ts`, "zod"],
   [`${CORE}/organisation/sign.ts`, "./state"],
+  [`${CORE}/account/register.ts`, "../identity/index"],
   [`${DB}/repositories/fee.ts`, "@travelkind/core"],
   [`${DB}/repositories/audit.ts`, "drizzle-orm"],
   [`${INFRA}/config/wire.ts`, "@travelkind/db"],
@@ -115,6 +116,7 @@ export const rejected = [
   ["feature-layer:fee", `${CORE}/fee/up.ts`, "../application/index"],
   ["feature-layer:preparation", `${CORE}/preparation/side.ts`, "../fee/index"],
   ["feature-layer:organisation", `${CORE}/organisation/up.ts`, "../placement/index"],
+  ["feature-layer:account", `${CORE}/account/side.ts`, "../organisation/index"],
   ["feature-layer:identity", `${CORE}/identity/side.ts`, "../audit/index"],
   ["feature-layer:content", `${CORE}/content/up.ts`, "../organisation/index"],
   ["feature-layer:notification", `${CORE}/notification/up.ts`, "../fee/index"],

@@ -1,5 +1,6 @@
 // Signing in with a code sent by email (docs/02-architecture.md, ADR-03).
 // Whichever auth provider is used follows these.
+import type { RateLimit } from "../ports";
 import type { Role } from "./roles";
 
 const MINUTE = 60;
@@ -25,3 +26,32 @@ const ADMIN_SIGN_IN_SECONDS = 12 * HOUR;
 // How long a sign-in lasts for someone holding these roles.
 export const signInSeconds = (roles: ReadonlyArray<Role>) =>
   roles.includes("admin") ? ADMIN_SIGN_IN_SECONDS : LONGEST_SIGN_IN_SECONDS;
+
+type Allowances = Readonly<{
+  // From one client address, whoever it asks about.
+  client: RateLimit;
+  // For one person from one client address.
+  fromClient: RateLimit;
+  // For one person from anywhere: several times what one client may use, so that
+  // nobody alone can use it up and shut that person out.
+  anywhere: RateLimit;
+}>;
+
+// How often each step of signing in may be tried (docs/02 §4).
+export const SIGN_IN_RATE_LIMITS = {
+  codeRequest: {
+    client: { max: 30, windowSeconds: HOUR },
+    fromClient: { max: 5, windowSeconds: HOUR },
+    anywhere: { max: 20, windowSeconds: HOUR },
+  },
+  codeCheck: {
+    client: { max: 60, windowSeconds: HOUR },
+    fromClient: { max: 10, windowSeconds: HOUR },
+    anywhere: { max: 40, windowSeconds: HOUR },
+  },
+  secondStep: {
+    client: { max: 60, windowSeconds: HOUR },
+    fromClient: { max: 10, windowSeconds: HOUR },
+    anywhere: { max: 40, windowSeconds: HOUR },
+  },
+} as const satisfies Readonly<Record<string, Allowances>>;

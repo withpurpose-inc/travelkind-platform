@@ -1,8 +1,13 @@
 // The rate limit's counts, in PostgreSQL so that every instance shares them.
 import type { RateLimiter, Transaction } from "@travelkind/core";
 import { sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import { rateLimit } from "../schema/rate-limit";
 import { sessionOf } from "../transaction";
+
+// A key can name an email address or a client's address, which the table has no
+// need to hold: it keeps the key's hash.
+export const rateLimitKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
 export const createRateLimiter = (transaction: Transaction): RateLimiter => ({
   admit(key, { max, windowSeconds }) {
@@ -13,7 +18,7 @@ export const createRateLimiter = (transaction: Transaction): RateLimiter => ({
       // One statement, so that attempts made at once are each counted.
       const [counted] = await sessionOf(context)
         .insert(rateLimit)
-        .values({ key, windowStartedAt: sql`now()`, attempts: 1 })
+        .values({ key: rateLimitKey(key), windowStartedAt: sql`now()`, attempts: 1 })
         .onConflictDoUpdate({
           target: rateLimit.key,
           set: {

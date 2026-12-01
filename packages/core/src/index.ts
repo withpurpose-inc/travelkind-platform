@@ -1,5 +1,6 @@
 // Business rules and adapter interfaces (docs/02-architecture.md).
 // No Next.js, database or provider libraries in this package.
+export * from "./account";
 export * from "./audit";
 export * from "./brand";
 export * from "./content";
