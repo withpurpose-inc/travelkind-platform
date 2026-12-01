@@ -5,10 +5,13 @@ import { getTableColumns, getTableName } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { query } from "../../../../../tools/test-database";
+import { createBetterAuth } from "../../../src/adapters/auth/better-auth/instance";
 import { libraryTables, tablesByName } from "../../../src/adapters/auth/better-auth/tables";
+import { newAccount, signedIn } from "../../contracts/auth-provider/subject";
 import { createAuthFixture } from "./fixture";
 
 const fixture = await createAuthFixture();
+const library = createBetterAuth(fixture.settings);
 
 const COLUMN_TYPES: Readonly<Record<string, string>> = {
   string: "text",
@@ -27,11 +30,11 @@ type Described = Readonly<{
 
 // What the library says each table holds, by table and property name.
 function described() {
-  const library = libraryTables(fixture.auth.options);
+  const tables = libraryTables(library.options);
   return Object.fromEntries(
-    Object.values(library).map(({ modelName, fields }) => {
+    Object.values(tables).map(({ modelName, fields }) => {
       const columns = Object.entries(fields).map(([key, field]) => {
-        const target = field.references && library[field.references.model];
+        const target = field.references && tables[field.references.model];
         const column: Described = {
           type: COLUMN_TYPES[String(field.type)] ?? String(field.type),
           required: field.required !== false,
@@ -87,8 +90,8 @@ describe("the auth tables", () => {
   });
 
   it("take everything a sign-in saves, leaving the app's own people alone", async () => {
-    const { email, subject } = await fixture.register();
-    await fixture.signIn(email);
+    const { email } = await newAccount(fixture.subject);
+    await signedIn(fixture.subject, email);
     const count = async (table: string) => {
       const [row] = await query<{ count: number }>(
         fixture.url,
@@ -96,7 +99,7 @@ describe("the auth tables", () => {
       );
       return row.count;
     };
-    expect(await fixture.sessions(subject)).toHaveLength(1);
+    expect(await count("auth_session")).toBe(1);
     expect(await count("auth_user")).toBe(1);
     expect(await count("user")).toBe(0);
     expect(await count("auth_identity")).toBe(0);

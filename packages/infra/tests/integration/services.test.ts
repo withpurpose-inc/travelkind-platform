@@ -1,9 +1,12 @@
 // The wired services: what an app is given (docs/02 §2).
+import { BRAND_NAME, signInSeconds, type Role } from "@travelkind/core";
+import { createAuthIdentityRepository, createDatabase, createUserRepository } from "@travelkind/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ABSENT_DATABASE } from "../../../../tools/failing-database";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
 import { otherConnections, query } from "../../../../tools/test-database";
 import { createServices, loadConfig, type Services } from "../../src";
+import { cookiesOf, keep } from "../contracts/auth-provider/subject";
 
 const PATIENCE = { timeout: 10_000, interval: 100 };
 
@@ -53,6 +56,71 @@ describe("the services in worker job mode", () => {
     const open = start({ EMAIL_PROVIDER: "fake" });
     await open.queueTestEmail("someone@elsewhere.test");
     expect(await app.statuses()).toEqual([{ status: "queued" }]);
+  });
+});
+
+// Links the provider's account to a user of the app who holds the role.
+async function linkUser(provider: string, subject: string, role: Role) {
+  const database = createDatabase({ url: app.url, poolSize: 1 });
+  const users = createUserRepository();
+  try {
+    await database.transaction.run(async (context) => {
+      const user = await users.add(context, { email: app.recipient });
+      const userId = String(user?.id);
+      await users.grantRole(context, userId, role);
+      await createAuthIdentityRepository().link(context, { userId, provider, subject });
+    });
+  } finally {
+    await database.close();
+  }
+}
+
+// A new sign-in of an account: the cookies it set, and what the browser holds.
+async function signInFor(open: Services, linked: boolean) {
+  const subject = await open.auth.addAccount(app.recipient);
+  if (linked) await linkUser(open.auth.name, subject, "admin");
+  const code = await open.auth.newCode(app.recipient);
+  const attempt = await open.auth.signIn(app.recipient, String(code));
+  const cookies = cookiesOf(attempt);
+  const held = keep({}, cookies);
+  await expect(open.auth.session(held)).resolves.toMatchObject({ subject, email: app.recipient });
+  return { cookies, held };
+}
+
+const WHO = [
+  ["an account linked to an Admin", true, signInSeconds(["admin"])],
+  ["an account linked to nobody", false, signInSeconds([])],
+] as const;
+
+describe("signing in through the services", () => {
+  it.each(WHO)("is Better Auth's, and lasts as long as %s may", async (_, linked, seconds) => {
+    const open = start();
+    expect(open.auth.name).toBe("better-auth");
+    await signInFor(open, linked);
+    const rows = await query(
+      app.url,
+      `SELECT round(extract(epoch FROM expires_at - created_at))::int AS seconds
+       FROM auth_session`,
+    );
+    expect(rows).toEqual([{ seconds }]);
+  });
+
+  it.each(WHO)("is the fake's when asked, with %s", async (_, linked, seconds) => {
+    const open = start({ AUTH_PROVIDER: "fake" });
+    expect(open.auth.name).toBe("fake");
+    const { cookies } = await signInFor(open, linked);
+    expect(cookies).toMatchObject([{ maxAgeSeconds: seconds }]);
+    expect(await query(app.url, "SELECT * FROM auth_session")).toEqual([]);
+  });
+});
+
+describe("the services' auth provider", () => {
+  it("names the app to an authenticator, and keeps cookies as its address asks", async () => {
+    const open = start({ APP_URL: "https://app.example.test" });
+    const { cookies, held } = await signInFor(open, false);
+    expect(cookies).toMatchObject([{ secure: true }]);
+    const setUp = await open.auth.startSecondStep(held);
+    expect(new URL(String(setUp?.setupUri)).searchParams.get("issuer")).toBe(BRAND_NAME);
   });
 });
 

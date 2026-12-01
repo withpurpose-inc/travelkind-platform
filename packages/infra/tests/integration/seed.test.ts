@@ -118,7 +118,8 @@ describe("a seeded database", () => {
     );
   });
 
-  // The sign-in provider arrives in M1, and form versions come from migrations.
+  // A person is linked to the sign-in provider when they sign in, and form
+  // versions come with the release.
   it("fills only what it can honestly make up", async () => {
     await seed();
     const tables = await saved();
@@ -208,6 +209,8 @@ describe("the seed command", () => {
     // Settings that production accepts, so that only the refusal can stop it.
     const production = app.seed({
       APP_ENV: "production",
+      APP_URL: "https://app.example.test",
+      AUTH_SECRET: "a-production-secret-of-32-characters",
       DATABASE_URL: `${app.url}?sslmode=require`,
       SMTP_USER: "mailer",
       SMTP_PASSWORD: "smtp-pass",

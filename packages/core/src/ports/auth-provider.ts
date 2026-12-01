@@ -65,8 +65,9 @@ export interface AuthProvider {
   // Nothing without a session, or once the second step is set up.
   startSecondStep(sent: SentCookies): Promise<SecondStepSetup | undefined>;
   // Sets the second step up and ends the account's other sessions. This one
-  // keeps when it began, and ends no later than it would have. Nothing without a
-  // session, with nothing started, once set up, or when the code is refused.
+  // keeps when it began, and ends as long after that as the roles now held
+  // allow. Nothing without a session, with nothing started, once set up, or when
+  // the code is refused.
   confirmSecondStep(sent: SentCookies, code: string): Promise<ReadonlyArray<Cookie> | undefined>;
   // Completes a sign-in that needs the second step. Nothing when refused.
   passSecondStep(

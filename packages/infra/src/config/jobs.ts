@@ -1,15 +1,9 @@
 // How jobs are run (ADR-08). The app has one queue to run on, pg-boss, so no
 // setting chooses it.
 import { z } from "zod";
-import { oneOf, required, wholeNumber } from "./fields";
+import { oneOf, secret, wholeNumber } from "./fields";
 
 const MODES = ["worker", "trigger"] as const;
-// Long enough that the trigger URL can't be opened by guessing.
-const SECRET_LENGTH = 32;
-// What a request header carries as written. A secret with anything else, such as
-// a space left at its end, would refuse every call.
-const SENDABLE = /^[!-~]+$/;
-const UNSENDABLE = "must be visible ASCII characters, with no spaces";
 // For how long a triggered run keeps starting jobs. The setting must be well
 // below the host's request limit, which a job started at the end may outlast.
 const DEFAULT_RUN_SECONDS = 30;
@@ -22,9 +16,8 @@ export const jobsSection = z
       z.object({ JOBS_MODE: z.literal(MODES[0]) }),
       z.object({
         JOBS_MODE: z.literal(MODES[1]),
-        JOB_TRIGGER_SECRET: required()
-          .min(SECRET_LENGTH, `must be at least ${SECRET_LENGTH} characters`)
-          .regex(SENDABLE, UNSENDABLE),
+        // So that the trigger URL can't be opened by guessing.
+        JOB_TRIGGER_SECRET: secret(),
         JOB_RUN_SECONDS: wholeNumber(MAX_RUN_SECONDS).default(DEFAULT_RUN_SECONDS),
       }),
     ],

@@ -2,8 +2,10 @@
 // (handoff dist/index.html, shared.js, app.js) until TravelKind supplies final
 // text. Bracketed text is a placeholder. Admin-editable content blocks replace
 // this file.
+import { BRAND_NAME } from "@travelkind/core";
+
 export const siteCopy = {
-  brandName: "TravelKind",
+  brandName: BRAND_NAME,
   homeLabel: "TravelKind home",
   meta: {
     title: "TravelKind — professional skills, locally led",

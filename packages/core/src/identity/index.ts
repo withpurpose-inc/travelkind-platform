@@ -5,4 +5,5 @@ export type { Actor, AuthIdentity, ProviderSubject, Scope, User, UserDraft } fro
 export { holdsRole, type Policy } from "./policy";
 export type { AuthIdentityRepository, UserRepository } from "./repository";
 export { ROLES, type Role } from "./roles";
+export { rolesOfAccount } from "./roles-of-account";
 export { LONGEST_SIGN_IN_SECONDS, SECOND_STEP, SIGN_IN_CODE, signInSeconds } from "./sign-in-rules";

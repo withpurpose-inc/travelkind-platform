@@ -4,7 +4,7 @@ const LEVELS = [
   ["placement", "fee", "preparation"],
   ["organisation"],
   ["identity", "content", "notification", "audit"],
-  ["ports", "privacy", "placeholder"],
+  ["ports", "privacy", "placeholder", "brand"],
 ];
 
 const FEATURES = LEVELS.flat();

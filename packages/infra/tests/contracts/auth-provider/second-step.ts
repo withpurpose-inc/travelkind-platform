@@ -9,6 +9,7 @@ import {
   HOUR,
   keep,
   lastsFor,
+  MINUTE,
   newAccount,
   signedIn,
   withSecondStep,
@@ -83,19 +84,25 @@ export const SETUP_CASES: ReadonlyArray<ContractCase<AuthSubject>> = [
     },
   },
   {
-    name: "keeps when a sign-in began and ends as its second step is set up",
+    name: "counts a sign-in's end again, from when it began, as its second step is set up",
     async run(auth) {
       const { email, subject } = await newAccount(auth);
-      await auth.grant(subject, "admin");
       const held = await signedIn(auth, email);
-      const before = await auth.provider.session(held);
+      // Made an Admin since, whose sign-ins are shorter.
+      await auth.grant(subject, "admin");
       await auth.pass(HOUR);
       const setup = await auth.provider.startSecondStep(held);
       const code = auth.authenticator(setup?.setupUri ?? "");
       const after = keep(held, await auth.provider.confirmSecondStep(held, code));
       const session = await auth.provider.session(after);
-      expect(session).toMatchObject({ secondStepSetUp: true, signedInAt: before?.signedInAt });
-      // An hour of it had passed.
+      expect(session).toMatchObject({ secondStepSetUp: true });
+      // Someone signing in now shows the time by the provider's own clock, from
+      // which this sign-in began an hour before.
+      const other = await signedIn(auth, (await newAccount(auth)).email);
+      const latest = await auth.provider.session(other);
+      const since = Number(latest?.signedInAt) - Number(session?.signedInAt);
+      expect(Math.abs(since / 1000 - HOUR)).toBeLessThan(MINUTE);
+      // So an hour of it has passed.
       await lastsFor(auth, after, signInSeconds(["admin"]) - HOUR);
     },
   },

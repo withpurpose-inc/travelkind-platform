@@ -34,7 +34,7 @@ export const fakeSecondStep = (state: State): SecondStep => ({
     step.confirmed = true;
     state.endAll(session.account);
     // The same sign-in, under a new cookie.
-    return [state.open(session)];
+    return [await state.signIn(session.account, session.signedInAt)];
   },
   async passSecondStep(sent, proof) {
     const waiting = sent[CHALLENGE_COOKIE];

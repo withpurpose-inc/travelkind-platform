@@ -3,9 +3,7 @@ import { createHmac } from "node:crypto";
 import { SIGN_IN_CODE } from "@travelkind/core";
 import { emailOTP } from "better-auth/plugins/email-otp";
 
-export type SendCode = (message: Readonly<{ email: string; code: string }>) => Promise<void>;
-
-export const codeSignIn = (secret: string, sendCode: SendCode) =>
+export const codeSignIn = (secret: string) =>
   emailOTP({
     otpLength: SIGN_IN_CODE.digits,
     expiresIn: SIGN_IN_CODE.validSeconds,
@@ -18,8 +16,9 @@ export const codeSignIn = (secret: string, sendCode: SendCode) =>
     // Signing in never makes an account: each one has a role chosen when it was
     // registered.
     disableSignUp: true,
-    // The library has codes for other purposes too. The app sends none of them.
-    sendVerificationOTP: async ({ email, otp, type }) => {
-      if (type === "sign-in") await sendCode({ email, code: otp });
+    // The app sends the codes itself, so that it knows one was queued. The
+    // library insists on a sender, which nothing of the app's calls.
+    sendVerificationOTP: async () => {
+      throw new Error("The app sends sign-in codes itself");
     },
   });

@@ -14,6 +14,17 @@ export const wholeNumber = (max: number) => {
     .pipe(z.number().min(1, error).max(max, error));
 };
 
+// Long enough not to be guessed.
+const SECRET_LENGTH = 32;
+// What a request header and an env file carry as written. A secret with anything
+// else, such as a space left at its end, would not match.
+const SENDABLE = /^[!-~]+$/;
+
+export const secret = () =>
+  required()
+    .min(SECRET_LENGTH, `must be at least ${SECRET_LENGTH} characters`)
+    .regex(SENDABLE, "must be visible ASCII characters, with no spaces");
+
 export const oneOf = (options: ReadonlyArray<string>) => `must be one of ${options.join(", ")}`;
 
 export const choice = <const Options extends readonly [string, ...string[]]>(options: Options) =>

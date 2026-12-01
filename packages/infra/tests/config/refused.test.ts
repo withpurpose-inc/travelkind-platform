@@ -45,6 +45,7 @@ describe("missing settings", () => {
 describe("unknown choices", () => {
   it.each([
     ["APP_ENV", "prod", "local, ci, staging, production"],
+    ["AUTH_PROVIDER", "okta", "better-auth, fake"],
     ["EMAIL_PROVIDER", "mailgun", "smtp, fake"],
     ["JOBS_MODE", "cron", "worker, trigger"],
   ])("refuses %s=%s and lists the choices", (name, value, choices) => {
@@ -216,7 +217,13 @@ describe("the refusal", () => {
     const names = problemsWith({ APP_ENV: "production", EMAIL_PROVIDER: "fake" }).map(
       (problem) => problem.split(":")[0],
     );
-    expect(names).toEqual(["DATABASE_URL", "EMAIL_PROVIDER", "JOBS_MODE"]);
+    expect(names).toEqual([
+      "APP_URL",
+      "DATABASE_URL",
+      "AUTH_PROVIDER",
+      "EMAIL_PROVIDER",
+      "JOBS_MODE",
+    ]);
   });
 
   it("is one error whose message lists them", () => {
@@ -241,13 +248,15 @@ describe("the refusal", () => {
 
   it("never repeats a value, which may be a secret", () => {
     const secrets = {
+      APP_URL: "https://hunter6.example.test/hunter7",
       DATABASE_URL: "mysql://root:hunter2@db",
+      AUTH_SECRET: "hunter8",
       SMTP_PORT: "hunter3",
       EMAIL_FROM: "hunter4",
       JOB_TRIGGER_SECRET: "hunter5",
     };
     const text = refusal({ ...PRODUCTION, ...secrets });
-    expect(text.split("\n")).toHaveLength(4);
+    expect(text.split("\n")).toHaveLength(6);
     expect(text).not.toContain("hunter");
   });
 });

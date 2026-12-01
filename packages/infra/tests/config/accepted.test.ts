@@ -8,6 +8,8 @@ describe("accepted settings", () => {
   it("gives a complete production configuration", () => {
     expect(loadConfig(PRODUCTION)).toEqual({
       appEnv: "production",
+      app: { url: "https://app.example.test" },
+      auth: { provider: "better-auth", secret: PRODUCTION.AUTH_SECRET },
       database: { url: PRODUCTION.DATABASE_URL, poolSize: 20 },
       email: {
         provider: "smtp",
@@ -29,6 +31,8 @@ describe("accepted settings", () => {
   it("gives a minimal local configuration", () => {
     expect(loadConfig(LOCAL)).toEqual({
       appEnv: "local",
+      app: { url: "http://localhost:3000" },
+      auth: { provider: "fake" },
       database: { url: LOCAL.DATABASE_URL, poolSize: 10 },
       email: { provider: "fake" },
       jobs: { mode: "worker" },
@@ -37,8 +41,28 @@ describe("accepted settings", () => {
   });
 
   it.each(["local", "ci", "staging"])("allows the fake email provider in %s", (APP_ENV) => {
-    const DATABASE_URL = PRODUCTION.DATABASE_URL;
-    expect(problemsWith({ ...LOCAL, APP_ENV, DATABASE_URL })).toEqual([]);
+    const { APP_URL, DATABASE_URL } = PRODUCTION;
+    expect(problemsWith({ ...LOCAL, APP_ENV, APP_URL, DATABASE_URL })).toEqual([]);
+  });
+
+  it.each(["local", "ci", "staging"])("allows the fake auth provider in %s", (APP_ENV) => {
+    const settings = { ...outsideProduction(APP_ENV), AUTH_PROVIDER: "fake" };
+    expect(loadConfig(without(settings, "AUTH_SECRET")).auth).toEqual({ provider: "fake" });
+  });
+
+  it.each(["local", "ci"])("allows the example's secret in %s", (APP_ENV) => {
+    const AUTH_SECRET = `local-only-${"x".repeat(32)}`;
+    expect(problemsWith({ ...outsideProduction(APP_ENV), AUTH_SECRET })).toEqual([]);
+  });
+
+  it.each([
+    ["http://localhost:3000", "http://localhost:3000"],
+    ["http://127.0.0.1:8080/", "http://127.0.0.1:8080"],
+    ["https://App.Example.TEST", "https://app.example.test"],
+    ["https://app.example.test:443", "https://app.example.test"],
+    ["https://[::1]:8443", "https://[::1]:8443"],
+  ])("takes the app's address %s as %s", (APP_URL, url) => {
+    expect(loadConfig({ ...LOCAL, APP_URL }).app).toEqual({ url });
   });
 
   it.each(["local", "ci"])("needs no encryption or mail sign-in in %s", (APP_ENV) => {
@@ -101,7 +125,7 @@ describe("accepted settings", () => {
   });
 
   it("ignores settings for ports that do not exist yet", () => {
-    const later = { AUTH_PROVIDER: "x", STORAGE_PROVIDER: "x", PAYMENT_PROVIDER: "x" };
+    const later = { STORAGE_PROVIDER: "x", PAYMENT_PROVIDER: "x" };
     expect(problemsWith({ ...LOCAL, ...later })).toEqual([]);
   });
 

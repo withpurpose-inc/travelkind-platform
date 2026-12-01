@@ -3,6 +3,9 @@
 // Every setting the loader reads, valid under the strictest environment.
 export const PRODUCTION = {
   APP_ENV: "production",
+  APP_URL: "https://app.example.test",
+  AUTH_PROVIDER: "better-auth",
+  AUTH_SECRET: "auth-secret-of-32-characters-min!",
   DATABASE_URL: "postgresql://app:db-pass@db.example.test:5432/travelkind?sslmode=require",
   DATABASE_POOL_SIZE: "20",
   EMAIL_PROVIDER: "smtp",
@@ -20,6 +23,8 @@ export const PRODUCTION = {
 // The least a developer machine needs.
 export const LOCAL = {
   APP_ENV: "local",
+  APP_URL: "http://localhost:3000",
+  AUTH_PROVIDER: "fake",
   DATABASE_URL: "postgres://app:db-pass@localhost:5432/travelkind",
   EMAIL_PROVIDER: "fake",
   JOBS_MODE: "worker",

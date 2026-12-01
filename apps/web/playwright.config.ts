@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 export const PHONE = { width: 390, height: 844 };
 export const DESKTOP = { width: 1280, height: 800 };
 // Files that choose the widths they need themselves, or need running only once.
-const RUN_ONCE = /(menu|parity|reflow|reporting)\.spec\.ts$/;
+const RUN_ONCE = /(auth-routes|menu|parity|reflow|reporting)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./tests/browser",

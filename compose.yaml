@@ -11,6 +11,9 @@ name: travelkind
 # owns no table (docker/app-role.sql).
 x-app-settings: &app-settings
   APP_ENV: ci
+  APP_URL: http://localhost:${WEB_PORT:-3000}
+  AUTH_PROVIDER: better-auth
+  AUTH_SECRET: local-only-secret-never-use-it-elsewhere
   DATABASE_URL: postgresql://travelkind_app:travelkind_app@postgres:5432/travelkind
   EMAIL_PROVIDER: smtp
   EMAIL_FROM: no-reply@example.test

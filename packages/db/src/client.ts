@@ -1,11 +1,17 @@
 // The app's pool of PostgreSQL connections, and what is built on it.
 import type { Transaction } from "@travelkind/core";
+import type { Pool } from "pg";
 import { openPool, type ReportLoss } from "./pool";
 import { createTransaction } from "./transaction";
 
 type DatabaseSettings = Readonly<{ url: string; poolSize: number; reportLoss?: ReportLoss }>;
 
-export type Database = Readonly<{ transaction: Transaction; close: () => Promise<void> }>;
+export type Database = Readonly<{
+  transaction: Transaction;
+  // For the auth adapter, which reads and writes its own tables.
+  pool: Pool;
+  close: () => Promise<void>;
+}>;
 
 export function createDatabase(settings: DatabaseSettings): Database {
   const { url, poolSize } = settings;
@@ -18,6 +24,7 @@ export function createDatabase(settings: DatabaseSettings): Database {
   );
   return {
     transaction: createTransaction(pool, reportLoss),
+    pool,
     close: () => pool.end(),
   };
 }

@@ -22,7 +22,9 @@ describe(".env.example", () => {
       (problem) => problem.split(":")[0],
     );
     expect(names).toEqual([
+      "APP_URL",
       "DATABASE_URL",
+      "AUTH_SECRET",
       "SMTP_USER",
       "SMTP_PASSWORD",
       "EMAIL_ALLOWED_RECIPIENTS",

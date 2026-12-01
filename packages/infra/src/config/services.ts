@@ -1,11 +1,14 @@
 // The app's services, wired to the adapters the settings ask for. Apps get these
 // and never the database or an adapter itself (docs/02 §2).
+import { rolesOfAccount } from "@travelkind/core";
 import {
+  createAuthIdentityRepository,
   createContentRepository,
   createDatabase,
   createHealthDatabase,
   createNotificationRepository,
   createRateLimiter,
+  createUserRepository,
 } from "@travelkind/db";
 import { createPgBossJobQueue } from "../adapters/jobs/pg-boss";
 import { MAINTENANCE_SECONDS } from "../adapters/jobs/pg-boss/boss";
@@ -17,6 +20,7 @@ import { createJobTrigger } from "../jobs/trigger-access";
 import { drainSoon, triggeredRun } from "../jobs/triggered-run";
 import { runWorker } from "../jobs/worker-run";
 import { createMessageRenderer } from "../messages/render";
+import { createAuthProvider } from "./auth-provider";
 import { createEmailSender } from "./email-sender";
 import { ConfigError, type Config } from "./load-config";
 
@@ -64,6 +68,15 @@ export function createServices(config: Config, { report }: Options) {
       : undefined;
   const allowedRecipients =
     "allowedRecipients" in config.email ? config.email.allowedRecipients : undefined;
+  const auth = createAuthProvider(config, {
+    pool: database.pool,
+    rolesOf: rolesOfAccount({
+      transaction,
+      identities: createAuthIdentityRepository(),
+      users: createUserRepository(),
+    }),
+    report,
+  });
   let closing: Promise<void> | undefined;
 
   const disconnect = async () => {
@@ -72,6 +85,8 @@ export function createServices(config: Config, { report }: Options) {
   };
 
   return {
+    // Signing in, for core's rules.
+    auth,
     // For the `worker` command.
     async startWorker() {
       if (trigger) throw new ConfigError(["JOBS_MODE: the worker runs only in worker mode"]);

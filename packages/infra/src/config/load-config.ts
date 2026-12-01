@@ -1,6 +1,8 @@
 // Reads the environment once, at start-up, and refuses to go on with settings
 // that are missing, unknown or unsafe for the environment (ADR-00).
 import { z } from "zod";
+import { appSection } from "./app";
+import { authSection } from "./auth";
 import { databaseSection } from "./database";
 import { emailSection } from "./email";
 import { errorReportingSection } from "./error-reporting";
@@ -35,7 +37,9 @@ export function loadConfig(environment: Environment) {
   const { APP_ENV: appEnv } = read(z.object({ APP_ENV: choice(APP_ENVS) }), settings);
   const policy = policyFor(appEnv);
   const sections = z.object({
+    app: appSection(policy),
     database: databaseSection(policy),
+    auth: authSection(policy),
     email: emailSection(policy),
     jobs: jobsSection,
     errorReporting: errorReportingSection,

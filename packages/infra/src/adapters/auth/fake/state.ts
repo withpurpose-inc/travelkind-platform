@@ -57,10 +57,10 @@ export function createState({ rolesOf, now = Date.now }: FakeAuthDependencies) {
     accounts: new Map<string, Account>(),
     // By the value of its cookie.
     challenges: new Map<string, Challenge>(),
-    open,
-    async signIn(account: Account) {
+    // A session that lasts as long as the account's roles allow, from when the
+    // person signed in.
+    async signIn(account: Account, signedInAt = now()) {
       const seconds = signInSeconds(await rolesOf(account.subject));
-      const signedInAt = now();
       return open({ account, signedInAt, expiresAt: signedInAt + seconds * 1000 });
     },
     // The browser's session, while it lasts.

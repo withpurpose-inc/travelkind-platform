@@ -63,6 +63,7 @@ export const BROKEN_SETUP: Readonly<Record<string, Create<AuthSubject>>> = {
   "counts a second step only once a code from the authenticator confirms it": broken(countsAtOnce),
   "can start a second step again until it is confirmed": broken(startsOnce),
   "sets up a second step only once": broken(startsForAnyone),
-  "keeps when a sign-in began and ends as its second step is set up": broken(forgetsWhen),
+  "counts a sign-in's end again, from when it began, as its second step is set up":
+    broken(forgetsWhen),
   "ends the account's other sign-ins when its second step is set up": broken(keepsSessions),
 };
