@@ -9,6 +9,7 @@ const WEB = "apps/web/src";
 export const targets = [
   `${CORE}/index.ts`,
   `${CORE}/ports/index.ts`,
+  `${CORE}/placeholder/index.ts`,
   ...["application", "placement", "fee", "preparation", "organisation"].map(
     (name) => `${CORE}/${name}/index.ts`,
   ),
@@ -117,6 +118,7 @@ export const rejected = [
   ["feature-layer:audit", `${CORE}/audit/up.ts`, "../application/index"],
   ["feature-layer:ports", `${CORE}/ports/up.ts`, "../identity/index"],
   ["feature-layer:privacy", `${CORE}/privacy/side.ts`, "../ports/index"],
+  ["feature-layer:placeholder", `${CORE}/placeholder/side.ts`, "../ports/index"],
   ["web-infra-only-from-server", `${APP}/admin/direct.tsx`, "@travelkind/infra"],
   ["role-areas-separate", `${APP}/volunteer/peek.ts`, "../host/page-data"],
   ["role-areas-separate", `${APP}/admin/peek.ts`, "@/app/volunteer/page-data"],

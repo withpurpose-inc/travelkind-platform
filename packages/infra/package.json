@@ -11,12 +11,14 @@
   ],
   "scripts": {
     "build": "node build.mjs",
+    "publish-content": "node --env-file-if-exists=../../.env dist/publish-content.js",
     "seed": "node --env-file-if-exists=../../.env dist/seed.js",
     "send-test-email": "node --env-file-if-exists=../../.env dist/send-test-email.js",
     "setup-jobs": "node --env-file-if-exists=../../.env dist/setup-jobs.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@react-email/render": "catalog:",
     "@travelkind/core": "workspace:*",
     "@travelkind/db": "workspace:*",
     "better-auth": "catalog:",
@@ -24,11 +26,14 @@
     "nodemailer": "catalog:",
     "pg": "catalog:",
     "pg-boss": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
+    "@types/react": "catalog:",
     "esbuild": "catalog:",
     "typescript": "catalog:"
   }

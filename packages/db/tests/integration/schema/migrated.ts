@@ -19,13 +19,18 @@ export function migratedDatabase() {
     database = createDatabase({ url: server.url, poolSize: 3 });
   });
 
-  // Emptied between tests. audit_event refuses that, so its guard is set aside.
+  // Emptied between tests. The tables that are history refuse that, so their
+  // guards are set aside.
   beforeEach(async () => {
+    const guards = (action: "DISABLE" | "ENABLE") =>
+      ["audit_event", "content_history"]
+        .map((table) => `ALTER TABLE ${table} ${action} TRIGGER ${table}_not_emptied;`)
+        .join(" ");
     await query(
       server.url,
-      `ALTER TABLE audit_event DISABLE TRIGGER audit_event_not_emptied;
-       TRUNCATE "user", field_set, audit_event, rate_limit CASCADE;
-       ALTER TABLE audit_event ENABLE TRIGGER audit_event_not_emptied`,
+      `${guards("DISABLE")}
+       TRUNCATE "user", field_set, audit_event, content_history, rate_limit CASCADE;
+       ${guards("ENABLE")}`,
     );
   });
 

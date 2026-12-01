@@ -4,7 +4,7 @@ import type { NotificationStatus } from "./state";
 // "action" asks the recipient to do something. "information" does not.
 export const NOTIFICATION_PURPOSES = ["action", "information"] as const;
 
-type NotificationPurpose = (typeof NOTIFICATION_PURPOSES)[number];
+export type NotificationPurpose = (typeof NOTIFICATION_PURPOSES)[number];
 
 // A message to save, for one recipient. The caller names the recipient's role:
 // roles belong to identity, which this feature does not import.

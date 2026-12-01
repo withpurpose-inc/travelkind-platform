@@ -14,6 +14,8 @@ export const NODE_BUNDLE = {
   platform: "node",
   format: "esm",
   target: "node22",
+  // As the packages' TypeScript settings have it.
+  jsx: "automatic",
   banner: { js: REQUIRE },
   logLevel: "info",
 };

@@ -6,7 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { exampleEnv } from "./example-env";
 import { CATCHER, mailMatching } from "./mail-catcher";
-import { createTestDatabase, query, type TestDatabase } from "./test-database";
+import { createTestDatabase, migrate, query, type TestDatabase } from "./test-database";
 
 const root = path.resolve(import.meta.dirname, "..");
 const infra = path.join(root, "packages/infra");
@@ -43,8 +43,9 @@ async function prepare(database: TestDatabase, settings: Settings) {
     });
   // The release step, as a deployment runs it. The commands are built before the
   // tests start (integration-build.mjs).
-  await run(path.join(root, "packages/db/bin/migrate.mjs"));
+  await migrate(database.url);
   await run(path.join(infra, "dist/setup-jobs.js"));
+  await run(path.join(infra, "dist/publish-content.js"));
   // An address no other test sends to, and its mail.
   const recipient = `tk-test-${randomBytes(6).toString("hex")}@example.test`;
   const mail = mailMatching(`to:"${recipient}"`);

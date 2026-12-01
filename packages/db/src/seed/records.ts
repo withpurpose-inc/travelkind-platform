@@ -1,10 +1,10 @@
 // The made-up records a database is seeded with (docs/07, M0). Each is marked as
 // made up, and nothing here may read as TravelKind's own wording (docs/03 §4).
-import type { Delivery, NotificationDraft, Role } from "@travelkind/core";
+import { toBeSupplied, type Delivery, type NotificationDraft, type Role } from "@travelkind/core";
 
 // A domain reserved for examples: nothing sent to it can arrive.
 const address = (who: string) => `seed.${who}@example.test`;
-const placeholder = (what: string) => `[Seed placeholder — TravelKind to supply: ${what}]`;
+const placeholder = (what: string) => toBeSupplied("Seed placeholder", what);
 
 // Fixed, so that running the seed again finds what it saved before.
 const savedId = (number: number) => `5eed0000-0000-4000-8000-${String(number).padStart(12, "0")}`;

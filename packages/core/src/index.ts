@@ -4,5 +4,6 @@ export * from "./audit";
 export * from "./content";
 export * from "./identity";
 export * from "./notification";
+export * from "./placeholder";
 export * from "./ports";
 export * from "./privacy";

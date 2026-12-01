@@ -1,6 +1,7 @@
 // A message sent to show that email is delivered: a notification and its job,
 // saved together like any other (docs/07, M0).
 import {
+  NOTIFICATION_RULES,
   queueNotification,
   type JobQueue,
   type NotificationRepository,
@@ -11,6 +12,7 @@ import { assertAllowed } from "../adapters/email/allow-list";
 import { assertRecipient } from "../adapters/email/recipient";
 
 const EVENT = "system.test_email";
+const ROLE = "admin";
 
 type Dependencies = Readonly<{
   transaction: Transaction;
@@ -32,10 +34,10 @@ export async function queueTestEmail(
     queueNotification(saving, context, {
       eventType: EVENT,
       recipientEmail: to,
-      role: "admin",
+      role: ROLE,
       templateKey: EVENT,
       data: {},
-      purpose: "information",
+      purpose: NOTIFICATION_RULES[EVENT].to[ROLE],
     }),
   );
 }

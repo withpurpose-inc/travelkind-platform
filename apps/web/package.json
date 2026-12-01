@@ -15,15 +15,15 @@
     "@travelkind/core": "workspace:*",
     "@travelkind/infra": "workspace:*",
     "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
     "@playwright/test": "catalog:",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "catalog:",
-    "@types/react": "^19",
+    "@types/react": "catalog:",
     "@types/react-dom": "^19",
     "eslint": "catalog:",
     "eslint-config-next": "16.4.6",

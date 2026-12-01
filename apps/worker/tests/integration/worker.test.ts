@@ -64,7 +64,7 @@ describe("the worker", () => {
   it("sends a test email queued while it runs", async () => {
     await startWorker();
     await app.sendTestEmail();
-    expect((await sentTo()).Subject).toContain("system.test_email");
+    expect((await sentTo()).Subject).toContain("the operator's test email");
     await vi.waitFor(async () => {
       expect(await app.statuses()).toEqual([{ status: "sent" }]);
     }, PATIENCE);

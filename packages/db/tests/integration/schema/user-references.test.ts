@@ -4,7 +4,7 @@ import { SYSTEM_ACTOR } from "@travelkind/core";
 import { getTableName } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { auditEvent } from "../../../src/schema/audit";
-import { contentBlock, contentOverride } from "../../../src/schema/content";
+import { contentBlock, contentHistory, contentOverride } from "../../../src/schema/content";
 import { authIdentity, user, userRole } from "../../../src/schema/identity";
 import { notification } from "../../../src/schema/notification";
 import type { Session } from "../../../src/transaction";
@@ -41,6 +41,14 @@ const REFERENCES: Readonly<Record<string, Naming>> = {
     }),
   content_block_updated_by_user_id_fk: (session, updatedBy) =>
     session.insert(contentBlock).values({ key: "home.lead", body: "[placeholder]", updatedBy }),
+  content_history_changed_by_user_id_fk: (session, changedBy) =>
+    session.insert(contentHistory).values({
+      subjectType: "content_block",
+      subjectId: NOBODY,
+      version: 1,
+      content: {},
+      changedBy,
+    }),
   content_override_updated_by_user_id_fk: (session, updatedBy) =>
     session
       .insert(contentOverride)

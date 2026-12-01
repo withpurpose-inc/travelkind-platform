@@ -25,7 +25,7 @@ Needs Node 22.12 or later, pnpm, and Docker for the local database.
 pnpm install
 cp .env.example .env # settings for your machine
 docker compose up -d --wait # PostgreSQL (port 5433) and a mail catcher
-pnpm release      # migrate the database, then set up the job queues
+pnpm release      # migrate the database, set up the job queues, publish the wording
 pnpm dev          # web app on http://localhost:3000
 pnpm start:worker # runs the jobs, after pnpm build (JOBS_MODE=worker)
 pnpm format       # rewrite files with Prettier
@@ -50,6 +50,7 @@ pnpm test:integration
 pnpm db:generate      # after changing a table
 pnpm db:migrate       # after adding a migration
 pnpm jobs:setup       # after changing a queue's settings
+pnpm content:publish  # after adding a message: its starting wording
 pnpm mail:test someone@example.test # queues a test email
 pnpm db:seed          # fictional records to work with; refused in production
 ```

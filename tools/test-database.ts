@@ -1,11 +1,22 @@
 // Each integration test file gets an empty database of its own on a real
 // PostgreSQL server, removed afterwards. No other database is changed.
+import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import path from "node:path";
+import { promisify } from "node:util";
 import { Client } from "pg";
 import { exampleEnv } from "./example-env";
 
 // The server compose.yaml starts, unless DATABASE_URL names another.
 const SERVER = process.env.DATABASE_URL ?? exampleEnv().DATABASE_URL ?? "";
+
+const MIGRATE = path.resolve(import.meta.dirname, "../packages/db/bin/migrate.mjs");
+
+// Applies every migration, with the command a release runs.
+export const migrate = (url: string) =>
+  promisify(execFile)(process.execPath, [MIGRATE], {
+    env: { ...process.env, DATABASE_URL: url },
+  });
 
 export async function query<Row extends object>(url: string, sql: string): Promise<Row[]> {
   const client = new Client({ connectionString: url });

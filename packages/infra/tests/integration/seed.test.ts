@@ -1,5 +1,6 @@
 // Seeding a real database, and the command a developer or a deployment runs to do
 // it (docs/07, M0).
+import { defaultEmailBlocks } from "@travelkind/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp } from "../../../../tools/test-app";
 import { otherConnections, query } from "../../../../tools/test-database";
@@ -28,6 +29,7 @@ const TABLES = [
   "notification",
   "content_block",
   "content_override",
+  "content_history",
   "field_set",
   "rate_limit",
 ] as const;
@@ -77,7 +79,8 @@ describe("a seeded database", () => {
       `SELECT body AS words FROM content_block
        UNION ALL SELECT label FROM content_override`,
     );
-    expect(words).toHaveLength(2);
+    // The release step's wording, and the seed's block and override.
+    expect(words).toHaveLength(defaultEmailBlocks().length + 2);
     for (const { words: each } of words) expect(each).toMatch(/^\[.*TravelKind to supply.*\]$/);
     const sent = await query<{ recipient_email: string }>(
       app.url,

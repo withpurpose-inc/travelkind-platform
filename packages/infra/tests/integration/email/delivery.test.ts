@@ -1,29 +1,40 @@
 // A notification saved with a change reaches the mail catcher, through the
 // database, the job queue and the mail adapter (docs/07, M0).
-import { execFile } from "node:child_process";
-import path from "node:path";
-import { promisify } from "node:util";
 import {
+  emailBlockKeys,
   queueNotification,
   type EmailSender,
   type NotificationDraft,
   type Role,
 } from "@travelkind/core";
-import { createDatabase, createNotificationRepository, type Database } from "@travelkind/db";
+import {
+  createContentRepository,
+  createDatabase,
+  createNotificationRepository,
+  type Database,
+} from "@travelkind/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestDatabase, query, type TestDatabase } from "../../../../../tools/test-database";
+import {
+  createTestDatabase,
+  migrate,
+  query,
+  type TestDatabase,
+} from "../../../../../tools/test-database";
 import { sendOnlyTo } from "../../../src/adapters/email/allow-list";
 import { createSmtpEmailSender } from "../../../src/adapters/email/smtp";
 import { createPgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
 import { setUpJobQueues } from "../../../src/adapters/jobs/pg-boss/setup";
 import type { ManagedJobQueue } from "../../../src/jobs/managed-queue";
 import { notificationHandlers } from "../../../src/jobs/notification-handlers";
-import { placeholderMessage } from "../../../src/jobs/placeholder-message";
+import { createMessageRenderer } from "../../../src/messages/render";
 import { CONTRACT_QUEUES } from "../../contracts/job-queue";
 import { CATCHER, mailbox } from "./mail-catcher";
 
-const migrate = path.resolve(import.meta.dirname, "../../../../db/bin/migrate.mjs");
 const notifications = createNotificationRepository();
+const content = createContentRepository();
+
+const KEYS = emailBlockKeys("test.sent");
+const WORDS = { [KEYS.subject]: "[Subject of the test]", [KEYS.body]: "[Body of the test]" };
 
 const DRAFT: NotificationDraft<Role> = {
   eventType: "test.sent",
@@ -41,12 +52,15 @@ let box: ReturnType<typeof mailbox>;
 
 beforeEach(async () => {
   server = await createTestDatabase();
-  await promisify(execFile)(process.execPath, [migrate], {
-    env: { ...process.env, DATABASE_URL: server.url },
-  });
+  await migrate(server.url);
   // email.send is tried three times without a wait, then email.failed once.
   await setUpJobQueues(server.url, CONTRACT_QUEUES);
   database = createDatabase({ url: server.url, poolSize: 3 });
+  await database.transaction.run(async (context) => {
+    for (const [key, body] of Object.entries(WORDS)) {
+      await content.addDefault(context, { key, body });
+    }
+  });
   jobs = createPgBossJobQueue({ url: server.url, poolSize: 3, reportError: console.error });
   box = mailbox();
 });
@@ -68,7 +82,7 @@ async function run(sender: EmailSender = box.sender) {
     transaction: database.transaction,
     notifications,
     sender,
-    render: placeholderMessage,
+    render: createMessageRenderer({ transaction: database.transaction, content }),
     report,
   });
   await jobs.drain(handlers, new Date(Date.now() + 10_000));
@@ -94,11 +108,26 @@ describe("a notification saved with a change", () => {
     const [caught, ...others] = await box.caught();
     expect(others).toEqual([]);
     expect(caught.To?.map(({ Address }) => Address)).toEqual([DRAFT.recipientEmail]);
-    expect(caught.Subject).toContain('"test.sent"');
+    expect(caught.Subject).toBe("[Subject of the test]");
+    expect(caught.Text).toContain("[Body of the test]");
+    expect(caught.HTML).toContain("<p>[Body of the test]</p>");
     expect(await saved()).toEqual([
       { status: "sent", error: null, message: `<${caught.MessageID}>`, sent: true },
     ]);
     expect(report).not.toHaveBeenCalled();
+  });
+
+  it("goes out with the wording as it stands when it is sent", async () => {
+    await queue();
+    await query(
+      server.url,
+      `UPDATE content_block SET body = '[Edited since it was queued]'
+       WHERE key = '${KEYS.body}'`,
+    );
+    await run();
+    const [caught] = await box.caught();
+    expect(caught.Text).toContain("[Edited since it was queued]");
+    expect(caught.Text).not.toContain("[Body of the test]");
   });
 
   it("is neither saved nor sent when the change is undone", async () => {
@@ -159,6 +188,23 @@ describe("a notification that can't be sent at first", () => {
       {
         status: "failed",
         error: expect.stringContaining("ECONNREFUSED"),
+        message: null,
+        sent: false,
+      },
+    ]);
+    expect(report).toHaveBeenCalledOnce();
+    expect(await box.delivered()).toEqual([]);
+  });
+});
+
+describe("a message with no wording", () => {
+  it("is tried, then marked failed and reported, with the reason kept", async () => {
+    await queue({ ...DRAFT, templateKey: "test.unwritten" });
+    const report = await run();
+    expect(await saved()).toEqual([
+      {
+        status: "failed",
+        error: 'There is no wording for the message "test.unwritten"',
         message: null,
         sent: false,
       },

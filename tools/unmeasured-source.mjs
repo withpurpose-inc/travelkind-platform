@@ -13,8 +13,9 @@ export const START_UP = [
   [
     "packages/infra/bin/setup-jobs.ts",
     "packages/infra/tests/integration/jobs/command.test.ts",
-    "dist/setup-jobs.js",
+    'releaseCommand("setup-jobs.js")',
   ],
+  ["packages/infra/bin/publish-content.ts", TEST_APP, "dist/publish-content.js"],
   ["packages/infra/bin/send-test-email.ts", TEST_APP, "dist/send-test-email.js"],
   ["packages/infra/bin/seed.ts", TEST_APP, "dist/seed.js"],
 ];

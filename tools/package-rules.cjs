@@ -3,7 +3,7 @@ const lib = (names) => `(^|node_modules/)(@types/)?(${names})(/|$)`;
 
 const DATABASE_LIBS = "drizzle-orm|drizzle-kit|pg|postgres";
 // General libraries infra may use outside its adapters.
-const INFRA_LIBS = "zod";
+const INFRA_LIBS = "zod|react|@react-email/render";
 
 // Each provider library is allowed in one adapter folder only.
 const PROVIDER_LIBS = {

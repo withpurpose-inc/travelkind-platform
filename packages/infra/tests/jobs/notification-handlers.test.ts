@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import { createFakeEmailSender } from "../../src/adapters/email/fake";
 import { createFakeTransaction } from "../../src/adapters/transaction/fake";
 import { notificationHandlers } from "../../src/jobs/notification-handlers";
-import { placeholderMessage } from "../../src/jobs/placeholder-message";
 
 // One saved notification, and what is recorded about it.
 function setUp(status: Notification["status"] = "queued") {
@@ -27,7 +26,7 @@ function setUp(status: Notification["status"] = "queued") {
       record: async (_context, _read, delivery) => void recorded.push(delivery),
     },
     sender,
-    render: placeholderMessage,
+    render: async () => ({ subject: "Words", text: "Words", html: "<p>Words</p>" }),
     report,
   });
   const job = { data: { notificationId: "n1" }, lastAttempt: false };

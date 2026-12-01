@@ -7,9 +7,9 @@ import {
 } from "@travelkind/core";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { query } from "../../../../../tools/test-database";
 import { auditEvent } from "../../../src/schema/audit";
 import { notification } from "../../../src/schema/notification";
+import { isNeverRewritten } from "./kept";
 import { migratedDatabase } from "./migrated";
 
 const database = migratedDatabase();
@@ -89,15 +89,10 @@ describe("audit_event", () => {
     ).resolves.toBe("audit_event_actor_role_known");
   });
 
-  it.each([
-    ["changed", "UPDATE audit_event SET action = 'rewritten'"],
-    ["removed", "DELETE FROM audit_event"],
-    ["emptied", "TRUNCATE audit_event"],
-    ["emptied along with its users", 'TRUNCATE "user" CASCADE'],
-  ])("is never %s", async (_, statement) => {
-    await record();
-    await expect(query(database.url(), statement)).rejects.toThrow("never changed or removed");
-    const rows = await query(database.url(), "SELECT action FROM audit_event");
-    expect(rows).toEqual([{ action: "created" }]);
+  isNeverRewritten(database, {
+    name: "audit_event",
+    column: "action",
+    holds: "created",
+    save: record,
   });
 });

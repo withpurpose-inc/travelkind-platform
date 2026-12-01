@@ -5,13 +5,14 @@
 // Not here: `auth_identity`, which belongs to a sign-in provider, and
 // `field_set`, whose versions come from migrations (docs/03 §4).
 //
-// A table is written by its feature's repository. Content has none yet, so it is
-// written here until it gets one.
+// A table is written by its feature's repository. Wording overrides have none
+// yet, so one is written here until they get theirs.
 import { SYSTEM_ACTOR, type TransactionContext } from "@travelkind/core";
 import { createAuditLog } from "../repositories/audit";
+import { createContentRepository } from "../repositories/content";
 import { createNotificationRepository } from "../repositories/notification";
 import { createUserRepository } from "../repositories/user";
-import { contentBlock, contentOverride } from "../schema/content";
+import { contentOverride } from "../schema/content";
 import { sessionOf } from "../transaction";
 import { BLOCK, MESSAGES, OVERRIDE, PEOPLE } from "./records";
 
@@ -48,9 +49,8 @@ async function writeMessages(context: TransactionContext) {
 }
 
 export async function writeFictionalRecords(context: TransactionContext): Promise<void> {
-  const session = sessionOf(context);
   await writePeople(context);
   await writeMessages(context);
-  await session.insert(contentBlock).values(BLOCK).onConflictDoNothing();
-  await session.insert(contentOverride).values(OVERRIDE).onConflictDoNothing();
+  await createContentRepository().addDefault(context, BLOCK);
+  await sessionOf(context).insert(contentOverride).values(OVERRIDE).onConflictDoNothing();
 }

@@ -1,0 +1,132 @@
+// How a message's words are made from its template's content (docs/05).
+import { emailBlockKeys, type ContentBlock, type Notification } from "@travelkind/core";
+import { describe, expect, it } from "vitest";
+import { createFakeTransaction } from "../../src/adapters/transaction/fake";
+import { createMessageRenderer } from "../../src/messages/render";
+
+type Wording = Readonly<Record<string, string>>;
+
+// A template's two blocks, with other words where a test gives them.
+function wording(template: string, changes: Partial<Record<"subject" | "body", string>> = {}) {
+  const keys = emailBlockKeys(template);
+  const { subject = "A subject", body = "The first paragraph." } = changes;
+  return { [keys.subject]: subject, [keys.body]: body } satisfies Wording;
+}
+
+function render(templateKey: string, blocks: Wording, data: Notification["data"] = {}) {
+  const renderer = createMessageRenderer({
+    transaction: createFakeTransaction(),
+    content: {
+      find: async (_context, key): Promise<ContentBlock | undefined> =>
+        key in blocks ? { id: key, version: 1, key, body: blocks[key] } : undefined,
+    },
+  });
+  return renderer({
+    id: "n1",
+    version: 1,
+    status: "queued",
+    recipientEmail: "person@example.test",
+    templateKey,
+    data,
+  });
+}
+
+const PLAIN = "system.test_email";
+const CODE = "account.code_requested";
+const LINK = "host.activated";
+const ADDRESS = "https://app.example.test/host/agreement?organisation=1&version=2";
+
+// Whatever is not a tag: what a reader of the HTML would see.
+const seen = (html: string) => html.replace(/<[^>]*>/g, "");
+
+describe("a message", () => {
+  it("takes its subject and body from the template's content", async () => {
+    const blocks = wording(PLAIN, { body: "Words Admin wrote." });
+    const { subject, html, text } = await render(PLAIN, blocks);
+    expect(subject).toBe("A subject");
+    expect(html).toContain("<title>A subject</title>");
+    expect(html).toContain("<p>Words Admin wrote.</p>");
+    expect(text).toContain("Words Admin wrote.");
+    expect(text).not.toMatch(/<[a-z]/);
+  });
+
+  it("keeps paragraphs apart, and the lines within one", async () => {
+    const body = "First line\nsecond line\n\n \nAnother paragraph\n\n";
+    const { html, text } = await render(PLAIN, wording(PLAIN, { body }));
+    expect(html.match(/<p>/g)).toHaveLength(2);
+    expect(html).toMatch(/<p>First line(<!-- -->)?<br\/>(<!-- -->)?second line<\/p>/);
+    expect(text).toMatch(/First line\nsecond line\n\nAnother paragraph/);
+  });
+
+  it("writes markup in the words as text, never as markup", async () => {
+    const markup = '<a href="https://elsewhere.test">here</a> & <script>alert(1)</script>';
+    const blocks = wording(PLAIN, { subject: markup, body: markup });
+    const { html, text } = await render(PLAIN, blocks);
+    expect(html).not.toMatch(/<script|<a /);
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(text).toContain("<script>alert(1)</script>");
+  });
+
+  it("puts a subject written over several lines on one", async () => {
+    const subject = "  A subject\r\nBcc: someone@elsewhere.test\n ";
+    const blocks = wording(PLAIN, { subject });
+    await expect(render(PLAIN, blocks)).resolves.toMatchObject({
+      subject: "A subject Bcc: someone@elsewhere.test",
+    });
+  });
+
+  it.each(["subject", "body"])("fails when its %s is missing", async (part) => {
+    const blocks = Object.fromEntries(
+      Object.entries(wording(PLAIN)).filter(([key]) => !key.endsWith(part)),
+    );
+    await expect(render(PLAIN, blocks)).rejects.toThrow(
+      'There is no wording for the message "system.test_email"',
+    );
+  });
+
+  it("fails when its subject is blank", async () => {
+    const blocks = wording(PLAIN, { subject: " \n " });
+    await expect(render(PLAIN, blocks)).rejects.toThrow("There is no wording");
+  });
+
+  it("shows nothing its template does not carry", async () => {
+    const data = { code: "481516", link: ADDRESS, note: "private" };
+    const { html, text } = await render(PLAIN, wording(PLAIN), data);
+    for (const value of Object.values(data)) expect(seen(html) + text).not.toContain(value);
+  });
+});
+
+describe("a message that carries a code", () => {
+  it("shows it after the words, in both parts", async () => {
+    const { html, text } = await render(CODE, wording(CODE), { code: "481516", link: ADDRESS });
+    expect(seen(html)).toMatch(/The first paragraph\.481516/);
+    expect(text).toMatch(/The first paragraph\.\n\n481516/);
+    expect(text.match(/481516/g)).toHaveLength(1);
+    expect(html + text).not.toContain("example.test/host");
+  });
+
+  it.each<Notification["data"]>([{}, { code: "" }])("fails without one: %j", async (data) => {
+    await expect(render(CODE, wording(CODE), data)).rejects.toThrow(
+      'The message "account.code_requested" has no code to carry',
+    );
+  });
+});
+
+describe("a message that carries a link", () => {
+  it("shows the address itself, as a link and as text", async () => {
+    const { html, text } = await render(LINK, wording(LINK), { link: ADDRESS });
+    const escaped = ADDRESS.replace("&", "&amp;");
+    expect(html).toContain(`<a href="${escaped}">${escaped}</a>`);
+    expect(text).toContain(ADDRESS);
+  });
+
+  it.each<Notification["data"]>([
+    {},
+    { link: "/host/agreement" },
+    { link: "javascript:alert(1)" },
+    { link: "data:text/html,x" },
+    { code: "481516" },
+  ])("fails without a web address: %j", async (data) => {
+    await expect(render(LINK, wording(LINK), data)).rejects.toThrow("has no link to carry");
+  });
+});

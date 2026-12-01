@@ -2,7 +2,13 @@
 import { FIELD_SET_KEYS, OVERRIDE_TARGETS } from "@travelkind/core";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { contentBlock, contentOverride, fieldSet } from "../../../src/schema/content";
+import {
+  contentBlock,
+  contentHistory,
+  contentOverride,
+  fieldSet,
+} from "../../../src/schema/content";
+import { isNeverRewritten } from "./kept";
 import { migratedDatabase } from "./migrated";
 
 const database = migratedDatabase();
@@ -20,6 +26,42 @@ describe("content_block", () => {
     await expect(add("home.lead")).resolves.toBe("accepted");
     await expect(add("home.other")).resolves.toBe("accepted");
     await expect(add("home.lead")).resolves.toBe("content_block_key_unique");
+  });
+});
+
+describe("content_history", () => {
+  const VERSION = {
+    subjectType: "content_block",
+    subjectId: "00000000-0000-4000-8000-000000000001",
+    version: 1,
+    content: { key: "home.lead", body: "[placeholder]" },
+  } as const;
+  const add = (values: Partial<typeof contentHistory.$inferInsert> = {}) =>
+    database.refusal((s) => s.insert(contentHistory).values({ ...VERSION, ...values }));
+
+  it("keeps each version of a record once", async () => {
+    await expect(add()).resolves.toBe("accepted");
+    await expect(add({ version: 2 })).resolves.toBe("accepted");
+    await expect(add({ subjectType: "content_override" })).resolves.toBe("accepted");
+    await expect(add()).resolves.toBe("content_history_version_once");
+  });
+
+  it("refuses a kind of record core does not list", async () => {
+    await expect(
+      database.refusal((session) =>
+        session.execute(
+          sql`INSERT INTO content_history (subject_type, subject_id, version, content)
+              VALUES ('field_set', ${VERSION.subjectId}, 1, '{}')`,
+        ),
+      ),
+    ).resolves.toBe("content_history_subject_known");
+  });
+
+  isNeverRewritten(database, {
+    name: "content_history",
+    column: "subject_type",
+    holds: "content_block",
+    save: () => database.write((s) => s.insert(contentHistory).values(VERSION)),
   });
 });
 

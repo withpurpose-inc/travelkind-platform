@@ -91,7 +91,16 @@ describe("the stack, started from nothing", () => {
     const inbox = `http://${await stack.address("mailpit", 8025)}`;
     await vi.waitFor(async () => {
       const found = await fetch(`${inbox}/api/v1/search?query=to:${RECIPIENT}`);
-      expect(await found.json()).toMatchObject({ messages_count: 1 });
+      // The wording the release step published, marked as not yet TravelKind's.
+      expect(await found.json()).toMatchObject({
+        messages_count: 1,
+        messages: [
+          {
+            Subject: "[Subject — TravelKind to supply: the operator's test email]",
+            Snippet: expect.stringContaining("[Body — TravelKind to supply"),
+          },
+        ],
+      });
     }, PATIENCE);
   });
 
@@ -104,7 +113,7 @@ describe("the stack, started from nothing", () => {
 
   it("releases again without harm", async () => {
     await expect(stack.run("release", "sh", "release.sh")).resolves.toMatchObject({
-      stdout: expect.stringContaining("Job queues are ready."),
+      stdout: expect.stringContaining("The wording is in place (0 added)."),
     });
   });
 });

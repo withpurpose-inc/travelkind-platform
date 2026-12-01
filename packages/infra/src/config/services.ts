@@ -1,6 +1,7 @@
 // The app's services, wired to the adapters the settings ask for. Apps get these
 // and never the database or an adapter itself (docs/02 §2).
 import {
+  createContentRepository,
   createDatabase,
   createHealthDatabase,
   createNotificationRepository,
@@ -10,11 +11,11 @@ import { createPgBossJobQueue } from "../adapters/jobs/pg-boss";
 import { MAINTENANCE_SECONDS } from "../adapters/jobs/pg-boss/boss";
 import { createHealthChecks } from "../health/checks";
 import { notificationHandlers } from "../jobs/notification-handlers";
-import { placeholderMessage } from "../jobs/placeholder-message";
 import { queueTestEmail } from "../jobs/test-email";
 import { createJobTrigger } from "../jobs/trigger-access";
 import { drainSoon, triggeredRun } from "../jobs/triggered-run";
 import { runWorker } from "../jobs/worker-run";
+import { createMessageRenderer } from "../messages/render";
 import { createEmailSender } from "./email-sender";
 import { ConfigError, type Config } from "./load-config";
 
@@ -44,7 +45,7 @@ export function createServices(config: Config, { report }: Options) {
     transaction,
     notifications,
     sender: createEmailSender(config.email),
-    render: placeholderMessage,
+    render: createMessageRenderer({ transaction, content: createContentRepository() }),
     report,
   });
   // Only in trigger mode.

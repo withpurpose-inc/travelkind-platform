@@ -1,18 +1,11 @@
 // The release command itself, as a release runs it: built (before the tests
 // start, by tools/integration-build.mjs), then run with Node.
-import { execFile } from "node:child_process";
-import path from "node:path";
-import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase, query, type TestDatabase } from "../../../../../tools/test-database";
 import { QUEUES } from "../../../src/jobs/queues";
+import { failsWithoutADatabase, releaseCommand } from "../release/release-command";
 
-const run = promisify(execFile);
-const infra = path.resolve(import.meta.dirname, "../../..");
-const command = path.join(infra, "dist/setup-jobs.js");
-
-const setUp = (url: string | undefined) =>
-  run(process.execPath, [command], { env: { ...process.env, DATABASE_URL: url } });
+const setUp = releaseCommand("setup-jobs.js");
 
 let server: TestDatabase;
 beforeEach(async () => {
@@ -38,19 +31,5 @@ describe("the job setup command", () => {
     expect(await queues()).toEqual(Object.keys(QUEUES).sort());
   });
 
-  it("fails, saying why, without a database address", async () => {
-    await expect(setUp(undefined)).rejects.toMatchObject({
-      code: 1,
-      stderr: expect.stringContaining("DATABASE_URL is not set"),
-    });
-  });
-
-  it("fails, saying why, when the database can't be reached", async () => {
-    const missing = new URL(server.url);
-    missing.pathname = "/tk_test_missing";
-    await expect(setUp(missing.toString())).rejects.toMatchObject({
-      code: 1,
-      stderr: expect.stringContaining("does not exist"),
-    });
-  });
+  failsWithoutADatabase(setUp, () => server.url);
 });
