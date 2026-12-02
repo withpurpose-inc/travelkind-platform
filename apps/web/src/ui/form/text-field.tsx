@@ -1,6 +1,6 @@
 // A labelled box to type in.
 import { useId, type ComponentProps } from "react";
-import { faulty } from "./form-message";
+import { faulty } from "./fault";
 
 type Props = Omit<ComponentProps<"input">, "id"> &
   // `fault` names the message that says what is wrong with this field.

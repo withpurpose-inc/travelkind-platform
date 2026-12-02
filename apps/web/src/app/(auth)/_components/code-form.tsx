@@ -5,10 +5,11 @@ import { useActionState } from "react";
 import { accountCopy } from "@/features/account/copy";
 import { NOTHING_SENT } from "@/features/account/form-state";
 import { enterCode, sendNewCode } from "../actions";
-import { ErrorMessage, useFormFault } from "./form-message";
-import { PendingButton } from "./pending-button";
+import { useFormFault } from "@/ui/form/fault";
+import { ErrorMessage } from "./form-message";
+import { PendingButton } from "@/ui/form/pending-button";
 import { SubmitButton } from "./submit-button";
-import { TextField } from "./text-field";
+import { TextField } from "@/ui/form/text-field";
 
 export function CodeForm() {
   const [entered, enter] = useActionState(enterCode, NOTHING_SENT);
@@ -32,7 +33,12 @@ export function CodeForm() {
         <SubmitButton>{submit}</SubmitButton>
       </form>
       <form action={ask} className="mt-4">
-        <PendingButton className="tap-target text-small text-link underline">{again}</PendingButton>
+        <PendingButton
+          pendingLabel={accountCopy.sending}
+          className="tap-target text-small text-link underline"
+        >
+          {again}
+        </PendingButton>
         {asked.sent && (
           <p role="status" className="text-note">
             {sentAgain}

@@ -1,6 +1,6 @@
 // The email address, as both account forms ask for it.
 import { accountCopy } from "@/features/account/copy";
-import { TextField } from "./text-field";
+import { TextField } from "@/ui/form/text-field";
 
 export function EmailField({ value, fault }: Readonly<{ value?: string; fault?: string }>) {
   return (

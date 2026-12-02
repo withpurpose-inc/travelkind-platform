@@ -5,11 +5,21 @@ import * as audit from "../../../src/schema/audit";
 import * as auth from "../../../src/schema/auth";
 import * as content from "../../../src/schema/content";
 import * as identity from "../../../src/schema/identity";
+import * as invitations from "../../../src/schema/invitation";
 import * as notifications from "../../../src/schema/notification";
 import * as organisations from "../../../src/schema/organisation";
 import * as rateLimits from "../../../src/schema/rate-limit";
 
-const MODULES = [audit, auth, content, identity, notifications, organisations, rateLimits];
+const MODULES = [
+  audit,
+  auth,
+  content,
+  identity,
+  invitations,
+  notifications,
+  organisations,
+  rateLimits,
+];
 
 export const TABLES = MODULES.flatMap((module) => Object.values(module))
   .filter((value) => is(value, PgTable))

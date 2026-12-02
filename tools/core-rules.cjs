@@ -10,6 +10,8 @@ const LEVELS = [
   // What the operator's commands do, which uses the sign-in rules.
   ["operator"],
   ["organisation", "account"],
+  // What makes an address one that can sign in as an Admin.
+  ["invitation"],
   ["identity", "content", "notification", "audit"],
   ["ports", "privacy", "placeholder", "brand"],
 ];

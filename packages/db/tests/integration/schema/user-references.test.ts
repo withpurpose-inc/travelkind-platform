@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { auditEvent } from "../../../src/schema/audit";
 import { contentBlock, contentHistory, contentOverride } from "../../../src/schema/content";
 import { authIdentity, user, userRole } from "../../../src/schema/identity";
+import { adminInvitation } from "../../../src/schema/invitation";
 import { notification } from "../../../src/schema/notification";
 import { organisationMember } from "../../../src/schema/organisation";
 import type { Session } from "../../../src/transaction";
@@ -58,6 +59,12 @@ const REFERENCES: Readonly<Record<string, Naming>> = {
       version: 1,
       content: {},
       changedBy,
+    }),
+  admin_invitation_invited_by_user_id_fk: (session, invitedBy) =>
+    session.insert(adminInvitation).values({
+      email: "guest@example.test",
+      invitedBy,
+      expiresAt: new Date("2030-01-01T00:00:00Z"),
     }),
   content_override_updated_by_user_id_fk: (session, updatedBy) =>
     session

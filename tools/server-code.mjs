@@ -7,5 +7,5 @@ export const SERVER_CODE = [
   "packages/infra/src/adapters/auth/better-auth/**/*.ts",
   "packages/infra/src/adapters/email/smtp/**/*.ts",
   "packages/infra/src/adapters/jobs/pg-boss/**/*.ts",
-  "packages/infra/src/config/{account,operator,operator-command,publish-content,seed,services}.ts",
+  "packages/infra/src/config/{account,invitations,operator,operator-command,publish-content,seed,services}.ts",
 ];

@@ -1,6 +1,7 @@
 // What the use cases of signing in need from outside, each taking what it uses.
 import type { AuditLog } from "../audit";
 import type { AuthIdentityRepository, Role, UserRepository } from "../identity";
+import type { InvitationRepository } from "../invitation";
 import type { NotificationRepository } from "../notification";
 import type { AuthProvider, JobQueue, RateLimiter, Transaction } from "../ports";
 
@@ -9,6 +10,7 @@ export type AccountDependencies = Readonly<{
   transaction: Transaction;
   users: UserRepository;
   identities: AuthIdentityRepository;
+  invitations: InvitationRepository;
   limiter: RateLimiter;
   notifications: Pick<NotificationRepository<Role>, "add">;
   jobs: JobQueue;

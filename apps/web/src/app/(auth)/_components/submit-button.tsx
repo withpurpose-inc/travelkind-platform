@@ -1,12 +1,8 @@
-// A form's main button.
+// A sign-in form's main button.
 import type { ReactNode } from "react";
-import { ACTION_STYLE } from "@/ui/action-style";
-import { PendingButton } from "./pending-button";
+import { accountCopy } from "@/features/account/copy";
+import { SubmitButton as FormSubmitButton } from "@/ui/form/submit-button";
 
 export function SubmitButton({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <PendingButton arrow className={`${ACTION_STYLE} w-full text-left`}>
-      {children}
-    </PendingButton>
-  );
+  return <FormSubmitButton pendingLabel={accountCopy.sending}>{children}</FormSubmitButton>;
 }

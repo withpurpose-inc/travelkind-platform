@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { hasRole, requireRole } from "@/server/guard";
 import { Eyebrow } from "@/ui/eyebrow";
 import { SectionHeading } from "@/ui/section-heading";
-import { AREAS } from "./areas";
+import { PageLink } from "@/ui/page-link";
+import { AREA_PAGES, AREAS } from "./areas";
 import { rolesCopy } from "./copy";
 
 export function areaStart(role: Role) {
@@ -14,13 +15,25 @@ export function areaStart(role: Role) {
   async function generateMetadata(): Promise<Metadata> {
     return (await hasRole(role)) ? { title } : {};
   }
+  const pages = AREA_PAGES[role];
   async function Page() {
     await requireRole(role, home);
     return (
       <section className="page-column py-12 wrap-anywhere wide:py-16">
         <Eyebrow>{eyebrow}</Eyebrow>
         <SectionHeading level={1}>{title}</SectionHeading>
-        <p className="max-w-152.5">{rolesCopy.dashboardBody}</p>
+        <p className="mb-6 max-w-152.5">{rolesCopy.dashboardBody}</p>
+        {pages && (
+          <ul className="flex flex-col gap-2">
+            {pages.map(({ href, label }) => (
+              <li key={href}>
+                <PageLink href={href} className="tap-target text-link underline">
+                  {label}
+                </PageLink>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     );
   }

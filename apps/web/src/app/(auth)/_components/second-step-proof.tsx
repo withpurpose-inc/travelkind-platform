@@ -9,9 +9,10 @@ import { NOTHING_SENT } from "@/features/account/form-state";
 import { routes } from "@/features/site/routes";
 import { PageLink } from "@/ui/page-link";
 import { passSecondStep } from "../actions";
-import { ErrorMessage, useFormFault } from "./form-message";
+import { useFormFault } from "@/ui/form/fault";
+import { ErrorMessage } from "./form-message";
 import { SubmitButton } from "./submit-button";
-import { TextField } from "./text-field";
+import { TextField } from "@/ui/form/text-field";
 
 const { enter } = accountCopy.secondStep;
 

@@ -14,42 +14,10 @@ import {
   test,
 } from "./account";
 import { violations } from "./fixtures";
-import { grant, join, type Visitor } from "./people";
+import { field, newAdmin, otherThan, setUpSecondStep, start } from "./admin";
+import type { Visitor } from "./people";
 
 const { setUp, enter } = copy.secondStep;
-const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
-// The address an authenticator app is given for a key, as the library makes it.
-const addressFor = (secret: string) => `otpauth://totp/test?secret=${secret}&digits=6&period=30`;
-// A code that is not the one given.
-const otherThan = (code: string) => `${code.slice(0, -1)}${(Number(code.at(-1)) + 1) % 10}`;
-
-// An Admin with nothing set up, at the page that sets it up.
-async function newAdmin({ person, mail }: Visitor) {
-  const email = await join({ person, mail });
-  await grant({ person, mail }, email, "admin");
-  return email;
-}
-
-// What the page shows once started: the key for an authenticator app, and the
-// backup codes.
-async function start(page: Page) {
-  await expect(page).toHaveURL(/\/second-step$/);
-  await button(page, setUp.start).click();
-  const key = page.getByRole("definition");
-  await expect(key).toBeVisible();
-  const backupCodes = await page.getByRole("main").getByRole("listitem").allTextContents();
-  const secret = String(await key.textContent());
-  return { secret, uri: addressFor(secret), backupCodes };
-}
-
-// Starts it, and sets it up with the code the app shows.
-async function setUpSecondStep(page: Page) {
-  const shown = await start(page);
-  await field(page, setUp.confirmLabel).fill(authenticatorCode(shown.uri));
-  await button(page, setUp.confirmSubmit).click();
-  return shown;
-}
-
 // Signs in again with an emailed code, as far as the second step.
 async function signInAgain(
   page: Page,

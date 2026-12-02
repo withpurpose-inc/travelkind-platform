@@ -27,15 +27,21 @@ function mailbox() {
       return address;
     },
     sentTo: async (address: string) => (await to(address).caught()).length,
-    // The code in the next message to arrive for the address.
-    async nextCode(address: string) {
-      let code: string | undefined;
+    // The text of the next message to arrive for the address.
+    async nextText(address: string) {
+      let text: string | undefined;
       await expect(async () => {
         const mail = (await to(address).caught()).find(({ MessageID }) => !read.has(MessageID));
-        code = mail && CODE.exec(mail.Text)?.[0];
-        expect(code).toBeDefined();
+        expect(mail).toBeDefined();
         read.add(mail!.MessageID);
+        text = mail!.Text;
       }).toPass(PATIENCE);
+      return text!;
+    },
+    // The code in the next message to arrive for the address.
+    async nextCode(address: string) {
+      const code = CODE.exec(await this.nextText(address))?.[0];
+      expect(code).toBeDefined();
       return code!;
     },
     async empty() {

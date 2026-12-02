@@ -5,11 +5,19 @@ import { ROLES, type Role } from "@travelkind/core";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { invitationsCopy } from "@/features/invitations/copy";
 import { AREAS } from "@/features/roles/areas";
+import { routes } from "@/features/site/routes";
 import { render, texts } from "../site/render";
 
 const visitor = vi.hoisted(() => vi.fn());
 vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
+// What a page of an area asks of the services, answered with nothing to show.
+vi.mock("@/server/services", () => ({
+  getServices: () => ({
+    invitations: { list: async () => ({ outcome: "listed", invitations: [] }) },
+  }),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirected to ${to}`);
@@ -18,6 +26,11 @@ vi.mock("next/navigation", () => ({
     throw new Error("no such page");
   },
 }));
+
+// What a page that is not the start of its area is titled.
+const OWN_TITLES: Readonly<Record<string, string>> = {
+  [routes.adminUsers]: invitationsCopy.title,
+};
 
 type Page = {
   default: () => Promise<ReactNode>;
@@ -97,7 +110,9 @@ describe.each(PAGES)("$path", ({ path, role, page }) => {
       signedIn(...roles);
       const { title } = await page.generateMetadata();
       const shown = await render(await page.default());
-      expect(title).toBe(AREAS[role].title);
+      const expected = path === AREAS[role].home ? AREAS[role].title : OWN_TITLES[path];
+      expect(expected, `a title for ${path}`).toBeDefined();
+      expect(title).toBe(expected);
       expect(texts(shown, "h1")).toEqual([title]);
     }
   });

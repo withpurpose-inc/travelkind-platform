@@ -19,6 +19,7 @@ import {
 import {
   createAuditLog,
   createAuthIdentityRepository,
+  createInvitationRepository,
   createRateLimiter,
   createUserRepository,
 } from "@travelkind/db";
@@ -36,6 +37,7 @@ export function accountUseCases(given: Dependencies) {
     ...given,
     users: createUserRepository(),
     identities: createAuthIdentityRepository(),
+    invitations: createInvitationRepository(),
     limiter: createRateLimiter(given.transaction),
     audit: createAuditLog(),
     now: () => new Date(),

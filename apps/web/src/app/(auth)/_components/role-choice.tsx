@@ -1,7 +1,7 @@
 // What the person is here to do.
 import { REGISTRATION_ROLES, type RegistrationRole } from "@travelkind/core";
 import { accountCopy } from "@/features/account/copy";
-import { faulty } from "./form-message";
+import { faulty } from "@/ui/form/fault";
 
 type Props = Readonly<{ chosen: RegistrationRole; fault?: string }>;
 

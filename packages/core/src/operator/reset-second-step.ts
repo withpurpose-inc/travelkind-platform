@@ -1,8 +1,7 @@
 // Taking an Admin's second step away, for whoever runs the deployment, when the
 // Admin has lost the device and the backup codes (docs/02, ADR-03).
-import { typedAddress } from "../account";
 import { SYSTEM_ACTOR, type AuditLog } from "../audit";
-import type { Role, UserRepository } from "../identity";
+import { typedAddress, type Role, type UserRepository } from "../identity";
 import type { AuthProvider, Transaction } from "../ports";
 
 type Dependencies = Readonly<{

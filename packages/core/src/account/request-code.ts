@@ -1,8 +1,8 @@
 // Asking for a code, to register or to sign in (docs/02, ADR-03). The answer is
 // the same whether or not the address has an account.
-import { isRegistrationRole, SIGN_IN_CODE, type Role } from "../identity";
+import { isRegistrationRole, SIGN_IN_CODE, typedAddress, type Role } from "../identity";
+import { hasOpenInvitation } from "../invitation";
 import { queueSignInMessage } from "../notification";
-import { typedAddress } from "./address";
 import type { AccountDependencies } from "./dependencies";
 import { admitAttempt } from "./limits";
 
@@ -56,10 +56,11 @@ export function register(dependencies: AccountDependencies) {
   };
 }
 
-// Sends a code to sign in with to someone the app knows in some role. Nothing is
-// made or sent for anyone else: registering is how they begin.
+// Sends a code to sign in with to someone the app knows in some role, or whom an
+// Admin has invited. Nothing is made or sent for anyone else: registering is how
+// they begin.
 export function askForCode(dependencies: AccountDependencies) {
-  const { auth, transaction, users, limiter } = dependencies;
+  const { auth, transaction, users, invitations, limiter, now } = dependencies;
   return async (typed: string, client: string): Promise<CodeRequest> => {
     const email = typedAddress(typed);
     if (email === undefined) return { outcome: "invalid", field: "email" };
@@ -68,7 +69,10 @@ export function askForCode(dependencies: AccountDependencies) {
     const known = await transaction.run(async (context) => {
       const user = await users.findByEmail(context, email);
       const [role] = user ? await users.rolesOf(context, user.id) : [];
-      return user && role && { email, role, userId: user.id };
+      if (user && role) return { email, role, userId: user.id };
+      // Someone invited has the Admin role to take up, whoever they are now.
+      const invited = await hasOpenInvitation({ invitations }, context, email, now());
+      return invited ? { email, role: "admin" as const, userId: user?.id } : undefined;
     });
     if (known) {
       // A person saved by an invitation, or known to an earlier provider, has no

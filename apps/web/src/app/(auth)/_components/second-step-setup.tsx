@@ -7,9 +7,10 @@ import { accountCopy } from "@/features/account/copy";
 import { NOTHING_SENT } from "@/features/account/form-state";
 import { keyOf, SETUP_INTENT } from "@/features/account/second-step-setup";
 import { setUpSecondStep } from "../actions";
-import { ErrorMessage, useFormFault } from "./form-message";
+import { useFormFault } from "@/ui/form/fault";
+import { ErrorMessage } from "./form-message";
 import { SubmitButton } from "./submit-button";
-import { TextField } from "./text-field";
+import { TextField } from "@/ui/form/text-field";
 
 const { setUp } = accountCopy.secondStep;
 const SUBHEADING = "mb-3 text-small font-semibold";

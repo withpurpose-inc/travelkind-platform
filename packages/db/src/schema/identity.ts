@@ -1,9 +1,8 @@
 // Who a person is and what they can do. The app owns this, whichever auth
 // provider signs them in (ADR-03).
 import { ROLES } from "@travelkind/core";
-import { sql } from "drizzle-orm";
 import { check, index, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
-import { changeable, createdAt, holdsOneOf, moment } from "./columns";
+import { changeable, createdAt, holdsOneOf, isKeptAddress, moment } from "./columns";
 
 export const user = pgTable(
   "user",
@@ -14,15 +13,8 @@ export const user = pgTable(
     // Empty at sign-up. Filled from the profile or the first application.
     name: text("name"),
   },
-  // One spelling per address, so that the unique constraint means one account:
-  // lower case, and only visible ASCII characters ("!" to "~"), which is what
-  // the email port sends to.
-  (table) => [
-    check(
-      "user_email_normalised",
-      sql`${table.email} = lower(${table.email}) AND ${table.email} ~ '^[!-~]+$'`,
-    ),
-  ],
+  // One spelling per address, so that the unique constraint means one account.
+  (table) => [check("user_email_normalised", isKeptAddress(table.email))],
 );
 
 // Links a user to the auth provider's own record of them.

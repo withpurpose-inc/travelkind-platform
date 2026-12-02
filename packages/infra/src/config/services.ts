@@ -22,6 +22,7 @@ import { drainSoon, triggeredRun } from "../jobs/triggered-run";
 import { runWorker } from "../jobs/worker-run";
 import { createMessageRenderer } from "../messages/render";
 import { accountUseCases } from "./account";
+import { invitationUseCases } from "./invitations";
 import { operatorUseCases } from "./operator";
 import { createAuthProvider } from "./auth-provider";
 import { createEmailSender } from "./email-sender";
@@ -106,6 +107,13 @@ export function createServices(
     // Registering, signing in and out, and who a request is from.
     account: accountUseCases({
       auth,
+      transaction,
+      notifications,
+      jobs,
+      onMessageQueued: () => afterResponse(runJobsSoon),
+    }),
+    // Inviting Admins, and taking an invitation back.
+    invitations: invitationUseCases({
       transaction,
       notifications,
       jobs,

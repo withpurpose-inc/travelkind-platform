@@ -5,6 +5,7 @@ import {
   StaleWriteError,
   transactionHandles,
   type AccountDependencies,
+  type AdminInvitation,
   type AuditEvent,
   type AuthProvider,
   type Cookie,
@@ -127,6 +128,42 @@ export function inMemory(...people: Person[]) {
       return links.get(subject);
     },
   };
+  // Admin invitations by ID, in the order they were made.
+  const invites = new Map<string, AdminInvitation>();
+  const invitations: AccountDependencies["invitations"] = {
+    async add(context, { email, invitedBy, expiresAt }) {
+      handles.stateOf(context);
+      const taken = [...invites.values()].some(
+        (one) => one.email === email && one.status === "pending",
+      );
+      if (taken) return undefined;
+      const invitation = {
+        id: `i${invites.size + 1}`,
+        email,
+        invitedBy,
+        createdAt: NOW,
+        expiresAt,
+        status: "pending",
+      } as const;
+      invites.set(invitation.id, invitation);
+      return invitation;
+    },
+    async findPending(context, email) {
+      handles.stateOf(context);
+      return [...invites.values()].find((one) => one.email === email && one.status === "pending");
+    },
+    async list(context, limit) {
+      handles.stateOf(context);
+      return [...invites.values()].reverse().slice(0, limit);
+    },
+    async settle(context, id, status, at) {
+      handles.stateOf(context);
+      const found = invites.get(id);
+      if (found?.status !== "pending") return false;
+      invites.set(id, { ...found, status, settledAt: at });
+      return true;
+    },
+  };
   const events: AuditEvent<Role>[] = [];
   const messages: NotificationDraft<Role>[] = [];
   // Every attempt counted, and which are to be refused.
@@ -138,6 +175,7 @@ export function inMemory(...people: Person[]) {
     transaction,
     users,
     identities,
+    invitations,
     limiter: {
       admit: vi.fn(async (key: string, limit: RateLimit) => {
         counted.push({ key, limit });
@@ -161,7 +199,18 @@ export function inMemory(...people: Person[]) {
     onMessageQueued: vi.fn(),
     now: () => NOW,
   } satisfies AccountDependencies;
-  return { ...dependencies, saved, roles, links, accounts, events, messages, counted, refusing };
+  return {
+    ...dependencies,
+    saved,
+    roles,
+    links,
+    accounts,
+    invites,
+    events,
+    messages,
+    counted,
+    refusing,
+  };
 }
 
 export type Memory = ReturnType<typeof inMemory>;

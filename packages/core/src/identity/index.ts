@@ -3,6 +3,7 @@
 export { asciiAddress, normaliseEmail } from "./email";
 export type { Actor, AuthIdentity, ProviderSubject, Scope, User, UserDraft } from "./model";
 export { holdsRole, type Policy } from "./policy";
+export { typedAddress } from "./typed-address";
 export type { AuthIdentityRepository, UserRepository } from "./repository";
 export {
   byRank,

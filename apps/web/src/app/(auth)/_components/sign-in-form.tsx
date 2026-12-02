@@ -6,7 +6,8 @@ import { accountCopy } from "@/features/account/copy";
 import { NOTHING_SENT } from "@/features/account/form-state";
 import { askForSignInCode } from "../actions";
 import { EmailField } from "./email-field";
-import { ErrorMessage, useFormFault } from "./form-message";
+import { useFormFault } from "@/ui/form/fault";
+import { ErrorMessage } from "./form-message";
 import { NextStep } from "./next-step";
 import { SubmitButton } from "./submit-button";
 

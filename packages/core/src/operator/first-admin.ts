@@ -1,8 +1,7 @@
 // The first Admin, made by whoever runs the deployment. Admins are otherwise made
 // by invitation, which needs one to send it (docs/04, docs/02 ADR-03).
-import { typedAddress } from "../account";
 import { SYSTEM_ACTOR, type AuditLog } from "../audit";
-import type { Role, UserRepository } from "../identity";
+import { typedAddress, type Role, type UserRepository } from "../identity";
 import type { Transaction } from "../ports";
 
 type Dependencies = Readonly<{

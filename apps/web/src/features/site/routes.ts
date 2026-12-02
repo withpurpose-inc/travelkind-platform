@@ -10,10 +10,12 @@ export const routes = {
   signUp: "/sign-up",
   enterCode: "/enter-code",
   secondStep: "/second-step",
+  acceptInvite: "/accept-invite",
   // Each role's own area (docs/04).
   volunteer: "/volunteer",
   host: "/host",
   admin: "/admin",
+  adminUsers: "/admin/users",
   contact: "/contact",
   terms: "/terms",
   privacy: "/privacy",

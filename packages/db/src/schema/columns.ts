@@ -16,6 +16,12 @@ export const changeable = () => ({
   version: integer("version").notNull().default(1),
 });
 
+// For a check that an address is kept in the one spelling that makes one account
+// one address: lower case, and only visible ASCII characters ("!" to "~"), which
+// is what the email port sends to.
+export const isKeptAddress = (column: AnyPgColumn) =>
+  sql`${column} = lower(${column}) AND ${column} ~ '^[!-~]+$'`;
+
 // For a check that a column holds one of the values core lists. The values are
 // written into the migration, so a change to a list needs a new migration.
 export const holdsOneOf = (column: AnyPgColumn, values: ReadonlyArray<string>) => {

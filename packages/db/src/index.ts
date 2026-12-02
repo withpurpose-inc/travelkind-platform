@@ -5,6 +5,7 @@ export { createAuditLog } from "./repositories/audit";
 export { createAuthIdentityRepository } from "./repositories/auth-identity";
 export { createContentRepository } from "./repositories/content";
 export { createFormRepository } from "./repositories/form";
+export { createInvitationRepository } from "./repositories/invitation";
 export { createNotificationRepository } from "./repositories/notification";
 export { createOrganisationRepository } from "./repositories/organisation";
 export { createRateLimiter } from "./repositories/rate-limit";

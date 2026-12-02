@@ -3,12 +3,13 @@
 import {
   isRegistrationRole,
   SIGN_IN_CODE,
+  typedAddress,
   type ProviderSubject,
   type RegistrationRole,
 } from "../identity";
+import { hasOpenInvitation, takeUpInvitation } from "../invitation";
 import type { Cookie, SentCookies, TransactionContext } from "../ports";
 import { accountUser } from "./account-user";
-import { typedAddress } from "./address";
 import type { AccountDependencies } from "./dependencies";
 import { admitAttempt } from "./limits";
 
@@ -43,13 +44,16 @@ async function admitPerson(
   context: TransactionContext,
   { account, email, role }: Person,
 ): Promise<boolean> {
-  const { users, audit } = dependencies;
+  const { users, audit, now } = dependencies;
   let found = await accountUser(dependencies, context, account, email);
-  if (found.outcome === "nobody" && role) {
+  // Registering, or an invitation, is what makes a user of someone new.
+  const invited =
+    found.outcome === "nobody" && (await hasOpenInvitation(dependencies, context, email, now()));
+  if (found.outcome === "nobody" && (role || invited)) {
     const added = await users.add(context, { email });
     if (added) {
       await audit.record(context, {
-        actorRole: role,
+        actorRole: role ?? "admin",
         actorUserId: added.id,
         action: "user.created",
         entityType: "user",
@@ -74,16 +78,20 @@ async function admitPerson(
       after: { role },
     });
   }
+  // Whoever invited them gave them the Admin role to take up.
+  await takeUpInvitation(dependencies, context, user, now());
   return true;
 }
 
 export function confirmCode(dependencies: AccountDependencies) {
   const { auth, transaction, users, limiter } = dependencies;
 
-  const holdsARole = (email: string) =>
+  // Someone with a role, or whom an Admin has invited.
+  const mayBeSignedIn = (email: string) =>
     transaction.run(async (context) => {
       const user = await users.findByEmail(context, email);
-      return user ? (await users.rolesOf(context, user.id)).length > 0 : false;
+      if (user && (await users.rolesOf(context, user.id)).length > 0) return true;
+      return hasOpenInvitation(dependencies, context, email, dependencies.now());
     });
 
   return async (form: CodeForm, sent: SentCookies, client: string): Promise<CodeConfirmation> => {
@@ -95,8 +103,8 @@ export function confirmCode(dependencies: AccountDependencies) {
     if (role !== undefined && !isRegistrationRole(role)) return REFUSED;
     const attempt = { client, person: email };
     if (!(await admitAttempt(limiter, "codeCheck", attempt))) return { outcome: "limited" };
-    // With no role chosen, only someone known in one can sign in.
-    if (role === undefined && !(await holdsARole(email))) return REFUSED;
+    // With no role chosen, only someone known in one, or invited, can sign in.
+    if (role === undefined && !(await mayBeSignedIn(email))) return REFUSED;
     const signIn = await auth.signIn(email, code);
     if (signIn.outcome === "refused") return REFUSED;
     // The account is there, so this only answers with its ID.
