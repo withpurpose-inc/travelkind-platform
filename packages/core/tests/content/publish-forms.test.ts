@@ -66,5 +66,12 @@ describe("publishing the forms", () => {
         "- application version 3: older than version 4, which is published: raise the version",
       ].join("\n"),
     );
+    // The reasons, one by one, for whoever reports them differently.
+    await expect(failed).rejects.toMatchObject({
+      reasons: [
+        "organisation_details version 1: published already with other content: raise the version",
+        "application version 3: older than version 4, which is published: raise the version",
+      ],
+    });
   });
 });

@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { repoRoot } from "./repo-files.mjs";
+import { repoRoot, unmeasured } from "./repo-files.mjs";
 
 const NOTHING_TO_ADD = "No schema changes, nothing to migrate";
 // Long enough for a slow machine; the tool must never be left waiting.
@@ -30,6 +30,7 @@ export function findDrift(databasePackage) {
       cwd: scratch,
       encoding: "utf8",
       input: "",
+      env: unmeasured(),
       timeout: TIME_LIMIT,
     });
     // Only a clear "nothing to do" passes. The exit code can't be trusted: the

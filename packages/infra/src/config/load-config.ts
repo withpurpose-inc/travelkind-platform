@@ -13,9 +13,12 @@ import { APP_ENVS, policyFor } from "./policy";
 type Environment = Readonly<Record<string, string | undefined>>;
 
 export class ConfigError extends Error {
-  constructor(readonly problems: ReadonlyArray<string>) {
+  readonly problems: ReadonlyArray<string>;
+
+  constructor(problems: ReadonlyArray<string>) {
     super(["Invalid configuration:", ...problems.map((problem) => `- ${problem}`)].join("\n"));
     this.name = "ConfigError";
+    this.problems = problems;
   }
 }
 

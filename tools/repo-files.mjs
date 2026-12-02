@@ -24,6 +24,14 @@ export function listWorkspaces(root) {
     .filter((folder) => fs.existsSync(path.join(root, folder, "package.json")));
 }
 
+// The settings of a process that must not be measured for coverage: a tool of
+// someone else's, such as drizzle-kit, run to see what it says. Tests measure
+// commands of ours that run as processes (`autoAttachSubprocess`) by giving each
+// one a place to write its coverage in NODE_V8_COVERAGE; empty, it writes none.
+export const unmeasured = (environment = process.env) => {
+  return { ...environment, NODE_V8_COVERAGE: "" };
+};
+
 export function readJson(root, file) {
   return JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 }

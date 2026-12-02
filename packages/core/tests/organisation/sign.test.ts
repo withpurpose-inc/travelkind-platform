@@ -130,6 +130,26 @@ describe("signing the conditions", () => {
     expect(signed).toEqual([]);
   });
 
+  it("lets a failure that is no stale write through", async () => {
+    const memory = setUp();
+    const failing = {
+      ...memory.organisations,
+      activate: async () => {
+        throw new Error("the database is gone");
+      },
+    };
+    const { conditions } = conditionsMemory(version());
+    const { agreements } = agreementsMemory();
+    const sign = signConditions({
+      ...memory,
+      organisations: failing,
+      form: FORM,
+      conditions,
+      agreements,
+    });
+    await expect(sign(HOST, SIGNING)).rejects.toThrow("the database is gone");
+  });
+
   it("is stale when the organisation changed meanwhile", async () => {
     const memory = setUp();
     const raced = {

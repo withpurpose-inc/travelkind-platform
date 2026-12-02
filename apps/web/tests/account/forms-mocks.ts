@@ -8,8 +8,11 @@ import { newRequest, nextHeaders, request } from "./request";
 export const CLIENT = "203.0.113.7";
 
 class Redirected extends Error {
-  constructor(readonly to: string) {
+  readonly to: string;
+
+  constructor(to: string) {
     super(`redirected to ${to}`);
+    this.to = to;
   }
 }
 

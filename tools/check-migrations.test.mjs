@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findDrift, GENERATOR } from "./check-migrations.mjs";
 import { writeFixture } from "./fixture-files.mjs";
-import { repoRoot as repo } from "./repo-files.mjs";
+import { repoRoot as repo, unmeasured } from "./repo-files.mjs";
 
 const database = path.join(repo, "packages/db");
 // Inside the package, so the copied schema still finds its libraries.
@@ -19,7 +19,8 @@ const write = (file, content) => writeFixture(copy, file, content);
 const migrations = () => fs.readdirSync(path.join(copy, "drizzle")).sort();
 
 // Records the tables as they are now in a migration.
-const generate = (cwd) => spawnSync(process.execPath, [GENERATOR, "generate"], { cwd }).status;
+const generate = (cwd) =>
+  spawnSync(process.execPath, [GENERATOR, "generate"], { cwd, env: unmeasured() }).status;
 
 beforeEach(() => {
   fs.mkdirSync(scratch, { recursive: true });

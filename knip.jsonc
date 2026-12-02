@@ -4,7 +4,14 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "workspaces": {
     // The image's build runs this one: see the Dockerfile.
-    ".": { "entry": ["tools/run-with-actions-key.mjs"] },
+    ".": {
+      "entry": ["tools/run-with-actions-key.mjs"],
+      // The test scripts run vitest through tools/measured-run.mjs, which hides
+      // the configuration each one names.
+      "vitest": {
+        "config": ["vitest.config.mjs", "vitest.integration.config.mjs", "vitest.stack.config.mjs"],
+      },
+    },
     // The start-up files build.mjs bundles.
     "packages/infra": { "entry": ["bin/*.ts"] },
     "apps/web": {

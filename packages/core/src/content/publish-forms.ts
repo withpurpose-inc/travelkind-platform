@@ -6,9 +6,12 @@ import type { FormRepository } from "./repository";
 
 // Why nothing was published, one reason to a line.
 export class FormPublicationError extends Error {
-  constructor(readonly reasons: ReadonlyArray<string>) {
+  readonly reasons: ReadonlyArray<string>;
+
+  constructor(reasons: ReadonlyArray<string>) {
     super(["The forms can't be published:", ...reasons.map((reason) => `- ${reason}`)].join("\n"));
     this.name = "FormPublicationError";
+    this.reasons = reasons;
   }
 }
 

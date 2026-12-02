@@ -201,3 +201,27 @@ describe("the answers of a form, reviewed", () => {
     expect(texts(reviewed, "dd")).toContain("added");
   });
 });
+
+describe("the box to tick", () => {
+  const tick = (extra: object) =>
+    render(
+      <>
+        {FIELD_INPUTS.tick_box({ name: "agreed", label: "[Agreed]", required: false, ...extra })}
+      </>,
+    );
+
+  it("points to its help, and to what is wrong with it, both", async () => {
+    const page = await tick({ hint: "[Help]", fault: "problem-id" });
+    const box = page.querySelector("input")!;
+    expect(box.getAttribute("aria-describedby")).toBe(`problem-id ${box.id}-hint`);
+    expect(texts(page, `#${box.id}-hint`)).toEqual(["[Help]"]);
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("points to nothing, and shows no help, where it has none", async () => {
+    const box = (await tick({})).querySelector("input")!;
+    expect(box.hasAttribute("aria-describedby")).toBe(false);
+    expect(box.hasAttribute("aria-invalid")).toBe(false);
+    expect(document.querySelector("p[id$='-hint']")).toBeNull();
+  });
+});
