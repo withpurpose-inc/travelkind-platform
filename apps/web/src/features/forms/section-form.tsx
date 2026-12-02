@@ -76,6 +76,7 @@ export function SectionForm({
             {FIELD_INPUTS[type]({
               name: key,
               label: requiredFor === "signing" ? label : `${label} ${formsCopy.optional}`,
+              hint: wording.guidance,
               value: typed ?? (typeof saved === "string" ? saved : undefined),
               ticked: state.entries ? typed !== undefined : saved === true,
               fault: problem ? problemId(key) : undefined,

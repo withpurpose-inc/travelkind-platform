@@ -6,16 +6,13 @@ import { expect, test } from "./account";
 import { enrolledAdmin } from "./admin";
 import { violations } from "./fixtures";
 import { join } from "./people";
+import { database, runAlone } from "./shared-state";
 
 const { organisations: words, detail, notifications: log } = directoryCopy;
-const database = () => process.env.E2E_DATABASE_URL!;
 
 // Other tests add organisations and messages meanwhile, and the lists are of
 // everything: these run one at a time, on one screen size.
-test.describe.configure({ mode: "serial" });
-test.beforeEach(({}, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "the lists are shared by every test");
-});
+runAlone("the lists");
 
 const addOrganisation = (id: string, status: string, name: string) =>
   query(

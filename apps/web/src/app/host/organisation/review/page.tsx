@@ -1,4 +1,3 @@
-import { currentForm } from "@travelkind/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FormReview } from "@/features/forms/form-review";
@@ -24,13 +23,14 @@ export default async function ReviewOrganisation() {
   const own = await getServices().organisations.own(actor);
   // Nothing to review until something is saved.
   if (own.outcome !== "found") notFound();
+  const form = await getServices().wording.form("organisation_details");
   return (
     <section className="page-column max-w-195 py-12 wrap-anywhere wide:py-16">
       <PageLink href={routes.host} className="tap-target mb-6 text-note text-link">
         {organisationCopy.back}
       </PageLink>
       <SectionHeading level={1}>{review.title}</SectionHeading>
-      <FormReview form={currentForm("organisation_details")} answers={own.organisation.details} />
+      <FormReview form={form} answers={own.organisation.details} />
       <div className="flex flex-col gap-4">
         <ActionLink href={routes.hostOrganisation}>{review.edit}</ActionLink>
         {own.organisation.status === "ready_to_sign" && (

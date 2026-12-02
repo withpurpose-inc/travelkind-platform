@@ -20,5 +20,11 @@ export function FaultMessage({ id, children }: Readonly<{ id: string; children?:
 }
 
 // What marks a field as the one at fault: the name of the message saying why.
-export const faulty = (message?: string) =>
-  message === undefined ? {} : { "aria-invalid": true, "aria-describedby": message };
+// A field is also described by its hint, where it has one.
+export const faulty = (message?: string, hint?: string) => {
+  const described = [message, hint].filter(Boolean).join(" ");
+  return {
+    ...(message === undefined ? {} : { "aria-invalid": true }),
+    ...(described ? { "aria-describedby": described } : {}),
+  };
+};

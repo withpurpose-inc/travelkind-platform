@@ -13,7 +13,7 @@ const LEVELS = [
   // What makes an address one that can sign in as an Admin.
   ["invitation"],
   // The Host conditions, which Admin writes and Hosts sign.
-  ["conditions"],
+  ["conditions", "wording"],
   ["identity", "content", "notification", "audit"],
   ["ports", "privacy", "placeholder", "brand"],
 ];

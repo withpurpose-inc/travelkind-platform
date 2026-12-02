@@ -8,16 +8,13 @@ import { enrolledAdmin, field } from "./admin";
 import { completeDetails } from "./host-steps";
 import { violations } from "./fixtures";
 import { join } from "./people";
+import { database, runAlone } from "./shared-state";
 
 const { admin, sign } = conditionsCopy;
 
 // There is one current version for the whole app, which these tests change: they
 // run one at a time, on one screen size.
-test.describe.configure({ mode: "serial" });
-test.beforeEach(({}, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "one current version is shared by every test");
-});
-const database = () => process.env.E2E_DATABASE_URL!;
+runAlone("the current version");
 
 // Makes a version current by the database, as a release or an operator could.
 const publish = (label: string, body: string) =>

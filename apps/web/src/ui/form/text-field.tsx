@@ -5,18 +5,24 @@ export const CONTROL =
 // A labelled box to type in.
 import { useId, type ComponentProps } from "react";
 import { faulty } from "./fault";
-import { Labelled } from "./labelled";
+import { hintId, Labelled } from "./labelled";
 
 type Props = ComponentProps<"input"> &
   // `fault` names the message that says what is wrong with this field.
-  Readonly<{ name: string; label: string; fault?: string }>;
+  Readonly<{ name: string; label: string; fault?: string; hint?: string }>;
 
-export function TextField({ id: given, name, label, fault, ...input }: Props) {
+export function TextField({ id: given, name, label, fault, hint, ...input }: Props) {
   const made = useId();
   const id = given ?? made;
   return (
-    <Labelled id={id} label={label}>
-      <input {...input} {...faulty(fault)} id={id} name={name} className={`min-h-12 ${CONTROL}`} />
+    <Labelled id={id} label={label} hint={hint}>
+      <input
+        {...input}
+        {...faulty(fault, hint && hintId(id))}
+        id={id}
+        name={name}
+        className={`min-h-12 ${CONTROL}`}
+      />
     </Labelled>
   );
 }

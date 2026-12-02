@@ -23,6 +23,7 @@ import { runWorker } from "../jobs/worker-run";
 import { createMessageRenderer } from "../messages/render";
 import { accountUseCases } from "./account";
 import { directoryUseCases } from "./directory";
+import { wordingUseCases } from "./wording";
 import { invitationUseCases } from "./invitations";
 import { operatorUseCases } from "./operator";
 import { organisationUseCases } from "./organisations";
@@ -89,6 +90,7 @@ export function createServices(
     }),
     report,
   });
+  const wording = wordingUseCases({ transaction });
   let closing: Promise<void> | undefined;
 
   // Call after saving a change that queued a job. A worker needs no telling.
@@ -121,8 +123,10 @@ export function createServices(
       jobs,
       onMessageQueued: () => afterResponse(runJobsSoon),
     }),
+    // The wording of the forms, as Hosts see it and as Admin changes it.
+    wording,
     // What Admin reads of the organisations and of the messages.
-    directory: directoryUseCases({ transaction }),
+    directory: directoryUseCases({ transaction, wording }),
     // Host organisations: their details, and who may read them.
     organisations: organisationUseCases({
       transaction,

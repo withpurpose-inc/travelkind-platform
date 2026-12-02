@@ -95,9 +95,8 @@ export const CONDITIONS = {
 
 export const BLOCK = { key: "seed.placeholder", body: placeholder("wording") };
 
+// Wording for a section the form does not have, so that it changes no form.
 export const OVERRIDE = {
-  fieldSetKey: "placement",
-  target: "section",
-  targetKey: "seed-placeholder",
-  label: placeholder("section label"),
+  target: { formKey: "organisation_details", target: "section", targetKey: "seed-placeholder" },
+  values: { label: placeholder("section label") },
 } as const;

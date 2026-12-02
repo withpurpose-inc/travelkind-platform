@@ -21,6 +21,7 @@ export const routes = {
   adminOrganisation: "/admin/organisations/[id]",
   adminNotifications: "/admin/notifications",
   adminConditions: "/admin/settings/conditions",
+  adminFormWording: "/admin/settings/content/organisation",
   hostOrganisation: "/host/organisation",
   hostSign: "/host/organisation/sign",
   hostReview: "/host/organisation/review",

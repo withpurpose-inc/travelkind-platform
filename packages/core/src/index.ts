@@ -6,6 +6,7 @@ export * from "./brand";
 export * from "./conditions";
 export * from "./content";
 export * from "./directory";
+export * from "./wording";
 export * from "./identity";
 export * from "./invitation";
 export * from "./notification";

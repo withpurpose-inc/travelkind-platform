@@ -1,4 +1,4 @@
-import { currentForm, sectionState } from "@travelkind/core";
+import { sectionState } from "@travelkind/core";
 import type { Metadata } from "next";
 import { formsCopy } from "@/features/forms/copy";
 import { SectionForm } from "@/features/forms/section-form";
@@ -25,7 +25,7 @@ export default async function Organisation() {
   const own = await getServices().organisations.own(actor);
   if (own.outcome === "denied") notFound();
   const organisation = own.outcome === "found" ? own.organisation : undefined;
-  const form = currentForm("organisation_details");
+  const form = await getServices().wording.form("organisation_details");
   const answers = organisation?.details ?? {};
   const states = form.sections.map((section) => sectionState(section, answers));
   // Where to carry on: the first section that is not complete.

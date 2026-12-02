@@ -12,11 +12,10 @@ import { hostCopy, organisationCopy } from "@/features/host/copy";
 import { hrefs, render, texts } from "../site/render";
 
 const services = vi.hoisted(() => ({ own: vi.fn(), signature: vi.fn(), toSign: vi.fn() }));
-vi.mock("@/server/guard", () => ({
-  requireRole: async () => ({ userId: "u1", roles: ["host_member"], emailVerified: true }),
-  hasRole: async () => true,
+vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);
+vi.mock("@/server/services", () => ({
+  getServices: () => ({ organisations: services, wording: { form: async () => form } }),
 }));
-vi.mock("@/server/services", () => ({ getServices: () => ({ organisations: services }) }));
 vi.mock("@/app/host/organisation/actions", () => ({ saveOrganisationSection: vi.fn() }));
 vi.mock("@/app/host/organisation/sign/actions", () => ({ signTheConditions: vi.fn() }));
 vi.mock("next/navigation", () => ({

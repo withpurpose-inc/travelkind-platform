@@ -1,7 +1,7 @@
 // What Admin reads of the Host organisations (docs/04): all of them, and each
 // with its answers and its signature. Nothing here changes any.
 import { z } from "zod";
-import { currentForm, type Form, type FormRepository } from "../content";
+import type { Form, FormRepository } from "../content";
 import { holdsRole, type Actor } from "../identity";
 import {
   type Agreement,
@@ -10,6 +10,7 @@ import {
   type OrganisationRepository,
 } from "../organisation";
 import { pageQuery, toPage, type Page, type Transaction } from "../ports";
+import type { manageWording } from "../wording";
 import { retiredAnswers, type RetiredAnswer } from "./retired";
 
 type Dependencies = Readonly<{
@@ -17,6 +18,8 @@ type Dependencies = Readonly<{
   organisations: OrganisationRepository;
   agreements: AgreementRepository;
   forms: FormRepository;
+  // The form as Hosts see it, with the wording Admin has set.
+  wording: Pick<ReturnType<typeof manageWording>, "form">;
 }>;
 
 export type OrganisationDetail = Readonly<{
@@ -31,6 +34,7 @@ export function organisationDirectory({
   organisations,
   agreements,
   forms,
+  wording,
 }: Dependencies) {
   return {
     // Nothing for anyone but Admin.
@@ -44,10 +48,10 @@ export function organisationDirectory({
     // Nothing for anyone but Admin, or for an ID that is none, or names nothing.
     async detail(actor: Actor | undefined, id: string): Promise<OrganisationDetail | undefined> {
       if (!holdsRole(actor, "admin") || !z.guid().safeParse(id).success) return undefined;
+      const form = await wording.form("organisation_details");
       return transaction.run(async (context) => {
         const organisation = await organisations.find(context, { kind: "admin" }, id);
         if (!organisation) return undefined;
-        const form = currentForm("organisation_details");
         const published = await forms.published(context, form.key);
         return {
           organisation,

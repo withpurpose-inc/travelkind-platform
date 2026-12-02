@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { directoryCopy } from "@/features/directory/copy";
+import { wordingCopy } from "@/features/wording/copy";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { organisationCopy } from "@/features/host/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
@@ -34,6 +35,10 @@ vi.mock("@/server/services", () => ({
         }),
       },
       notifications: async () => ({ items: [], page: 1, hasMore: false }),
+    },
+    wording: {
+      form: async () => currentForm("organisation_details"),
+      editable: async () => ({ outcome: "listed", sections: [] }),
     },
     organisations: {
       signature: async () => undefined,
@@ -71,6 +76,7 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.hostReview]: organisationCopy.review.title,
   [routes.hostSign]: conditionsCopy.sign.title,
   [routes.adminConditions]: conditionsCopy.admin.title,
+  [routes.adminFormWording]: wordingCopy.title,
   [routes.adminOrganisations]: directoryCopy.organisations.title,
   [routes.adminOrganisation]: directoryCopy.organisations.title,
   [routes.adminNotifications]: directoryCopy.notifications.title,

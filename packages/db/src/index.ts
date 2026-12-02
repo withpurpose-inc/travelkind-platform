@@ -6,6 +6,7 @@ export { createAgreementRepository } from "./repositories/agreement";
 export { createAuthIdentityRepository } from "./repositories/auth-identity";
 export { createConditionsRepository } from "./repositories/conditions";
 export { createContentRepository } from "./repositories/content";
+export { createWordingRepository } from "./repositories/wording";
 export { createFormRepository } from "./repositories/form";
 export { createInvitationRepository } from "./repositories/invitation";
 export { createNotificationRepository } from "./repositories/notification";

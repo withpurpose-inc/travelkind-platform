@@ -20,17 +20,20 @@ export type InputProps = Readonly<{
   ticked?: boolean;
   // The message that says what is wrong.
   fault?: string;
+  // Help under the label.
+  hint?: string;
   // Signing needs an answer.
   required: boolean;
 }>;
 
 const text = (type: "text" | "email" | "url") =>
-  function TextInput({ name, label, value, fault, required }: InputProps) {
+  function TextInput({ name, label, hint, value, fault, required }: InputProps) {
     return (
       <TextField
         id={fieldId(name)}
         name={name}
         label={label}
+        hint={hint}
         type={type}
         defaultValue={value}
         aria-required={required}
@@ -44,18 +47,26 @@ export const FIELD_INPUTS: Readonly<Record<FieldType, (props: InputProps) => Rea
   short_text: text("text"),
   email_address: text("email"),
   web_address: text("url"),
-  long_text: ({ name, label, value, fault, required }) => (
+  long_text: ({ name, label, hint, value, fault, required }) => (
     <TextArea
       id={fieldId(name)}
       name={name}
       label={label}
+      hint={hint}
       defaultValue={value}
       aria-required={required}
       fault={fault}
     />
   ),
-  tick_box: ({ name, label, ticked, fault }) => (
-    <TickBox id={fieldId(name)} name={name} label={label} defaultChecked={ticked} fault={fault} />
+  tick_box: ({ name, label, hint, ticked, fault }) => (
+    <TickBox
+      id={fieldId(name)}
+      name={name}
+      label={label}
+      hint={hint}
+      defaultChecked={ticked}
+      fault={fault}
+    />
   ),
 };
 

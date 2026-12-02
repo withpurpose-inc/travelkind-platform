@@ -19,6 +19,9 @@ const forms = (published: ReturnType<typeof currentForm>[]) => ({
   add: async () => undefined,
 });
 
+// The form as Hosts see it, here as it is in code.
+const wording = { form: async (key: "organisation_details") => currentForm(key) };
+
 function setUp(held = [organisation({ details: { organisation_name: "Trust" } })]) {
   const memory = inMemory(...held);
   const { agreements, signed } = agreementsMemory();
@@ -31,7 +34,7 @@ function setUp(held = [organisation({ details: { organisation_name: "Trust" } })
     detailsFormVersion: 1,
   });
   const form = currentForm("organisation_details");
-  return organisationDirectory({ ...memory, agreements, forms: forms([form]) });
+  return organisationDirectory({ ...memory, agreements, forms: forms([form]), wording });
 }
 
 const NOT_ADMIN: [string, Actor | undefined][] = [
@@ -86,11 +89,25 @@ describe("the organisations Admin reads", () => {
       organisations,
       agreements,
       forms: forms([]),
+      wording,
     });
     await expect(detail(ADMIN, "not an id")).resolves.toBeUndefined();
     expect(asked).toEqual([]);
     await detail(ADMIN, idOf(1));
     expect(asked).toEqual([idOf(1)]);
+  });
+
+  it("are read with the form as Hosts see it, the wording Admin set included", async () => {
+    const set = { ...currentForm("organisation_details"), version: 77 };
+    const memory = inMemory(organisation());
+    const { agreements } = agreementsMemory();
+    const { detail } = organisationDirectory({
+      ...memory,
+      agreements,
+      forms: forms([]),
+      wording: { form: async () => set },
+    });
+    expect((await detail(ADMIN, idOf(1)))?.form).toBe(set);
   });
 
   it("are read one by one, with the signature and the form they are drawn from", async () => {

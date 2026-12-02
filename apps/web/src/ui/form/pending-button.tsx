@@ -12,12 +12,22 @@ type Props = Readonly<{
   pendingLabel: string;
   // Shown after the words, sending or not, and read out to nobody.
   arrow?: boolean;
+  // Sent with the form when this is the button that sent it.
+  name?: string;
+  value?: string;
 }>;
 
-export function PendingButton({ className, children, pendingLabel, arrow = false }: Props) {
+export function PendingButton({
+  className,
+  children,
+  pendingLabel,
+  arrow = false,
+  name,
+  value,
+}: Props) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={className}>
+    <button type="submit" name={name} value={value} disabled={pending} className={className}>
       <span>{pending ? pendingLabel : children}</span>
       {arrow && <span aria-hidden="true">→</span>}
     </button>
