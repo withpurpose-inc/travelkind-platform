@@ -229,3 +229,28 @@ describe("the log of messages", () => {
     expect((await render(await Notifications(asked() as never))).textContent).toContain(log.none);
   });
 });
+
+// M1 exit (docs/07): signing is the Host's approval, and Admin has no control to give or refuse one.
+describe("approval", () => {
+  it("has no control on any of the pages, and no wording that offers one", async () => {
+    services.list.mockResolvedValue({
+      items: [org("o1", "ready_to_sign")],
+      page: 1,
+      hasMore: false,
+    });
+    services.detail.mockResolvedValue({
+      organisation: org("o1", "ready_to_sign"),
+      form,
+      retired: [],
+    });
+    services.log.mockResolvedValue({ items: [], page: 1, hasMore: false });
+    for (const page of [
+      await render(await Organisations(asked() as never)),
+      await render(await OrganisationDetail(asked() as never)),
+      await render(await Notifications(asked() as never)),
+    ]) {
+      expect(page.querySelectorAll("form, button, input, select, textarea")).toHaveLength(0);
+      expect(page.textContent).not.toMatch(/approv|reject|decline|refuse/i);
+    }
+  });
+});
