@@ -1,3 +1,4 @@
+import { formatDay } from "@/ui/day";
 import type { Metadata } from "next";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { AREAS } from "@/features/roles/areas";
@@ -10,7 +11,6 @@ import { makeVersionCurrent } from "./actions";
 import { VersionForm } from "./_components/version-form";
 
 const { admin } = conditionsCopy;
-const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 // The title too is only for an Admin: a refused visitor is otherwise sent it.
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,7 +58,7 @@ export default async function Conditions() {
                 <th scope="row" className="py-3 pr-4 text-left font-normal">
                   {label}
                 </th>
-                <td className="py-3 pr-4">{DAY.format(publishedAt)}</td>
+                <td className="py-3 pr-4">{formatDay(publishedAt)}</td>
                 <td className="py-3 pr-4">{isCurrent ? admin.list.current : admin.list.other}</td>
                 <td className="py-3">
                   {!isCurrent && (

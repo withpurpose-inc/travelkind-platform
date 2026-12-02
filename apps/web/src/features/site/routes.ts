@@ -16,6 +16,10 @@ export const routes = {
   host: "/host",
   admin: "/admin",
   adminUsers: "/admin/users",
+  adminOrganisations: "/admin/organisations",
+  // One organisation, by the ID that stands for `[id]`.
+  adminOrganisation: "/admin/organisations/[id]",
+  adminNotifications: "/admin/notifications",
   adminConditions: "/admin/settings/conditions",
   hostOrganisation: "/host/organisation",
   hostSign: "/host/organisation/sign",
@@ -24,6 +28,9 @@ export const routes = {
   terms: "/terms",
   privacy: "/privacy",
 } as const;
+
+// The address of one organisation, which Admin reads.
+export const organisationAt = (id: string) => routes.adminOrganisation.replace("[id]", id);
 
 export const homeSections = { howItWorks: "how-it-works", about: "about" } as const;
 export const MAIN_ID = "main";

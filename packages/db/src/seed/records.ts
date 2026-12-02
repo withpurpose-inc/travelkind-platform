@@ -1,6 +1,16 @@
 // The made-up records a database is seeded with (docs/07, M0). Each is marked as
 // made up, and nothing here may read as TravelKind's own wording (docs/03 §4).
-import { toBeSupplied, type Delivery, type NotificationDraft, type Role } from "@travelkind/core";
+import {
+  currentForm,
+  fieldsOf,
+  toBeSupplied,
+  type Answer,
+  type Answers,
+  type Delivery,
+  type FieldType,
+  type NotificationDraft,
+  type Role,
+} from "@travelkind/core";
 
 // A domain reserved for examples: nothing sent to it can arrive.
 const address = (who: string) => `seed.${who}@example.test`;
@@ -44,6 +54,37 @@ export const MESSAGES = DELIVERIES.map((delivery) => {
   };
   return { draft, delivery };
 });
+
+// One fictional organisation in each status, for Admin's directory. The active
+// one was signed for by the Host member above.
+const organisationId = (number: number) => savedId(200 + number);
+
+// What an answer of each type is made up as.
+const MADE_UP_ANSWERS: Record<FieldType, Answer> = {
+  short_text: "[Fictional] Something short",
+  long_text: "[Fictional] Something longer, made up for the seed.",
+  email_address: address("host"),
+  web_address: "https://example.test",
+  tick_box: true,
+};
+
+// The details with a name, and, for one that is to be ready to sign, every answer
+// the form needs to sign. Taken from the form, so that the seed keeps up with it.
+function details(name: string, complete: boolean): Answers {
+  const required = fieldsOf(currentForm("organisation_details")).filter(
+    ({ requiredFor }) => requiredFor === "signing",
+  );
+  const answers = complete
+    ? Object.fromEntries(required.map(({ key, type }) => [key, MADE_UP_ANSWERS[type]]))
+    : {};
+  return { ...answers, organisation_name: `[Fictional] ${name}` };
+}
+
+export const ORGANISATIONS = [
+  { id: organisationId(1), status: "draft", details: details("Draft Trust", false) },
+  { id: organisationId(2), status: "ready_to_sign", details: details("Ready Trust", true) },
+  { id: organisationId(3), status: "active", details: details("Active Trust", true) },
+] as const;
 
 // The conditions a Host signs, until TravelKind supplies them.
 export const CONDITIONS = {

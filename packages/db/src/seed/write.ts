@@ -14,8 +14,9 @@ import { createContentRepository } from "../repositories/content";
 import { createNotificationRepository } from "../repositories/notification";
 import { createUserRepository } from "../repositories/user";
 import { contentOverride } from "../schema/content";
+import { hostAgreement, organisation } from "../schema/organisation";
 import { sessionOf } from "../transaction";
-import { BLOCK, CONDITIONS, MESSAGES, OVERRIDE, PEOPLE } from "./records";
+import { BLOCK, CONDITIONS, MESSAGES, ORGANISATIONS, OVERRIDE, PEOPLE } from "./records";
 
 async function writePeople(context: TransactionContext) {
   const users = createUserRepository();
@@ -55,10 +56,46 @@ async function writeConditions(context: TransactionContext) {
   if (!(await conditions.current(context))) await conditions.add(context, CONDITIONS);
 }
 
+// An organisation in each status, the active one with its signature. Written
+// here, since an organisation is made through a person's first save, and these
+// belong to nobody.
+async function writeOrganisations(context: TransactionContext) {
+  const session = sessionOf(context);
+  const signedBy = PEOPLE.find(({ role }) => role === "host_member");
+  const signed = await createConditionsRepository().current(context);
+  for (const { id, status, details } of ORGANISATIONS) {
+    const [added] = await session
+      .insert(organisation)
+      .values({
+        id,
+        status,
+        details,
+        detailsFieldSetVersion: 1,
+        activatedAt: status === "active" ? new Date() : undefined,
+      })
+      .onConflictDoNothing()
+      .returning({ id: organisation.id });
+    if (!added || status !== "active" || !signed || !signedBy) continue;
+    await session
+      .insert(hostAgreement)
+      .values({
+        organisationId: id,
+        conditionsVersionId: signed.id,
+        signatoryName: "[Fictional] Signatory",
+        acknowledged: true,
+        signedByUserId: signedBy.id,
+        details,
+        detailsFieldSetVersion: 1,
+      })
+      .onConflictDoNothing();
+  }
+}
+
 export async function writeFictionalRecords(context: TransactionContext): Promise<void> {
   await writePeople(context);
   await writeMessages(context);
   await writeConditions(context);
+  await writeOrganisations(context);
   await createContentRepository().addDefault(context, BLOCK);
   await sessionOf(context).insert(contentOverride).values(OVERRIDE).onConflictDoNothing();
 }

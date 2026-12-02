@@ -31,3 +31,16 @@ export type Notification = Readonly<{
   templateKey: string;
   data: Readonly<Record<string, string>>;
 }>;
+
+// What the log shows of a message: never its address or what it carries.
+export type LoggedNotification = Readonly<{
+  id: string;
+  eventType: string;
+  role: string;
+  purpose: NotificationPurpose;
+  status: NotificationStatus;
+  createdAt: Date;
+  sentAt?: Date;
+  // Why the latest attempt failed, as the provider said, not yet scrubbed.
+  error?: string;
+}>;

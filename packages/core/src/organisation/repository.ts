@@ -12,6 +12,11 @@ export interface OrganisationRepository {
   lockMember(context: TransactionContext, userId: string): Promise<void>;
   // The organisation the person belongs to. There is at most one.
   ofMember(context: TransactionContext, userId: string): Promise<Organisation | undefined>;
+  // Every organisation, newest first, `limit` of them from `offset`.
+  listPage(
+    context: TransactionContext,
+    range: Readonly<{ limit: number; offset: number }>,
+  ): Promise<ReadonlyArray<Organisation>>;
   // Nothing for an organisation outside the scope, as for one that isn't there.
   find(
     context: TransactionContext,

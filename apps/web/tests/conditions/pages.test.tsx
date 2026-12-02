@@ -8,10 +8,7 @@ import { click, render, texts } from "../site/render";
 const actions = vi.hoisted(() => ({ addConditionsVersion: vi.fn(), makeVersionCurrent: vi.fn() }));
 const services = vi.hoisted(() => ({ list: vi.fn() }));
 vi.mock("@/app/admin/settings/conditions/actions", () => actions);
-vi.mock("@/server/guard", () => ({
-  requireRole: async () => ({ userId: "a1", roles: ["admin"], emailVerified: true }),
-  hasRole: async () => true,
-}));
+vi.mock("@/server/guard", async () => (await import("../admin-guard")).adminGuard);
 vi.mock("@/server/services", () => ({
   getServices: () => ({ organisations: { conditions: services } }),
 }));

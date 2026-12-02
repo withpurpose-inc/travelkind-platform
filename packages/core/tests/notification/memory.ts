@@ -48,6 +48,9 @@ export function inMemory() {
       handles.stateOf(context);
       return saved.get(id);
     },
+    async listPage() {
+      return [];
+    },
     async record(context, read, delivery) {
       handles.stateOf(context);
       const current = saved.get(read.id);

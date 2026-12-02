@@ -1,6 +1,6 @@
 // Seeding a real database, and the command a developer or a deployment runs to do
 // it (docs/07, M0).
-import { defaultEmailBlocks } from "@travelkind/core";
+import { currentForm, defaultEmailBlocks, statusFor, type Answers } from "@travelkind/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp } from "../../../../tools/test-app";
 import { otherConnections, query } from "../../../../tools/test-database";
@@ -31,6 +31,8 @@ const TABLES = [
   "content_override",
   "content_history",
   "conditions_version",
+  "organisation",
+  "host_agreement",
   "field_set",
   "rate_limit",
 ] as const;
@@ -257,5 +259,39 @@ describe("the conditions a seeded database holds", () => {
     );
     await seed();
     expect(await versions()).toEqual([{ label: "Real", is_current: true }]);
+  });
+});
+
+describe("the organisations a seeded database holds", () => {
+  it("are one fictional one in each status, the active one signed for, and no more however often", async () => {
+    await seed();
+    await seed();
+    const found = await query<{ status: string; name: string }>(
+      app.url,
+      "SELECT status, details->>'organisation_name' AS name FROM organisation ORDER BY status",
+    );
+    expect(found).toEqual([
+      { status: "active", name: "[Fictional] Active Trust" },
+      { status: "draft", name: "[Fictional] Draft Trust" },
+      { status: "ready_to_sign", name: "[Fictional] Ready Trust" },
+    ]);
+    const signatures = await query<{ n: number }>(
+      app.url,
+      "SELECT count(*)::int AS n FROM host_agreement",
+    );
+    expect(signatures).toEqual([{ n: 1 }]);
+  });
+
+  it("agree with the form: what a release works out for each is the status it has", async () => {
+    await seed();
+    const form = currentForm("organisation_details");
+    const found = await query<{ status: string; details: Answers }>(
+      app.url,
+      "SELECT status, details FROM organisation",
+    );
+    expect(found).toHaveLength(3);
+    for (const { status, details } of found) {
+      expect(statusFor(form, details)).toBe(status === "draft" ? "draft" : "ready_to_sign");
+    }
   });
 });

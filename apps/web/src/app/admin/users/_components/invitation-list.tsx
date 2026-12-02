@@ -1,10 +1,10 @@
 // The invitations that were made, and the means to take back one that is open.
+import { formatDay } from "@/ui/day";
 import type { ListedInvitation } from "@travelkind/core";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { withdrawAnInvitation } from "../actions";
 
 const { list } = invitationsCopy;
-const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 function Row({ invitation }: Readonly<{ invitation: ListedInvitation }>) {
   const { id, email, createdAt, expiresAt, shownAs } = invitation;
@@ -14,8 +14,8 @@ function Row({ invitation }: Readonly<{ invitation: ListedInvitation }>) {
         {email}
       </th>
       <td className="py-3 pr-4">{list.statuses[shownAs]}</td>
-      <td className="py-3 pr-4">{DAY.format(createdAt)}</td>
-      <td className="py-3 pr-4">{DAY.format(expiresAt)}</td>
+      <td className="py-3 pr-4">{formatDay(createdAt)}</td>
+      <td className="py-3 pr-4">{formatDay(expiresAt)}</td>
       <td className="py-3">
         {shownAs === "pending" && (
           <form action={withdrawAnInvitation}>

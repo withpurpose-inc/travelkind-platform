@@ -73,6 +73,9 @@ export function inMemory(...held: Organisation[]) {
       saved.set(read.id, changed);
       return changed;
     },
+    async listPage(_, { limit, offset }) {
+      return [...saved.values()].reverse().slice(offset, offset + limit);
+    },
     async activate(_, read) {
       if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();
       const changed = {

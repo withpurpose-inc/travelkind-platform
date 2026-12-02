@@ -5,6 +5,7 @@ export * from "./audit";
 export * from "./brand";
 export * from "./conditions";
 export * from "./content";
+export * from "./directory";
 export * from "./identity";
 export * from "./invitation";
 export * from "./notification";

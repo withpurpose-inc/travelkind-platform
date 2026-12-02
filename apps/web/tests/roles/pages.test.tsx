@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 // Every page of a role's area, found where it is: each asks who is there before
 // showing anything (docs/04). A new page is checked without being listed here.
-import { ROLES, type Role } from "@travelkind/core";
+import { currentForm, ROLES, type Role } from "@travelkind/core";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { directoryCopy } from "@/features/directory/copy";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { organisationCopy } from "@/features/host/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
@@ -18,6 +19,17 @@ vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
 vi.mock("@/server/services", () => ({
   getServices: () => ({
     invitations: { list: async () => ({ outcome: "listed", invitations: [] }) },
+    directory: {
+      organisations: {
+        list: async () => ({ items: [], page: 1, hasMore: false }),
+        detail: async () => ({
+          organisation: { id: "o1", status: "draft", details: {}, memberIds: [] },
+          form: currentForm("organisation_details"),
+          retired: [],
+        }),
+      },
+      notifications: async () => ({ items: [], page: 1, hasMore: false }),
+    },
     organisations: {
       signature: async () => undefined,
       toSign: async () => ({ id: "c1", label: "2030 v1", body: "Words." }),
@@ -51,10 +63,13 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.hostReview]: organisationCopy.review.title,
   [routes.hostSign]: conditionsCopy.sign.title,
   [routes.adminConditions]: conditionsCopy.admin.title,
+  [routes.adminOrganisations]: directoryCopy.organisations.title,
+  [routes.adminOrganisation]: directoryCopy.organisations.title,
+  [routes.adminNotifications]: directoryCopy.notifications.title,
 };
 
 type Page = {
-  default: () => Promise<ReactNode>;
+  default: (props: object) => Promise<ReactNode>;
   // A page's title is sent to whoever is sent the page, so it asks too.
   generateMetadata: () => Promise<Metadata>;
   instant: boolean;
@@ -69,6 +84,9 @@ const PAGES = Object.entries(found).map(([file, page]) => {
   const role = ROLES.find((one) => `${path}/`.startsWith(`${AREAS[one].home}/`));
   return { path, role: role as Role, page };
 });
+
+// What Next.js gives a page: the query of its address, and the parts of its path.
+const PROPS = { searchParams: Promise.resolve({}), params: Promise.resolve({ id: "o1" }) };
 
 const signedIn = (...roles: Role[]) =>
   visitor.mockResolvedValue({
@@ -102,18 +120,18 @@ describe.each(PAGES)("$path", ({ path, role, page }) => {
 
   it("sends someone not signed in to sign in, and back", async () => {
     signedOut();
-    const back = new URLSearchParams({ next: path }).toString();
-    await expect(page.default()).rejects.toThrow(`redirected to /sign-in?${back}`);
+    const back = new URLSearchParams({ next: path.replace("[id]", "o1") }).toString();
+    await expect(page.default(PROPS)).rejects.toThrow(`redirected to /sign-in?${back}`);
   });
 
   it("sends an Admin with no second step yet to set it up", async () => {
     owesAStep();
-    await expect(page.default()).rejects.toThrow("redirected to /second-step");
+    await expect(page.default(PROPS)).rejects.toThrow("redirected to /second-step");
   });
 
   it.each(REFUSED)("is no page at all to someone with %s", async (_, actor) => {
     refusedAs(actor);
-    await expect(page.default()).rejects.toThrow("no such page");
+    await expect(page.default(PROPS)).rejects.toThrow("no such page");
   });
 
   // The title goes out with a refusal too, so it is kept to those let in.
@@ -130,7 +148,7 @@ describe.each(PAGES)("$path", ({ path, role, page }) => {
     for (const roles of [[role], [...ROLES]]) {
       signedIn(...roles);
       const { title } = await page.generateMetadata();
-      const shown = await render(await page.default());
+      const shown = await render(await page.default(PROPS));
       const expected = path === AREAS[role].home ? AREAS[role].title : OWN_TITLES[path];
       expect(expected, `a title for ${path}`).toBeDefined();
       expect(title).toBe(expected);

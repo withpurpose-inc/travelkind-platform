@@ -1,3 +1,4 @@
+import { formatDay } from "@/ui/day";
 import { currentForm, entryOf, findingsFor, type OrganisationStatus } from "@travelkind/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,7 +12,6 @@ import { Eyebrow } from "@/ui/eyebrow";
 import { SectionHeading } from "@/ui/section-heading";
 
 const { title } = AREAS.host_member;
-const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 // The title too is only for a Host: a refused visitor is otherwise sent it.
 export async function generateMetadata(): Promise<Metadata> {
@@ -80,7 +80,7 @@ export default async function HostDashboard() {
             </div>
             <div>
               <dt className="text-note font-semibold">{hostCopy.agreement.signedOn}</dt>
-              <dd>{DAY.format(signature.signedAt)}</dd>
+              <dd>{formatDay(signature.signedAt)}</dd>
             </div>
           </dl>
         </section>

@@ -12,6 +12,7 @@ export {
 export { EMAIL_ADDRESS_LENGTH, isEmailAddress } from "./email-address";
 export { RecipientNotAllowedError, type EmailMessage, type EmailSender } from "./email-sender";
 export type { Job, JobData, JobHandlers, JobQueue, QueueName, Worker } from "./job-queue";
+export { PAGE_SIZE, pageNumberOf, pageQuery, toPage, type Page } from "./page";
 export type { RateLimit, RateLimiter } from "./rate-limiter";
 export { StaleWriteError } from "./stale-write";
 export { transactionHandles, type Transaction, type TransactionContext } from "./transaction";

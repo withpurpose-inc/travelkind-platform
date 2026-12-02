@@ -179,3 +179,38 @@ describe("recording a result", () => {
     expect(await row(id)).toMatchObject({ status: "sent", version: 2 });
   });
 });
+
+describe("the page of the log", () => {
+  const page = (limit: number, offset: number) =>
+    database.run((context) => repository.listPage(context, { limit, offset }));
+
+  it("is the newest first, and shows what became of each but not whom it was for", async () => {
+    const first = await add({ ...DRAFT, eventType: "one" });
+    const second = await add({ ...DRAFT, eventType: "two" });
+    await database.write((session) =>
+      session
+        .update(notification)
+        .set({ status: "queued", error: "refused: kate@example.test" })
+        .where(eq(notification.id, first!)),
+    );
+    const found = await page(10, 0);
+    expect(found.map(({ id }) => id)).toEqual([second, first]);
+    expect(found[1]).toMatchObject({
+      eventType: "one",
+      role: "volunteer",
+      purpose: "information",
+      status: "queued",
+      error: "refused: kate@example.test",
+    });
+    expect(found[0].error).toBeUndefined();
+    expect(JSON.stringify(found)).not.toContain("volunteer@example.test");
+    expect(JSON.stringify(found)).not.toContain("TK-1");
+  });
+
+  it("is as many as asked for from where asked", async () => {
+    for (const eventType of ["a", "b", "c"]) await add({ ...DRAFT, eventType });
+    expect((await page(2, 0)).map(({ eventType }) => eventType)).toEqual(["c", "b"]);
+    expect((await page(2, 2)).map(({ eventType }) => eventType)).toEqual(["a"]);
+    expect(await page(2, 9)).toEqual([]);
+  });
+});

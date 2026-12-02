@@ -1,6 +1,6 @@
 // Host organisations and who belongs to each (docs/03 §1).
 import type { Organisation, OrganisationRepository } from "@travelkind/core";
-import { and, asc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { organisation, organisationMember } from "../schema/organisation";
 import { sessionOf, type Session } from "../transaction";
 import { updateVersioned } from "../versioned-update";
@@ -58,6 +58,16 @@ export const createOrganisationRepository = (): OrganisationRepository => ({
   async find(context, scope, id) {
     const within = scope.kind === "host" ? eq(organisation.id, scope.organisationId) : undefined;
     return findWhere(sessionOf(context), and(eq(organisation.id, id), within));
+  },
+  async listPage(context, { limit, offset }) {
+    const session = sessionOf(context);
+    const rows = await session
+      .select()
+      .from(organisation)
+      .orderBy(desc(organisation.createdAt), desc(organisation.id))
+      .limit(limit)
+      .offset(offset);
+    return withMembers(session, rows);
   },
   async create(context, ownerId, { status, details, detailsFormVersion }) {
     const session = sessionOf(context);

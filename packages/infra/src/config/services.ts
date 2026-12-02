@@ -22,6 +22,7 @@ import { drainSoon, triggeredRun } from "../jobs/triggered-run";
 import { runWorker } from "../jobs/worker-run";
 import { createMessageRenderer } from "../messages/render";
 import { accountUseCases } from "./account";
+import { directoryUseCases } from "./directory";
 import { invitationUseCases } from "./invitations";
 import { operatorUseCases } from "./operator";
 import { organisationUseCases } from "./organisations";
@@ -120,6 +121,8 @@ export function createServices(
       jobs,
       onMessageQueued: () => afterResponse(runJobsSoon),
     }),
+    // What Admin reads of the organisations and of the messages.
+    directory: directoryUseCases({ transaction }),
     // Host organisations: their details, and who may read them.
     organisations: organisationUseCases({
       transaction,

@@ -2,6 +2,7 @@
 // "Adding a role"). A new role fails the build until it has one.
 import type { Role } from "@travelkind/core";
 import { conditionsCopy } from "@/features/conditions/copy";
+import { directoryCopy } from "@/features/directory/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { routes } from "@/features/site/routes";
 import { rolesCopy } from "./copy";
@@ -14,6 +15,8 @@ export const AREA_PAGES: Partial<
 > = {
   admin: [
     { href: routes.adminUsers, label: invitationsCopy.link },
+    { href: routes.adminOrganisations, label: directoryCopy.organisations.link },
+    { href: routes.adminNotifications, label: directoryCopy.notifications.link },
     { href: routes.adminConditions, label: conditionsCopy.admin.link },
   ],
 };

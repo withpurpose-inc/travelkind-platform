@@ -168,3 +168,18 @@ describe("activating an organisation", () => {
     );
   });
 });
+
+describe("a page of organisations", () => {
+  const page = (limit: number, offset: number) =>
+    database.run((context) => organisations.listPage(context, { limit, offset }));
+
+  it("is the newest first, with the members of each, as many as asked for from where asked", async () => {
+    const one = await create(await addPerson("one"));
+    const two = await create(await addPerson("two"));
+    const three = await create(await addPerson("three"));
+    expect((await page(10, 0)).map(({ id }) => id)).toEqual([three.id, two.id, one.id]);
+    expect((await page(10, 0))[0].memberIds).toEqual(three.memberIds);
+    expect((await page(2, 1)).map(({ id }) => id)).toEqual([two.id, one.id]);
+    expect(await page(2, 5)).toEqual([]);
+  });
+});

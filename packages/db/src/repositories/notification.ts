@@ -8,7 +8,7 @@ import {
   type NotificationRepository,
   type Role,
 } from "@travelkind/core";
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { notification } from "../schema/notification";
 import { sessionOf } from "../transaction";
@@ -82,6 +82,24 @@ export const createNotificationRepository = (): NotificationRepository<Role> => 
       .where(eq(notification.id, id));
     // Only this repository writes the column, with what a draft holds.
     return found && { ...found, data: found.data as Notification["data"] };
+  },
+  async listPage(context, { limit, offset }) {
+    const rows = await sessionOf(context)
+      .select()
+      .from(notification)
+      .orderBy(desc(notification.createdAt), desc(notification.id))
+      .limit(limit)
+      .offset(offset);
+    return rows.map((row) => ({
+      id: row.id,
+      eventType: row.eventType,
+      role: row.role,
+      purpose: row.purpose,
+      status: row.status,
+      createdAt: row.createdAt,
+      sentAt: row.sentAt ?? undefined,
+      error: row.error ?? undefined,
+    }));
   },
   async record(context, read, delivery) {
     await updateVersioned(sessionOf(context), notification, {
