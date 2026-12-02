@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { directoryCopy } from "@/features/directory/copy";
+import { textOf } from "@/features/directory/text";
 import { FormReview } from "@/features/forms/form-review";
 import { FIELD_DISPLAYS } from "@/features/forms/inputs";
 import { organisationAt, routes } from "@/features/site/routes";
@@ -33,7 +34,9 @@ export default async function OrganisationDetail({
       <PageLink href={routes.adminOrganisations} className="tap-target mb-6 text-note text-link">
         {detail.back}
       </PageLink>
-      <SectionHeading level={1}>{organisations.title}</SectionHeading>
+      <SectionHeading level={1}>
+        {textOf(organisation.details.organisation_name) ?? organisations.unnamed}
+      </SectionHeading>
       <p className="mb-8 text-small">
         <span className="font-semibold">{detail.status}: </span>
         {organisations.statuses[organisation.status]}

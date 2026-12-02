@@ -30,7 +30,7 @@ export default async function Notifications({ searchParams }: PageProps<"/admin/
       pager={words.pager}
     >
       {(items) => (
-        <div className="overflow-x-auto">
+        <>
           <table className="w-full text-small">
             <thead>
               <tr className="text-left text-note">
@@ -65,7 +65,7 @@ export default async function Notifications({ searchParams }: PageProps<"/admin/
               ))}
             </tbody>
           </table>
-        </div>
+        </>
       )}
     </ListPage>
   );

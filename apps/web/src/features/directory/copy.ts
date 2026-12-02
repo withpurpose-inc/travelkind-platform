@@ -9,9 +9,11 @@ const pager = {
 };
 
 export const directoryCopy = {
+  // From each list back to the Admin dashboard, as in the wireframe.
+  backToAdmin: "← Admin dashboard",
   organisations: {
-    title: "Host organisations",
-    link: "Host organisations",
+    title: "Organisations",
+    link: "Organisations",
     none: "[No organisations yet.]",
     name: "Organisation",
     country: "Country / region",
@@ -25,7 +27,7 @@ export const directoryCopy = {
     } satisfies Record<OrganisationStatus, string>,
   },
   detail: {
-    back: "← Host organisations",
+    back: "← Organisations",
     status: "Status",
     answers: "Answers",
     retired: "[Answers to questions that are no longer asked]",

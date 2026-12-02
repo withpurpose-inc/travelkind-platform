@@ -65,6 +65,11 @@ describe("the directory of organisations", () => {
     ]);
     expect(hrefs(page, "tbody a")).toEqual(["/admin/organisations/o1", "/admin/organisations/o2"]);
     expect(page.querySelector("nav")).toBeNull();
+    // Back to the dashboard, and a table that scrolls sideways where it is too wide.
+    expect(hrefs(page, "main > section > a, section > a").slice(0, 1)).toEqual(["/admin"]);
+    expect(page.querySelector("[role=region][tabindex='0']")?.getAttribute("aria-label")).toBe(
+      words.title,
+    );
   });
 
   it("says there are none, for an empty page and for one not for the person asking", async () => {
@@ -112,6 +117,17 @@ describe("one organisation", () => {
       retired: [],
       ...changes,
     });
+
+  it("is titled with the organisation's name, or says it has none", async () => {
+    found();
+    expect(texts(await render(await OrganisationDetail(asked() as never)), "h1")).toEqual([
+      "Trust",
+    ]);
+    found({ organisation: org("o1", "draft") });
+    expect(texts(await render(await OrganisationDetail(asked() as never)), "h1")).toEqual([
+      words.unnamed,
+    ]);
+  });
 
   it("shows its status, each answer as the form draws it, and no way to change any", async () => {
     found();

@@ -1,6 +1,7 @@
 import { pageNumberOf } from "@travelkind/core";
 import type { Metadata } from "next";
 import { directoryCopy } from "@/features/directory/copy";
+import { textOf } from "@/features/directory/text";
 import { ListPage } from "@/features/directory/list-page";
 import { organisationAt, routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
@@ -15,8 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 // Made whole for each request: it depends on who asks (docs/02, ADR-01).
 export const instant = false;
-
-const text = (answer: unknown) => (typeof answer === "string" ? answer : undefined);
 
 export default async function Organisations({ searchParams }: PageProps<"/admin/organisations">) {
   const actor = await requireRole("admin", routes.adminOrganisations);
@@ -51,10 +50,10 @@ export default async function Organisations({ searchParams }: PageProps<"/admin/
               <tr key={id} className="border-t border-line align-top">
                 <th scope="row" className="py-3 pr-4 text-left font-normal">
                   <PageLink href={organisationAt(id)} className="text-link underline">
-                    {text(details.organisation_name) ?? words.unnamed}
+                    {textOf(details.organisation_name) ?? words.unnamed}
                   </PageLink>
                 </th>
-                <td className="py-3 pr-4">{text(details.country_or_region) ?? "—"}</td>
+                <td className="py-3 pr-4">{textOf(details.country_or_region) ?? "—"}</td>
                 <td className="py-3">{words.statuses[status]}</td>
               </tr>
             ))}

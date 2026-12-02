@@ -2,6 +2,9 @@
 // list with nothing in it.
 import type { Page } from "@travelkind/core";
 import type { ReactNode } from "react";
+import { directoryCopy } from "@/features/directory/copy";
+import { routes } from "@/features/site/routes";
+import { PageLink } from "@/ui/page-link";
 import { AREAS } from "@/features/roles/areas";
 import { Eyebrow } from "@/ui/eyebrow";
 import { Pager } from "@/ui/pager";
@@ -20,12 +23,18 @@ type Props<Item> = Readonly<{
 export function ListPage<Item>({ title, none, found, address, pager, children }: Props<Item>) {
   return (
     <section className="page-column py-12 wrap-anywhere wide:py-16">
+      <PageLink href={routes.admin} className="tap-target mb-4 text-note text-link">
+        {directoryCopy.backToAdmin}
+      </PageLink>
       <Eyebrow>{AREAS.admin.eyebrow}</Eyebrow>
       <SectionHeading level={1}>{title}</SectionHeading>
       {!found || found.items.length === 0 ? (
         <p className="text-small">{none}</p>
       ) : (
-        children(found.items)
+        // A table keeps its words whole and scrolls sideways on a narrow screen.
+        <div role="region" aria-label={title} tabIndex={0} className="overflow-x-auto wrap-normal">
+          {children(found.items)}
+        </div>
       )}
       {found && (
         <Pager

@@ -23,7 +23,12 @@ vi.mock("@/server/services", () => ({
       organisations: {
         list: async () => ({ items: [], page: 1, hasMore: false }),
         detail: async () => ({
-          organisation: { id: "o1", status: "draft", details: {}, memberIds: [] },
+          organisation: {
+            id: "o1",
+            status: "draft",
+            details: { organisation_name: "Named Trust" },
+            memberIds: [],
+          },
           form: currentForm("organisation_details"),
           retired: [],
         }),
@@ -57,6 +62,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 // What a page that is not the start of its area is titled.
+// Pages whose heading is of what they show, and not their title.
+const HEADINGS: Readonly<Record<string, string>> = { [routes.adminOrganisation]: "Named Trust" };
+
 const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.adminUsers]: invitationsCopy.title,
   [routes.hostOrganisation]: organisationCopy.title,
@@ -152,7 +160,7 @@ describe.each(PAGES)("$path", ({ path, role, page }) => {
       const expected = path === AREAS[role].home ? AREAS[role].title : OWN_TITLES[path];
       expect(expected, `a title for ${path}`).toBeDefined();
       expect(title).toBe(expected);
-      expect(texts(shown, "h1")).toEqual([title]);
+      expect(texts(shown, "h1")).toEqual([HEADINGS[path] ?? title]);
     }
   });
 
