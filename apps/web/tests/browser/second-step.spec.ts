@@ -147,6 +147,7 @@ test.describe("an Admin who has set it up", () => {
     await button(page, enter.backupSubmit).click();
     await person.signedIn("admin");
     await person.signOut();
+    await person.signedOut();
     await signInAgain(page, { person, mail }, email);
     await field(page, enter.backupLabel).fill(first);
     await button(page, enter.backupSubmit).click();

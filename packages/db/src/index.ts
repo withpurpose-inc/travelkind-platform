@@ -2,7 +2,9 @@
 export { createDatabase, type Database } from "./client";
 export { createHealthDatabase } from "./health";
 export { createAuditLog } from "./repositories/audit";
+export { createAgreementRepository } from "./repositories/agreement";
 export { createAuthIdentityRepository } from "./repositories/auth-identity";
+export { createConditionsRepository } from "./repositories/conditions";
 export { createContentRepository } from "./repositories/content";
 export { createFormRepository } from "./repositories/form";
 export { createInvitationRepository } from "./repositories/invitation";

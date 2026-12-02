@@ -30,7 +30,7 @@ export const hostCopy = {
     },
     active: {
       title: "Your organisation is active",
-      body: "[Placements come next.]",
+      body: "[Thank you for signing the conditions.]",
       link: "Review organisation details",
     },
   },
@@ -38,6 +38,18 @@ export const hostCopy = {
     title: "Organisation profile",
     name: "Organisation name",
     country: "Country / region",
+  },
+  agreement: {
+    title: "Agreement record",
+    version: "Conditions version",
+    signatory: "Signed by",
+    signedOn: "Signed on",
+  },
+  placements: {
+    title: "Placements",
+    create: "Create placement",
+    active: "[Placements come next.]",
+    locked: "[Available when your organisation is active.]",
   },
   newlyRequired: {
     title: "[More details are needed]",
@@ -54,5 +66,5 @@ export const organisationCopy = {
     "Tell us about your organisation, the need you have identified and your readiness to host skilled volunteers.",
   section: (number: number, label: string) => `${String(number).padStart(2, "0")} · ${label}`,
   review: { title: "Review organisation details", edit: "Edit organisation details" },
-  next: "[Signing the conditions comes next.]",
+  sign: "Review and sign conditions",
 } as const;

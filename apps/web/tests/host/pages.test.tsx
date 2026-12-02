@@ -6,16 +6,19 @@ import HostDashboard from "@/app/host/page";
 import Organisation from "@/app/host/organisation/page";
 import ReviewOrganisation from "@/app/host/organisation/review/page";
 import { formsCopy } from "@/features/forms/copy";
+import SignConditions from "@/app/host/organisation/sign/page";
+import { conditionsCopy } from "@/features/conditions/copy";
 import { hostCopy, organisationCopy } from "@/features/host/copy";
 import { hrefs, render, texts } from "../site/render";
 
-const services = vi.hoisted(() => ({ own: vi.fn() }));
+const services = vi.hoisted(() => ({ own: vi.fn(), signature: vi.fn(), toSign: vi.fn() }));
 vi.mock("@/server/guard", () => ({
   requireRole: async () => ({ userId: "u1", roles: ["host_member"], emailVerified: true }),
   hasRole: async () => true,
 }));
 vi.mock("@/server/services", () => ({ getServices: () => ({ organisations: services }) }));
 vi.mock("@/app/host/organisation/actions", () => ({ saveOrganisationSection: vi.fn() }));
+vi.mock("@/app/host/organisation/sign/actions", () => ({ signTheConditions: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("no such page");
@@ -51,7 +54,7 @@ describe("the Host dashboard", () => {
     services.own.mockResolvedValue({ outcome: "none" });
     const page = await render(await HostDashboard());
     expect(page.textContent).toContain(hostCopy.notStarted);
-    expect(texts(page, "h2")).toEqual([hostCopy.actions.none.title]);
+    expect(texts(page, "h2")).toEqual([hostCopy.actions.none.title, hostCopy.placements.title]);
     expect(hrefs(page, "a")).toEqual(["/host/organisation"]);
     expect(page.querySelector("dl")).toBeNull();
   });
@@ -152,5 +155,89 @@ describe("the review", () => {
   it.each([["none"], ["denied"]])("is no page when the organisation is %s", async (outcome) => {
     services.own.mockResolvedValue({ outcome });
     await expect(ReviewOrganisation()).rejects.toThrow("no such page");
+  });
+});
+
+describe("the agreement record and the placements on the dashboard", () => {
+  it("shows what was signed, by whom and when, once there is a signature", async () => {
+    found("active", COMPLETE);
+    services.signature.mockResolvedValue({
+      conditionsLabel: "2030 v1",
+      signatoryName: "A. Person",
+      signedAt: new Date("2030-01-02T10:00:00Z"),
+    });
+    const page = await render(await HostDashboard());
+    expect(texts(page, "h2")).toContain(hostCopy.agreement.title);
+    expect(texts(page, "dd")).toEqual(
+      expect.arrayContaining(["2030 v1", "A. Person", "2 Jan 2030"]),
+    );
+  });
+
+  it("shows no agreement before one is signed, and no look for one with no organisation", async () => {
+    found("ready_to_sign", COMPLETE);
+    expect(texts(await render(await HostDashboard()), "h2")).not.toContain(
+      hostCopy.agreement.title,
+    );
+    services.own.mockResolvedValue({ outcome: "none" });
+    await render(await HostDashboard());
+    expect(services.signature).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds Create placement back until the organisation is active", async () => {
+    found("ready_to_sign", COMPLETE);
+    expect((await render(await HostDashboard())).textContent).toContain(hostCopy.placements.locked);
+    found("active", COMPLETE);
+    expect((await render(await HostDashboard())).textContent).toContain(hostCopy.placements.active);
+  });
+});
+
+describe("the review's way on", () => {
+  it("leads to signing only when the organisation is ready to", async () => {
+    found("ready_to_sign", COMPLETE);
+    expect(hrefs(await render(await ReviewOrganisation()), "a")).toContain(
+      "/host/organisation/sign",
+    );
+    found("draft", COMPLETE);
+    expect(hrefs(await render(await ReviewOrganisation()), "a")).not.toContain(
+      "/host/organisation/sign",
+    );
+  });
+});
+
+describe("the page that signs", () => {
+  const version = { id: "c9", label: "2030 v1", body: "First <b>words</b>.\n\nSecond words." };
+
+  it("shows the current version as text, and a form that names it", async () => {
+    found("ready_to_sign", COMPLETE);
+    services.toSign.mockResolvedValue(version);
+    const page = await render(await SignConditions());
+    expect(texts(page, "h1")).toEqual([conditionsCopy.sign.title]);
+    expect(page.textContent).toContain("First <b>words</b>.");
+    expect(page.querySelector("b")).toBeNull();
+    expect(texts(page, "p.whitespace-pre-wrap")).toEqual(["First <b>words</b>.", "Second words."]);
+    expect(page.querySelector<HTMLInputElement>('input[name="version"]')?.value).toBe("c9");
+    expect(page.querySelector('input[name="signatory"]')).not.toBeNull();
+    expect(page.querySelector('input[name="acknowledged"]')).not.toBeNull();
+  });
+
+  it("says there is nothing to sign when there are no conditions", async () => {
+    found("ready_to_sign", COMPLETE);
+    services.toSign.mockResolvedValue(undefined);
+    const page = await render(await SignConditions());
+    expect(page.textContent).toContain(conditionsCopy.sign.none);
+    expect(page.querySelector("form")).toBeNull();
+  });
+
+  it.each(["draft", "active"] as const)(
+    "is no page for an organisation that is %s",
+    async (status) => {
+      found(status, COMPLETE);
+      await expect(SignConditions()).rejects.toThrow("no such page");
+    },
+  );
+
+  it("is no page without an organisation", async () => {
+    services.own.mockResolvedValue({ outcome: "none" });
+    await expect(SignConditions()).rejects.toThrow("no such page");
   });
 });

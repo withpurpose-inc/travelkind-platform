@@ -11,6 +11,7 @@ import { Eyebrow } from "@/ui/eyebrow";
 import { SectionHeading } from "@/ui/section-heading";
 
 const { title } = AREAS.host_member;
+const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 // The title too is only for a Host: a refused visitor is otherwise sent it.
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,6 +32,7 @@ export default async function HostDashboard() {
   const action = hostCopy.actions[status];
   const details = organisation?.details ?? {};
   // An active Host is asked for what the form has come to require.
+  const signature = organisation ? await getServices().organisations.signature(actor) : undefined;
   const missing =
     organisation?.status === "active"
       ? findingsFor(currentForm("organisation_details"), details, "signing")
@@ -62,6 +64,36 @@ export default async function HostDashboard() {
           <ActionLink href={routes.hostOrganisation}>{hostCopy.newlyRequired.link}</ActionLink>
         </div>
       )}
+      {signature && (
+        <section aria-labelledby="agreement" className="mb-8 max-w-152.5">
+          <h2 id="agreement" className="mb-3 text-small font-semibold">
+            {hostCopy.agreement.title}
+          </h2>
+          <dl className="grid gap-3 text-small">
+            <div>
+              <dt className="text-note font-semibold">{hostCopy.agreement.version}</dt>
+              <dd>{signature.conditionsLabel}</dd>
+            </div>
+            <div>
+              <dt className="text-note font-semibold">{hostCopy.agreement.signatory}</dt>
+              <dd>{signature.signatoryName}</dd>
+            </div>
+            <div>
+              <dt className="text-note font-semibold">{hostCopy.agreement.signedOn}</dt>
+              <dd>{DAY.format(signature.signedAt)}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
+      <section aria-labelledby="placements" className="mb-8 max-w-152.5">
+        <h2 id="placements" className="mb-3 text-small font-semibold">
+          {hostCopy.placements.title}
+        </h2>
+        <p className="text-small">
+          <span className="font-semibold">{hostCopy.placements.create}</span>{" "}
+          {status === "active" ? hostCopy.placements.active : hostCopy.placements.locked}
+        </p>
+      </section>
       {organisation && (
         <section aria-labelledby="profile" className="max-w-152.5">
           <h2 id="profile" className="mb-3 text-small font-semibold">

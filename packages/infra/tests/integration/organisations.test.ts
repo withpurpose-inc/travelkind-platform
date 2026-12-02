@@ -117,3 +117,83 @@ describe("an organisation saved through the services", () => {
     await expect(services.organisations.read(other, id)).resolves.toBeUndefined();
   });
 });
+
+describe("signing the conditions through the services", () => {
+  const admin: Actor = {
+    userId: "11111111-1111-4111-8111-111111111111",
+    roles: ["admin"],
+    emailVerified: true,
+  };
+  const rowsOf = (table: string) =>
+    query<{ n: number }>(app.url, `SELECT count(*)::int AS n FROM ${table}`);
+
+  async function readyWithConditions() {
+    // The Admin who makes the version is a person saved too.
+    await query(
+      app.url,
+      `INSERT INTO "user" (id, email) VALUES ('${admin.userId}', 'admin-${email}')`,
+    );
+    const made = await services.organisations.conditions.make(admin, {
+      label: "2030 v1",
+      body: "Words <b>kept as text</b>.",
+      isCurrent: true,
+    });
+    if (made.outcome !== "made") throw new Error("not made");
+    await save();
+    return made.version;
+  }
+  const sign = (id: string, changes: object = {}) =>
+    services.organisations.sign(
+      actor,
+      { conditionsVersionId: id, signatoryName: "A. Person", acknowledged: true, ...changes },
+      "https://app.example.test/host",
+    );
+
+  it("makes the organisation active, writes the signature, records it, and emails the Host", async () => {
+    const version = await readyWithConditions();
+    await expect(sign(version.id)).resolves.toMatchObject({
+      outcome: "signed",
+      organisation: { status: "active" },
+    });
+    expect(await rows()).toEqual([{ status: "active" }]);
+    expect(await rowsOf("host_agreement")).toEqual([{ n: 1 }]);
+    await expect(services.organisations.signature(actor)).resolves.toMatchObject({
+      signatoryName: "A. Person",
+      conditionsLabel: "2030 v1",
+    });
+    await vi.waitFor(async () => {
+      const found = await mails();
+      expect(found.some(({ Text }) => Text.includes("https://app.example.test/host"))).toBe(true);
+    }, PATIENCE);
+  });
+
+  it("is a no-op the second time, and when two are sent at once", async () => {
+    const version = await readyWithConditions();
+    const answers = await Promise.all([sign(version.id), sign(version.id), sign(version.id)]);
+    expect(answers.filter(({ outcome }) => outcome === "signed")).toHaveLength(1);
+    expect(answers.filter(({ outcome }) => outcome === "already_active")).toHaveLength(2);
+    expect(await rowsOf("host_agreement")).toEqual([{ n: 1 }]);
+  });
+
+  it("is refused for a version that is no longer the current one, and for no name or tick", async () => {
+    const old = await readyWithConditions();
+    await services.organisations.conditions.make(admin, {
+      label: "2031",
+      body: "New.",
+      isCurrent: true,
+    });
+    await expect(sign(old.id)).resolves.toEqual({ outcome: "not_current" });
+    const current = await services.organisations.toSign(actor);
+    if (!current) throw new Error("no current version");
+    await expect(sign(current.id, { signatoryName: " " })).resolves.toEqual({
+      outcome: "invalid",
+      field: "signatory",
+    });
+    await expect(sign(current.id, { acknowledged: false })).resolves.toEqual({
+      outcome: "invalid",
+      field: "acknowledged",
+    });
+    expect(await rows()).toEqual([{ status: "ready_to_sign" }]);
+    expect(await rowsOf("host_agreement")).toEqual([{ n: 0 }]);
+  });
+});

@@ -3,14 +3,24 @@
 import {
   ownOrganisation,
   readOrganisation,
+  manageConditions,
   saveDetails,
+  signConditions,
+  signingRecords,
+  tellActivated,
   tellDetailsCompleted,
   type JobQueue,
   type NotificationRepository,
   type Role,
   type Transaction,
 } from "@travelkind/core";
-import { createAuditLog, createOrganisationRepository, createUserRepository } from "@travelkind/db";
+import {
+  createAgreementRepository,
+  createAuditLog,
+  createConditionsRepository,
+  createOrganisationRepository,
+  createUserRepository,
+} from "@travelkind/db";
 
 type Dependencies = Readonly<{
   transaction: Transaction;
@@ -27,14 +37,37 @@ export function organisationUseCases({
   onMessageQueued,
 }: Dependencies) {
   const organisations = createOrganisationRepository();
-  const onCompleted = tellDetailsCompleted({ users: createUserRepository(), notifications, jobs });
-  const save = saveDetails({ transaction, organisations, audit: createAuditLog(), onCompleted });
+  const agreements = createAgreementRepository();
+  const onCompleted = tellDetailsCompleted({
+    users: createUserRepository(),
+    notifications,
+    jobs,
+  });
+  const users = createUserRepository();
+  const audit = createAuditLog();
+  const conditions = createConditionsRepository();
+  const save = saveDetails({ transaction, organisations, audit, onCompleted });
+  const sign = signConditions({
+    transaction,
+    organisations,
+    conditions,
+    agreements,
+    audit,
+    onSigned: tellActivated({ users, notifications, jobs }),
+  });
   return {
     async save(...given: Parameters<typeof save>) {
       const result = await save(...given);
       if (result.outcome === "saved") onMessageQueued();
       return result;
     },
+    async sign(...given: Parameters<typeof sign>) {
+      const result = await sign(...given);
+      if (result.outcome === "signed") onMessageQueued();
+      return result;
+    },
+    ...signingRecords({ transaction, organisations, agreements, conditions }),
+    conditions: manageConditions({ transaction, conditions, audit }),
     own: ownOrganisation({ transaction, organisations }),
     read: readOrganisation({ transaction, organisations }),
   };

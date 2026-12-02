@@ -1,45 +1,13 @@
 // The Host's dashboard, organisation form and review (docs/06).
 import type { Page } from "@playwright/test";
-import { currentForm } from "@travelkind/core";
 import { formsCopy } from "../../src/features/forms/copy";
 import { hostCopy, organisationCopy } from "../../src/features/host/copy";
 import { alert, expect, losesMessagesWithout, test } from "./account";
 import { takenOver, violations } from "./fixtures";
+import { completeDetails } from "./host-steps";
 import { join } from "./people";
 
-const form = currentForm("organisation_details");
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
-
-// What a field of this kind accepts.
-const GOOD: Record<string, string> = {
-  text: "Something",
-  email: "host@example.test",
-  url: "https://example.test",
-};
-
-// Fills every field that signing needs in the sections that are open or opened.
-async function fillRequired(page: Page, section: string) {
-  const open = sectionOf(page, section);
-  // The first section that is not complete opens by itself, once the last one is saved.
-  await expect(open.locator("form")).toBeVisible();
-  for (const box of await open.locator('[aria-required="true"]').all()) {
-    const type = (await box.getAttribute("type")) ?? "text";
-    await box.fill(GOOD[type] ?? "Something longer");
-  }
-  for (const tick of await open.locator('input[type="checkbox"]').all()) await tick.check();
-}
-
-async function saveSection(page: Page, section: string) {
-  const open = sectionOf(page, section);
-  await open.getByRole("button", { name: formsCopy.save }).click();
-}
-
-// The section whose summary says this.
-const sectionOf = (page: Page, summary: string) =>
-  page.locator("details", { has: page.locator("summary", { hasText: summary }) });
-
-const labelOf = (key: number) =>
-  organisationCopy.section(key + 1, form.sections[key].wording.label);
 
 test.describe("the Host dashboard", () => {
   test("leads a new Host to start, and then to complete, and then to review", async ({
@@ -149,15 +117,7 @@ test.describe("completing the details", () => {
     test.setTimeout(120_000);
     const email = await join({ person, mail }, "host_member");
     await person.open("/host/organisation");
-    for (const [at, section] of form.sections.entries()) {
-      const label = labelOf(at);
-      await fillRequired(page, label);
-      await saveSection(page, label);
-      // A section that nothing in it is needed for stays as it was.
-      const needed = section.fields.some(({ requiredFor }) => requiredFor === "signing");
-      const state = needed ? formsCopy.states.complete : formsCopy.states.not_started;
-      await expect(sectionOf(page, label).locator("summary")).toContainText(state);
-    }
+    await completeDetails(page);
     await expect(page.getByText(formsCopy.states.complete).first()).toBeVisible();
     const text = await mail.nextText(email);
     expect(text).toContain("/host/organisation/review");

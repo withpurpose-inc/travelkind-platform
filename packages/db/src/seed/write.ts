@@ -9,12 +9,13 @@
 // yet, so one is written here until they get theirs.
 import { SYSTEM_ACTOR, type TransactionContext } from "@travelkind/core";
 import { createAuditLog } from "../repositories/audit";
+import { createConditionsRepository } from "../repositories/conditions";
 import { createContentRepository } from "../repositories/content";
 import { createNotificationRepository } from "../repositories/notification";
 import { createUserRepository } from "../repositories/user";
 import { contentOverride } from "../schema/content";
 import { sessionOf } from "../transaction";
-import { BLOCK, MESSAGES, OVERRIDE, PEOPLE } from "./records";
+import { BLOCK, CONDITIONS, MESSAGES, OVERRIDE, PEOPLE } from "./records";
 
 async function writePeople(context: TransactionContext) {
   const users = createUserRepository();
@@ -48,9 +49,16 @@ async function writeMessages(context: TransactionContext) {
   }
 }
 
+// A version to sign, where there is none: one made since is left as it is.
+async function writeConditions(context: TransactionContext) {
+  const conditions = createConditionsRepository();
+  if (!(await conditions.current(context))) await conditions.add(context, CONDITIONS);
+}
+
 export async function writeFictionalRecords(context: TransactionContext): Promise<void> {
   await writePeople(context);
   await writeMessages(context);
+  await writeConditions(context);
   await createContentRepository().addDefault(context, BLOCK);
   await sessionOf(context).insert(contentOverride).values(OVERRIDE).onConflictDoNothing();
 }

@@ -5,6 +5,7 @@ import { ROLES, type Role } from "@travelkind/core";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { conditionsCopy } from "@/features/conditions/copy";
 import { organisationCopy } from "@/features/host/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { AREAS } from "@/features/roles/areas";
@@ -18,9 +19,18 @@ vi.mock("@/server/services", () => ({
   getServices: () => ({
     invitations: { list: async () => ({ outcome: "listed", invitations: [] }) },
     organisations: {
+      signature: async () => undefined,
+      toSign: async () => ({ id: "c1", label: "2030 v1", body: "Words." }),
+      conditions: { list: async () => ({ outcome: "listed", versions: [] }) },
       own: async () => ({
         outcome: "found",
-        organisation: { id: "o1", version: 1, status: "draft", details: {}, memberIds: [] },
+        organisation: {
+          id: "o1",
+          version: 1,
+          status: "ready_to_sign",
+          details: {},
+          memberIds: [],
+        },
       }),
     },
   }),
@@ -39,6 +49,8 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.adminUsers]: invitationsCopy.title,
   [routes.hostOrganisation]: organisationCopy.title,
   [routes.hostReview]: organisationCopy.review.title,
+  [routes.hostSign]: conditionsCopy.sign.title,
+  [routes.adminConditions]: conditionsCopy.admin.title,
 };
 
 type Page = {

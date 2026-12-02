@@ -149,3 +149,22 @@ describe("the lock on a person's organisation", () => {
     });
   });
 });
+
+describe("activating an organisation", () => {
+  it("makes it active at once, moves its version on, and gives it back so", async () => {
+    const owner = await addPerson();
+    const made = await create(owner, { ...VALUES, status: "ready_to_sign" });
+    const active = await database.run((context) => organisations.activate(context, made));
+    expect(active).toMatchObject({ id: made.id, status: "active", version: 2, memberIds: [owner] });
+    expect(active.activatedAt).toBeInstanceOf(Date);
+    await expect(ofMember(owner)).resolves.toEqual(active);
+  });
+
+  it("is refused as a stale write when it changed after it was read", async () => {
+    const made = await create(await addPerson(), { ...VALUES, status: "ready_to_sign" });
+    await database.run((context) => organisations.save(context, made, VALUES));
+    await expect(database.run((context) => organisations.activate(context, made))).rejects.toThrow(
+      StaleWriteError,
+    );
+  });
+});

@@ -30,6 +30,7 @@ const TABLES = [
   "content_block",
   "content_override",
   "content_history",
+  "conditions_version",
   "field_set",
   "rate_limit",
 ] as const;
@@ -230,5 +231,31 @@ describe("the seed command", () => {
       code: 1,
       stderr: expect.stringMatching(/^\{.*"level":"error".*content_override/),
     });
+  });
+});
+
+describe("the conditions a seeded database holds", () => {
+  const versions = () =>
+    query<{ label: string; is_current: boolean }>(
+      app.url,
+      "SELECT label, is_current FROM conditions_version",
+    );
+
+  it("are one placeholder version, which is current, and no more however often it is seeded", async () => {
+    await seed();
+    await seed();
+    const found = await versions();
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ is_current: true });
+    expect(found[0].label).toContain("TravelKind to supply");
+  });
+
+  it("leave a current version that was made already as it is", async () => {
+    await query(
+      app.url,
+      "INSERT INTO conditions_version (label, body_markdown, is_current) VALUES ('Real', 'Words', true)",
+    );
+    await seed();
+    expect(await versions()).toEqual([{ label: "Real", is_current: true }]);
   });
 });

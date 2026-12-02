@@ -31,8 +31,12 @@ export default async function ReviewOrganisation() {
       </PageLink>
       <SectionHeading level={1}>{review.title}</SectionHeading>
       <FormReview form={currentForm("organisation_details")} answers={own.organisation.details} />
-      <p className="mb-6 text-note">{organisationCopy.next}</p>
-      <ActionLink href={routes.hostOrganisation}>{review.edit}</ActionLink>
+      <div className="flex flex-col gap-4">
+        <ActionLink href={routes.hostOrganisation}>{review.edit}</ActionLink>
+        {own.organisation.status === "ready_to_sign" && (
+          <ActionLink href={routes.hostSign}>{organisationCopy.sign}</ActionLink>
+        )}
+      </div>
     </section>
   );
 }

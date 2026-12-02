@@ -78,6 +78,14 @@ export const createOrganisationRepository = (): OrganisationRepository => ({
     });
     return toOrganisation(changed, read.memberIds);
   },
+  async activate(context, read) {
+    const changed = await updateVersioned(sessionOf(context), organisation, {
+      id: read.id,
+      readVersion: read.version,
+      values: { status: "active", activatedAt: sql`now()` },
+    });
+    return toOrganisation(changed, read.memberIds);
+  },
   async lockUnsigned(context) {
     const session = sessionOf(context);
     const rows = await session

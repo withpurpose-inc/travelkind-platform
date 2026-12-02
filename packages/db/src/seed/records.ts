@@ -45,6 +45,13 @@ export const MESSAGES = DELIVERIES.map((delivery) => {
   return { draft, delivery };
 });
 
+// The conditions a Host signs, until TravelKind supplies them.
+export const CONDITIONS = {
+  label: placeholder("conditions version"),
+  body: placeholder("the Host conditions"),
+  isCurrent: true,
+};
+
 export const BLOCK = { key: "seed.placeholder", body: placeholder("wording") };
 
 export const OVERRIDE = {

@@ -1,6 +1,7 @@
 // Each role's area of the app: where it starts and what it is called (docs/04,
 // "Adding a role"). A new role fails the build until it has one.
 import type { Role } from "@travelkind/core";
+import { conditionsCopy } from "@/features/conditions/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { routes } from "@/features/site/routes";
 import { rolesCopy } from "./copy";
@@ -11,7 +12,10 @@ type Area = Readonly<{ home: string; name: string; eyebrow: string; title: strin
 export const AREA_PAGES: Partial<
   Record<Role, ReadonlyArray<Readonly<{ href: string; label: string }>>>
 > = {
-  admin: [{ href: routes.adminUsers, label: invitationsCopy.link }],
+  admin: [
+    { href: routes.adminUsers, label: invitationsCopy.link },
+    { href: routes.adminConditions, label: conditionsCopy.admin.link },
+  ],
 };
 
 export const AREAS: Readonly<Record<Role, Area>> = {

@@ -73,6 +73,17 @@ export function inMemory(...held: Organisation[]) {
       saved.set(read.id, changed);
       return changed;
     },
+    async activate(_, read) {
+      if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();
+      const changed = {
+        ...read,
+        status: "active" as const,
+        activatedAt: new Date("2030-01-01T00:00:00Z"),
+        version: read.version + 1,
+      };
+      saved.set(read.id, changed);
+      return changed;
+    },
     async lockUnsigned() {
       calls.push("lock unsigned");
       return [...saved.values()].filter(({ status }) => status !== "active");

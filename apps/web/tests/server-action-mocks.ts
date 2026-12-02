@@ -8,6 +8,9 @@ export const cache = { refresh: vi.fn() };
 vi.mock("@/server/guard", () => guard);
 vi.mock("next/cache", () => cache);
 vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirected to ${to}`);
+  },
   notFound: () => {
     throw new Error("no such page");
   },

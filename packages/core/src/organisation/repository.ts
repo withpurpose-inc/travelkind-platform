@@ -30,6 +30,9 @@ export interface OrganisationRepository {
     read: Organisation,
     values: OrganisationDetails,
   ): Promise<Organisation>;
+  // Makes the organisation active, now. Refused as a stale write when it changed
+  // after it was read.
+  activate(context: TransactionContext, read: Organisation): Promise<Organisation>;
   // Every organisation that has not signed, kept from changing until the
   // transaction ends.
   lockUnsigned(context: TransactionContext): Promise<ReadonlyArray<Organisation>>;
