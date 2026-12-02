@@ -33,6 +33,9 @@ export const routes = {
 // The address of one organisation, which Admin reads.
 export const organisationAt = (id: string) => routes.adminOrganisation.replace("[id]", id);
 
+// Where Host sign-up begins: the sign-up page with the Host role chosen.
+export const hostSignUp = `${routes.signUp}?role=host`;
+
 export const homeSections = { howItWorks: "how-it-works", about: "about" } as const;
 export const MAIN_ID = "main";
 

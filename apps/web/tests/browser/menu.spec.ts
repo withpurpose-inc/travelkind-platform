@@ -1,6 +1,16 @@
 // The header's links on a phone sit in a menu that works without JavaScript.
 import type { Page } from "@playwright/test";
-import { expect, heading, headerLink, shown, takenOver, test, visit, WIDE } from "./fixtures";
+import {
+  expect,
+  heading,
+  headerLink,
+  HOSTS_HEADING,
+  shown,
+  takenOver,
+  test,
+  visit,
+  WIDE,
+} from "./fixtures";
 import { PHONE } from "../../playwright.config";
 import { slowConnection } from "./slow-connection";
 
@@ -37,7 +47,7 @@ for (const script of [true, false]) {
       if (script) await takenOver(page);
       await menuButton(page).click();
       await headerLink(page, "For host organisations").click();
-      await expect(heading(page)).toHaveText("For host organisations");
+      await expect(heading(page)).toHaveText(HOSTS_HEADING);
       await expect(openNav(page)).toHaveCount(0);
     });
   });

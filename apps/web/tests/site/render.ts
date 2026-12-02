@@ -48,3 +48,9 @@ export const texts = (scope: ParentNode, selector: string): string[] =>
 
 export const hrefs = (scope: ParentNode, selector: string): (string | null)[] =>
   [...scope.querySelectorAll(selector)].map((element) => element.getAttribute("href"));
+
+// The level of the heading that opens each section directly under a page.
+export const sectionHeadings = (page: ParentNode): (string | undefined)[] =>
+  [...page.querySelectorAll(":scope > section")].map(
+    (section) => section.querySelector("h1, h2")?.tagName,
+  );

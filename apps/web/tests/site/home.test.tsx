@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import Home from "@/app/(public)/page";
 import { headerLinks } from "@/features/site/routes";
-import { hrefs, render, texts } from "./render";
+import { hrefs, render, sectionHeadings, texts } from "./render";
 
 let page: HTMLElement;
 beforeEach(async () => {
@@ -13,11 +13,7 @@ beforeEach(async () => {
 describe("home page", () => {
   it("has the three sections in the wireframe's order", () => {
     const sections = [...page.querySelectorAll(":scope > section")];
-    expect(sections.map((section) => section.querySelector("h1, h2")?.tagName)).toEqual([
-      "H1",
-      "H2",
-      "H2",
-    ]);
+    expect(sectionHeadings(page)).toEqual(["H1", "H2", "H2"]);
     expect(sections.map((section) => section.id)).toEqual(["", "how-it-works", "about"]);
   });
 

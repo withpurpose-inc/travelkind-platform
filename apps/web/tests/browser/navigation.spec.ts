@@ -7,6 +7,7 @@ import {
   followHeaderLink,
   footerLink,
   heading,
+  HOSTS_HEADING,
   logo,
   openMenu,
   headerLink,
@@ -128,10 +129,10 @@ test("Back and Forward show the right page after the skip link", async ({ page }
   await expect(heading(page)).toHaveText(HOME);
   await page.goBack();
   await expect(page).toHaveURL(/\/for-hosts#main$/);
-  await expect(heading(page)).toHaveText("For host organisations");
+  await expect(heading(page)).toHaveText(HOSTS_HEADING);
   await page.goBack();
   await expect(page).toHaveURL(/\/for-hosts$/);
-  await expect(heading(page)).toHaveText("For host organisations");
+  await expect(heading(page)).toHaveText(HOSTS_HEADING);
   await page.goForward();
   await page.goForward();
   await expect(heading(page)).toHaveText(HOME);
@@ -150,7 +151,7 @@ test("Back and Forward show the right page after section links", async ({ page }
   await expect(heading(page)).toHaveText(HOME);
   await page.goBack();
   await expect(page).toHaveURL(/\/for-hosts$/);
-  await expect(heading(page)).toHaveText("For host organisations");
+  await expect(heading(page)).toHaveText(HOSTS_HEADING);
   await page.goForward();
   await expect(heading(page)).toHaveText(HOME);
 });

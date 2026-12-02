@@ -42,12 +42,13 @@ export const test = base.extend<Fixtures>({
 export { expect };
 
 export const HOME_HEADING = /^Your skills\.\s*A locally defined need\.$/;
+export const HOSTS_HEADING = /^Your organisation\.\s*Your priorities\.$/;
 export const ACCOUNT_HEADING = /^Start with\s*your purpose\.$/;
 
 export const PAGES = [
   { path: "/", heading: HOME_HEADING, current: [] },
   { path: "/placements", heading: /^Placements$/, current: ["Placements"] },
-  { path: "/for-hosts", heading: /^For host organisations$/, current: ["For host organisations"] },
+  { path: "/for-hosts", heading: HOSTS_HEADING, current: ["For host organisations"] },
   { path: "/sign-in", heading: ACCOUNT_HEADING, current: ["Sign in↗"] },
   { path: "/sign-up", heading: ACCOUNT_HEADING, current: [] },
   { path: "/second-step", heading: /^Second step$/, current: [] },

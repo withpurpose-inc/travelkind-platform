@@ -66,10 +66,59 @@ export const siteCopy = {
       "[Short explanation of TravelKind / With Purpose, its approach to responsible placements and mutual knowledge exchange.]",
     body: "Placements begin with an organisation’s own need. The aim is a useful contribution, shaped with the people doing the work.",
   },
+  // The page for organisations that might host (docs/06). The wireframe's
+  // wording, provisional. No fee is mentioned: there is no Host fee in the MVP.
+  hosts: {
+    title: "For host organisations",
+    description:
+      "A separate introduction for organisations interested in hosting skilled volunteers through TravelKind.",
+    back: "← Volunteer homepage",
+    eyebrow: "For host organisations",
+    titleLines: ["Your organisation.", "Your priorities."],
+    intro: "Explore professional volunteering around a need your organisation has defined.",
+    placeholder:
+      "[Short host introduction — who TravelKind can support and what a useful partnership looks like. Final wording to be agreed.]",
+    create: "Create Host account",
+    signIn: "Already have an account? Sign in →",
+    note: "Creating an account starts the host journey. Complete fuller details and sign conditions to activate your organisation.",
+    journey: {
+      eyebrow: "A separate host journey",
+      title: "From an identified need to a placement",
+      lead: "Three stages keep account creation, organisation joining and placement development separate.",
+      steps: [
+        {
+          label: "01 / Account",
+          title: "Create an account",
+          body: "Provide minimal details and verify your email. Then enter your organisation dashboard.",
+        },
+        {
+          label: "02 / Organisation",
+          title: "Complete details and sign",
+          body: "Add fuller organisation information and review it. Signing the conditions completes approval and activates your Host organisation.",
+        },
+        {
+          label: "03 / Placements",
+          title: "Develop individual placements",
+          body: "Add placements as needed. TravelKind reviews each placement before publication.",
+        },
+      ],
+      followup: {
+        title: "Review applicants and support the placement",
+        body: "Applications go directly to your organisation, which reviews and selects a suitable volunteer. TravelKind can view applications and support you when needed. The volunteer then decides whether to proceed.",
+      },
+    },
+    practical: {
+      eyebrow: "Practical arrangements",
+      title: "Make responsibilities clear.",
+      paragraphs: [
+        "Explain what you can provide, recommend or leave volunteers to arrange, including accommodation, meals, transport and equipment. Hosts are not expected to provide every service.",
+        "Any local charges are paid directly to your organisation or the relevant provider. TravelKind does not collect or pay out those funds.",
+      ],
+    },
+  },
   // Pages that are linked but not built yet.
   placeholders: {
     placements: { title: "Placements", body: "[Page to be built.]" },
-    forHosts: { title: "For host organisations", body: "[Page to be built.]" },
     contact: { title: "Contact", body: "[Contact details and contact route — to be supplied.]" },
     terms: {
       title: "Terms",
