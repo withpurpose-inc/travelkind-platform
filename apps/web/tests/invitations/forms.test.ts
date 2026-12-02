@@ -1,29 +1,18 @@
 // What the forms on the Admin users page do when they are sent.
+import { cache, guard } from "../server-action-mocks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { submitInvitation, submitWithdrawal } from "@/server/admin-users-forms";
+import { formWith } from "../form-data";
 
 const invitations = vi.hoisted(() => ({ invite: vi.fn(), withdraw: vi.fn() }));
-const guard = vi.hoisted(() => ({ requireRole: vi.fn() }));
-const cache = vi.hoisted(() => ({ refresh: vi.fn() }));
 
-vi.mock("@/server/guard", () => guard);
-vi.mock("next/cache", () => cache);
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    throw new Error("no such page");
-  },
-}));
 vi.mock("@/server/services", () => ({
   getServices: () => ({ app: { url: "https://app.example.test/" }, invitations }),
 }));
 
 const ACTOR = { userId: "u1", roles: ["admin"], emailVerified: true };
 const LINK = "https://app.example.test/accept-invite";
-const form = (fields: Record<string, string>) => {
-  const sent = new FormData();
-  for (const [name, value] of Object.entries(fields)) sent.set(name, value);
-  return sent;
-};
+const form = formWith;
 
 beforeEach(() => {
   vi.resetAllMocks();

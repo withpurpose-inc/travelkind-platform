@@ -1,5 +1,5 @@
 // Content that Admin can edit, and the app's forms.
-export type { Answers, Finding } from "./answers";
+export { entryOf, type Answers, type Finding } from "./answers";
 export { findingsFor } from "./completeness";
 export type {
   FieldDefinition,
@@ -35,6 +35,7 @@ export {
   type ContentBlock,
 } from "./model";
 export { publicationOf, type Publication } from "./publication";
+export { SECTION_STATES, sectionState, type SectionState } from "./sections";
 export { FormPublicationError, publishForms } from "./publish-forms";
 export type { ContentRepository, FormRepository } from "./repository";
 export { saveSections, type FilledForm, type SaveResult, type Submission } from "./save";

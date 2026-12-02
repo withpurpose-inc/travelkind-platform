@@ -24,6 +24,7 @@ import { createMessageRenderer } from "../messages/render";
 import { accountUseCases } from "./account";
 import { invitationUseCases } from "./invitations";
 import { operatorUseCases } from "./operator";
+import { organisationUseCases } from "./organisations";
 import { createAuthProvider } from "./auth-provider";
 import { createEmailSender } from "./email-sender";
 import { ConfigError, type Config } from "./load-config";
@@ -114,6 +115,13 @@ export function createServices(
     }),
     // Inviting Admins, and taking an invitation back.
     invitations: invitationUseCases({
+      transaction,
+      notifications,
+      jobs,
+      onMessageQueued: () => afterResponse(runJobsSoon),
+    }),
+    // Host organisations: their details, and who may read them.
+    organisations: organisationUseCases({
       transaction,
       notifications,
       jobs,

@@ -5,6 +5,7 @@ import { ROLES, type Role } from "@travelkind/core";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { organisationCopy } from "@/features/host/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
@@ -16,6 +17,12 @@ vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
 vi.mock("@/server/services", () => ({
   getServices: () => ({
     invitations: { list: async () => ({ outcome: "listed", invitations: [] }) },
+    organisations: {
+      own: async () => ({
+        outcome: "found",
+        organisation: { id: "o1", version: 1, status: "draft", details: {}, memberIds: [] },
+      }),
+    },
   }),
 }));
 vi.mock("next/navigation", () => ({
@@ -30,6 +37,8 @@ vi.mock("next/navigation", () => ({
 // What a page that is not the start of its area is titled.
 const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.adminUsers]: invitationsCopy.title,
+  [routes.hostOrganisation]: organisationCopy.title,
+  [routes.hostReview]: organisationCopy.review.title,
 };
 
 type Page = {

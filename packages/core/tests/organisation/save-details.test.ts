@@ -219,3 +219,52 @@ describe("saving", () => {
     });
   });
 });
+
+describe("telling that the details are complete", () => {
+  const LINK = "https://app.example.test/host/organisation/review";
+  const setUpTold = (...held: Organisation[]) => {
+    const memory = inMemory(...held);
+    const told: unknown[][] = [];
+    const onCompleted = async (...given: unknown[]) => void told.push(given.slice(1));
+    return { ...memory, told, save: saveDetails({ ...memory, form: FORM, onCompleted }) };
+  };
+
+  it("is done when a first save is complete, with the person and the organisation", async () => {
+    const { save, told, saved } = setUpTold();
+    await save(HOST, sent(), LINK);
+    const [made] = saved.values();
+    expect(told).toEqual([[HOST, made, LINK]]);
+  });
+
+  it("is done when a draft becomes complete", async () => {
+    const draft = organisation({ details: {}, version: 2 });
+    const { save, told } = setUpTold(draft);
+    await save(HOST, sent({ organisationVersion: 2 }), LINK);
+    expect(told).toHaveLength(1);
+  });
+
+  it.each([
+    ["nothing is complete", sent({ entries: {} }), organisation()],
+    [
+      "it was ready already",
+      sent({ organisationVersion: 4 }),
+      organisation({ status: "ready_to_sign", details: COMPLETE, version: 4 }),
+    ],
+    [
+      "it is active",
+      sent({ organisationVersion: 4 }),
+      organisation({ status: "active", details: COMPLETE, version: 4 }),
+    ],
+  ])("is not done when %s", async (_, submission, held) => {
+    const { save, told } = setUpTold(held);
+    await save(HOST, { ...submission, organisationVersion: held.version }, LINK);
+    expect(told).toEqual([]);
+  });
+
+  it("is not done without an address to put in it, or when the save is refused", async () => {
+    const { save, told } = setUpTold();
+    await save(HOST, sent());
+    await save(HOST, sent({ entries: { name: "x".repeat(10_000) } }), LINK);
+    expect(told).toEqual([]);
+  });
+});

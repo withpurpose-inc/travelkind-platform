@@ -1,25 +1,22 @@
+// How every box to type in looks.
+export const CONTROL =
+  "w-full rounded-control border border-field bg-raised px-3.5 py-3 text-small text-ink aria-invalid:border-line-danger";
+
 // A labelled box to type in.
 import { useId, type ComponentProps } from "react";
 import { faulty } from "./fault";
+import { Labelled } from "./labelled";
 
-type Props = Omit<ComponentProps<"input">, "id"> &
+type Props = ComponentProps<"input"> &
   // `fault` names the message that says what is wrong with this field.
   Readonly<{ name: string; label: string; fault?: string }>;
 
-export function TextField({ name, label, fault, ...input }: Props) {
-  const id = useId();
+export function TextField({ id: given, name, label, fault, ...input }: Props) {
+  const made = useId();
+  const id = given ?? made;
   return (
-    <div className="mb-4">
-      <label htmlFor={id} className="mb-3 block text-note font-semibold">
-        {label}
-      </label>
-      <input
-        {...input}
-        {...faulty(fault)}
-        id={id}
-        name={name}
-        className="min-h-12 w-full rounded-control border border-field bg-raised px-3.5 py-3 text-small text-ink aria-invalid:border-line-danger"
-      />
-    </div>
+    <Labelled id={id} label={label}>
+      <input {...input} {...faulty(fault)} id={id} name={name} className={`min-h-12 ${CONTROL}`} />
+    </Labelled>
   );
 }

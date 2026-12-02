@@ -16,6 +16,8 @@ export const routes = {
   host: "/host",
   admin: "/admin",
   adminUsers: "/admin/users",
+  hostOrganisation: "/host/organisation",
+  hostReview: "/host/organisation/review",
   contact: "/contact",
   terms: "/terms",
   privacy: "/privacy",

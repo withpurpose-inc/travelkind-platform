@@ -10,5 +10,11 @@ export { mayCreateOrganisation, mayEditDetails, mayReadOrganisation, maySign } f
 export { ownOrganisation, readOrganisation, type OwnOrganisation } from "./read";
 export { recomputeStatuses } from "./recompute";
 export type { OrganisationRepository, OrganisationScope } from "./repository";
-export { saveDetails, type DetailsSubmission, type SaveDetailsResult } from "./save-details";
+export { tellDetailsCompleted } from "./completed";
+export {
+  saveDetails,
+  type DetailsCompleted,
+  type DetailsSubmission,
+  type SaveDetailsResult,
+} from "./save-details";
 export { ORGANISATION_STATUSES, statusFor, type OrganisationStatus } from "./state";

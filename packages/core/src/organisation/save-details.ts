@@ -3,7 +3,7 @@
 import type { AuditLog } from "../audit";
 import { saveSections, type Form, type SaveResult, type Submission } from "../content";
 import type { Actor, Role } from "../identity";
-import { StaleWriteError, type Transaction } from "../ports";
+import { StaleWriteError, type Transaction, type TransactionContext } from "../ports";
 import { organisationForm } from "./form";
 import { recordStatus } from "./history";
 import type { Organisation } from "./model";
@@ -26,12 +26,23 @@ export type SaveDetailsResult =
   | Readonly<{ outcome: "stale" }>
   | Readonly<{ outcome: "denied" }>;
 
+// Told, in the transaction of the save, that an organisation has just become
+// ready to sign.
+export type DetailsCompleted = (
+  context: TransactionContext,
+  actor: Actor,
+  organisation: Organisation,
+  link: string,
+) => Promise<void>;
+
 type Dependencies = Readonly<{
   transaction: Transaction;
   organisations: OrganisationRepository;
   audit: AuditLog<Role>;
   // Left out, the app's own.
   form?: Form;
+  // Left out, nobody is told.
+  onCompleted?: DetailsCompleted;
 }>;
 
 export function saveDetails({
@@ -39,8 +50,14 @@ export function saveDetails({
   organisations,
   audit,
   form = organisationForm(),
+  onCompleted,
 }: Dependencies) {
-  return async (actor: Actor | undefined, sent: DetailsSubmission): Promise<SaveDetailsResult> => {
+  // `link` is the address in the message that tells the person they are ready.
+  return async (
+    actor: Actor | undefined,
+    sent: DetailsSubmission,
+    link?: string,
+  ): Promise<SaveDetailsResult> => {
     if (!actor) return { outcome: "denied" };
     try {
       return await transaction.run<SaveDetailsResult>(async (context) => {
@@ -64,6 +81,9 @@ export function saveDetails({
           : await organisations.create(context, actor.userId, values);
         const by = { actorRole: "host_member", actorUserId: actor.userId } as const;
         await recordStatus(audit, context, { by, organisation, from: found?.status });
+        const completed =
+          organisation.status === "ready_to_sign" && found?.status !== "ready_to_sign";
+        if (completed && onCompleted && link) await onCompleted(context, actor, organisation, link);
         return { outcome: "saved", organisation };
       });
     } catch (error) {
