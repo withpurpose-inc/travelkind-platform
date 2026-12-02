@@ -155,6 +155,26 @@ test("someone with two roles arrives at the first and can switch", async ({
   await expect(headerLink(page, "Volunteer")).toHaveAttribute("aria-current", "page");
 });
 
+// Once signed out, a page loaded ahead is turned away, and the browser reports
+// the answer it got. So the links to the areas are not loaded ahead. (For the
+// switcher in an area that is shown by "goes back to the page they asked for",
+// which fails on any such answer, though not each time.)
+test("the links to the areas on the account's pages are not loaded ahead", async ({
+  page,
+  mail,
+  person,
+}) => {
+  const ahead: string[] = [];
+  page.on("request", (request) => {
+    if ("next-router-prefetch" in request.headers()) ahead.push(new URL(request.url()).pathname);
+  });
+  await join({ person, mail });
+  await person.open("/sign-in");
+  await page.waitForLoadState("networkidle");
+  const areas = Object.values(AREAS).map(({ home }) => home);
+  expect(ahead.filter((path) => areas.includes(path))).toEqual([]);
+});
+
 test("an Admin with no second step may only set it up", async ({ page, mail, person }) => {
   const email = await join({ person, mail });
   await grant({ person, mail }, email, "admin");

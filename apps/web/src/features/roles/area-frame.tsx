@@ -17,7 +17,12 @@ export async function AreaFrame({ children }: Readonly<{ children: ReactNode }>)
   const areas = held.length > 1 ? ROLES.filter((role) => held.includes(role)) : [];
   const items = [
     { href: routes.home, label: rolesCopy.publicHome },
-    ...areas.map((role) => ({ href: AREAS[role].home, label: AREAS[role].name })),
+    // Not loaded ahead: once signed out they turn the visit away.
+    ...areas.map((role) => ({
+      href: AREAS[role].home,
+      label: AREAS[role].name,
+      prefetch: false as const,
+    })),
   ];
   return (
     <SiteFrame items={items} extra={visitor.status !== "signed-out" && <SignOutButton />}>

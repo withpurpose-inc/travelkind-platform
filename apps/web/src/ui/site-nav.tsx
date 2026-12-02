@@ -5,7 +5,13 @@ import { Suspense, useEffect, useId, useRef, type ReactNode } from "react";
 import { WIDE_QUERY } from "./breakpoint";
 import { PageLink } from "./page-link";
 
-export type NavItem = Readonly<{ href: string; label: string; emphasis?: boolean }>;
+export type NavItem = Readonly<{
+  href: string;
+  label: string;
+  emphasis?: boolean;
+  // False for a page that is not the same for everyone, or not for everyone.
+  prefetch?: false;
+}>;
 export type NavProps = Readonly<{
   items: ReadonlyArray<NavItem>;
   label: string;
@@ -65,6 +71,7 @@ function NavList({ items, current, onFollow }: ListProps) {
         <li key={item.href}>
           <PageLink
             href={item.href}
+            prefetch={item.prefetch}
             onClick={onFollow}
             aria-current={item.href === current ? "page" : undefined}
             className={item.emphasis ? `${LINK} ${EMPHASIS}` : LINK}

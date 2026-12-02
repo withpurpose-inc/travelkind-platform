@@ -28,7 +28,9 @@ function SignedIn({ roles, settingUp }: Props) {
       <ul className="mb-6 flex flex-col gap-3">
         {byRank(roles).map((role) => (
           <li key={role}>
-            <ActionLink href={AREAS[role].home}>{rolesCopy.open(AREAS[role].title)}</ActionLink>
+            <ActionLink href={AREAS[role].home} prefetch={false}>
+              {rolesCopy.open(AREAS[role].title)}
+            </ActionLink>
           </li>
         ))}
       </ul>
