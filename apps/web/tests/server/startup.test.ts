@@ -22,7 +22,7 @@ describe("web server start-up", () => {
       leave(code);
       throw new Error("process left");
     });
-    vi.spyOn(console, "error").mockImplementation(printed);
+    vi.spyOn(process.stderr, "write").mockImplementation(printed);
   });
 
   afterEach(() => {

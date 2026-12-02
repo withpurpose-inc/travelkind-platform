@@ -7,9 +7,12 @@ const onNode = () => process.env.NEXT_RUNTIME === "nodejs";
 
 export async function register(): Promise<void> {
   if (!onNode()) return;
+  // First, so that nothing printed from here on goes out as it was given, and
+  // so that error reporting, which watches the console, wraps the log.
+  const { startErrorReporting, startLogging } = await import("./server/error-reporting");
+  startLogging();
   const { checkConfiguration } = await import("./server/configuration");
   checkConfiguration();
-  const { startErrorReporting } = await import("./server/error-reporting");
   startErrorReporting();
 }
 

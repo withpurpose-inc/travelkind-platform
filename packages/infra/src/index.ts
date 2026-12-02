@@ -4,4 +4,4 @@ export { seedDatabase } from "./config/seed";
 export { createServices, type Services } from "./config/services";
 export { loadConfigOrExit } from "./config/start-config";
 export type { TriggerOutcome } from "./jobs/trigger-access";
-export { createLogger, type Logger } from "./observability/log";
+export { captureConsole, createLogger, type Logger } from "./observability/log";

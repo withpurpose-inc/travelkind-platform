@@ -36,7 +36,10 @@ export async function startWebServer(settings: Readonly<Record<string, string>>)
   const url = `http://127.0.0.1:${port}`;
   const until = Date.now() + START_MS;
   while (child.exitCode === null && Date.now() < until) {
-    if (await fetch(url).then(Boolean, () => false)) return { url, stop };
+    if (await fetch(url).then(Boolean, () => false)) {
+      // Everything the server has printed so far, errors included.
+      return { url, stop, printed: () => printed };
+    }
     await wait(100);
   }
   await stop();

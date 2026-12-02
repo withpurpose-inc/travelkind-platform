@@ -60,7 +60,7 @@ describe("the trigger", () => {
     await setUp();
     // Nothing listens on port 1.
     vi.stubEnv("SMTP_PORT", "1");
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     await app.sendTestEmail();
     // Its last attempt.
     await query(app.url, "UPDATE pgboss.job SET retry_limit = 0");
@@ -74,7 +74,7 @@ describe("the trigger", () => {
   it("answers 500 when a run fails, and logs why", async () => {
     await setUp();
     vi.stubEnv("DATABASE_URL", ABSENT_DATABASE);
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const response = await call();
     expect(response.status).toBe(500);
     expect(await response.text()).toBe("");
@@ -180,7 +180,7 @@ describe("a run after a response", () => {
 
   it("logs a run after a response that fails, and raises nothing", async () => {
     await setUp();
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     afterResponse(() => Promise.reject(new Error("the run broke")));
     await expect(respond()).resolves.toBeUndefined();
     expect(logged).toHaveBeenCalledOnce();

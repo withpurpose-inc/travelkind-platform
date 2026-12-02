@@ -59,6 +59,8 @@ function walk(value: unknown, within: ReadonlySet<object>): unknown {
   if (within.has(value)) return "[circular]";
   const inside = new Set(within).add(value);
   if (Array.isArray(value)) return value.map((each) => walk(each, inside));
+  // An error held in the data may carry what it was given.
+  if (value instanceof Error) return rebuild(value, new Set());
   if (!isPlain(value)) return value;
   return Object.fromEntries(
     Object.entries(value).map(([name, each]) => [

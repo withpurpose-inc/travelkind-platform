@@ -1,6 +1,6 @@
 // The app's log.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLogger } from "../../src";
+import { captureConsole, createLogger } from "../../src";
 
 function setUp() {
   const lines: Array<[string, string]> = [];
@@ -69,13 +69,93 @@ describe("the log", () => {
   });
 
   it.each([
-    ["info", "log"],
+    ["info", "stdout"],
+    ["warn", "stderr"],
+    ["error", "stderr"],
+  ] as const)("writes %s entries to the process's %s by default", (level, stream) => {
+    const written = vi.spyOn(process[stream], "write").mockImplementation(() => true);
+    createLogger().printed(level, ["hello"]);
+    expect(written).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/"message":"hello".*\n$/),
+    );
+  });
+});
+
+describe("what is printed to the console", () => {
+  const METHODS = ["debug", "log", "info", "warn", "error", "trace", "dir"] as const;
+  const own = Object.fromEntries(METHODS.map((method) => [method, console[method]]));
+  afterEach(() => void Object.assign(console, own));
+
+  // The console as captured, and what then reaches the log.
+  function captured() {
+    const { log, lines, entries } = setUp();
+    captureConsole(log);
+    return { lines, entries };
+  }
+
+  it.each([
+    ["debug", "info"],
+    ["log", "info"],
+    ["info", "info"],
+    ["trace", "info"],
+    ["dir", "info"],
+    ["warn", "warn"],
     ["error", "error"],
-  ] as const)("writes %s entries to console.%s by default", (level, method) => {
-    const written = vi.spyOn(console, method).mockImplementation(() => {});
-    const log = createLogger();
-    if (level === "info") log.info("hello");
-    else log.error(new Error("hello"));
-    expect(written).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"message":"hello"'));
+  ] as const)("goes to the log from console.%s, as %s", (method, level) => {
+    const { lines, entries } = captured();
+    console[method]("hello");
+    expect(lines.map(([written]) => written)).toEqual([level]);
+    expect(entries()[0]).toMatchObject({ level, message: "hello" });
+    expect(entries()[0]).not.toHaveProperty("error");
+  });
+
+  // As a framework prints one it caught: its own mark, then the error.
+  it("keeps of an error only its words, stack and causes", () => {
+    const { lines, entries } = captured();
+    const cause = new Error("Failed query: select 1\nparams: held-token");
+    Object.assign(cause, { params: ["held-token"] });
+    const error = new Error("Failed to get session", { cause });
+    Object.assign(error, { body: { sent: "held-token" } });
+    console.error("\u001b[31m⨯\u001b[39m", error);
+    expect(entries()[0]).toMatchObject({
+      level: "error",
+      message: "⨯ Failed to get session",
+      error: { message: "Failed to get session", cause: { name: "Error" } },
+    });
+    expect(entries()[0]).toHaveProperty("error.cause.stack");
+    expect(lines[0][1]).toContain("params: [removed]");
+    expect(lines[0][1]).not.toContain("held-token");
+  });
+
+  it("keeps of a second error no more than of the first", () => {
+    const { lines } = captured();
+    const second = new Error("and then", { cause: new Error("because of that") });
+    Object.assign(second, { params: ["held-token"] });
+    console.error(new Error("first"), second);
+    expect(lines).toHaveLength(1);
+    expect(lines[0][1]).toContain("and then");
+    expect(lines[0][1]).toContain("because of that");
+    expect(lines[0][1]).not.toContain("held-token");
+  });
+
+  it("fills in a pattern, on one line", () => {
+    const { lines, entries } = captured();
+    console.log("%s of %d\nand more", "one", 2);
+    expect(entries()[0]).toMatchObject({ message: "one of 2\nand more" });
+    expect(lines[0][1]).not.toContain("\n");
+  });
+
+  it.each([
+    ["a value under a secret name", { token: "held-token" }],
+    ["the values of a query", { query: "select 1", params: ["held-token"] }],
+    [
+      "an error held within it",
+      { held: Object.assign(new Error("x"), { detail: "Key (code)=(held-token) exists." }) },
+    ],
+    ["an address", "held-token@example.test"],
+  ])("takes %s out", (_, given) => {
+    const { lines } = captured();
+    console.warn("seen:", given);
+    expect(lines[0][1]).not.toContain("held-token");
   });
 });

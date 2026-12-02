@@ -96,6 +96,18 @@ describe("the worker", () => {
     await vi.waitFor(async () => expect(await connections()).toBe(0), PATIENCE);
   });
 
+  it("logs what a library prints to the console as it logs the rest", async () => {
+    // Stands in for a library, printing again and again while the worker runs.
+    const library = `setInterval(() => console.warn("for %s", "someone@example.test"), 100)`;
+    const { printed } = await startWorker({
+      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(library)}`,
+    });
+    await vi.waitFor(() => expect(printed.errors).toContain("for [email]"), PATIENCE);
+    expect(printed.errors).not.toContain("someone@example.test");
+    const [first] = printed.errors.split("\n");
+    expect(JSON.parse(first)).toMatchObject({ level: "warn", message: "for [email]" });
+  });
+
   it("finishes the job in progress before it stops", async () => {
     const server = await scriptedServer({ message: HELD });
     closing.push(server.close);

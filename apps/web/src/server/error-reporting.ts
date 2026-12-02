@@ -2,7 +2,7 @@
 import "server-only";
 import * as Sentry from "@sentry/nextjs";
 import { privateReporting } from "@travelkind/core";
-import { createLogger, loadConfig } from "@travelkind/infra";
+import { captureConsole, createLogger, loadConfig } from "@travelkind/infra";
 import type { Instrumentation } from "next";
 import { connection } from "next/server";
 
@@ -12,6 +12,12 @@ const log = createLogger();
 function target() {
   const { appEnv, errorReporting } = loadConfig(process.env);
   return errorReporting.dsn ? { dsn: errorReporting.dsn, environment: appEnv } : undefined;
+}
+
+// In a deployment, what Next.js and libraries print goes through the log too.
+// Development keeps their own form, which is made to be read.
+export function startLogging(): void {
+  if (process.env.NODE_ENV === "production") captureConsole(log);
 }
 
 export function startErrorReporting(): void {

@@ -153,6 +153,18 @@ describe("scrubbing a report", () => {
     expect(kept).toStrictEqual({ queue: "email.send", token: undefined, at });
   });
 
+  it("keeps of an error held within it only what it keeps of any error", () => {
+    const held = new Error("to a@example.test failed", { cause: new Error("Bearer xyz") });
+    Object.assign(held, { detail: "Key (code_hash)=(held-value) already exists." });
+    const [kept] = scrubValue({ all: [held] }).all;
+    expect(kept).toMatchObject({
+      message: "to [email] failed",
+      cause: { message: "Bearer [removed]" },
+    });
+    expect(kept).not.toHaveProperty("detail");
+    expect(held).toHaveProperty("detail");
+  });
+
   it("copes with data that holds itself, without calling a repeat that", () => {
     const shared = { x: 1 };
     const loop: { self?: object; one: object; two: object } = { one: shared, two: shared };

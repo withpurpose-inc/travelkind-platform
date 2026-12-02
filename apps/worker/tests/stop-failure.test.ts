@@ -10,6 +10,7 @@ const sentry = vi.hoisted(() => ({
 }));
 vi.mock("@sentry/node", () => sentry);
 vi.mock("@travelkind/infra", () => ({
+  captureConsole: () => {},
   loadConfigOrExit: () => ({ appEnv: "ci", errorReporting: {} }),
   createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
   createServices: () => ({

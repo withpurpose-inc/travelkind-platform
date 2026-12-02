@@ -21,7 +21,7 @@ const logged = vi.fn();
 beforeEach(async () => {
   app = await createTestApp();
   for (const [name, value] of Object.entries(app.env)) vi.stubEnv(name, value);
-  vi.spyOn(console, "error").mockImplementation(logged);
+  vi.spyOn(process.stderr, "write").mockImplementation(logged);
 });
 afterEach(async () => {
   vi.unstubAllEnvs();

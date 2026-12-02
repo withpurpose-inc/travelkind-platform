@@ -1,13 +1,15 @@
 // Start-up file for `worker` job mode (docs/02-architecture.md, ADR-08).
 import * as Sentry from "@sentry/node";
 import { privateReporting } from "@travelkind/core";
-import { createLogger, createServices, loadConfigOrExit } from "@travelkind/infra";
+import { captureConsole, createLogger, createServices, loadConfigOrExit } from "@travelkind/infra";
 
 // How long reports still on their way are given as the worker stops.
 const REPORTS_MS = 2000;
 
-const config = loadConfigOrExit(process.env);
 const log = createLogger();
+// What libraries print goes through the log too.
+captureConsole(log);
+const config = loadConfigOrExit(process.env);
 // Off unless there is somewhere to report to (ADR-11).
 const { dsn } = config.errorReporting;
 if (dsn) {

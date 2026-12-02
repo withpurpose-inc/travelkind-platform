@@ -26,7 +26,7 @@ const settings = (more: Readonly<Record<string, string>> = {}) => {
 };
 
 beforeEach(() => {
-  vi.spyOn(console, "error").mockImplementation(logged);
+  vi.spyOn(process.stderr, "write").mockImplementation(logged);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -45,6 +45,39 @@ const CONTEXT = {
   routeType: "render",
   revalidateReason: undefined,
 } as const;
+
+describe("starting the log", () => {
+  const own = { ...console };
+  afterEach(() => void Object.assign(console, own));
+
+  it("leaves the console as it is outside a deployment", async () => {
+    settings({ NEXT_RUNTIME: "nodejs", NODE_ENV: "development" });
+    await register();
+    expect(console.error).toBe(own.error);
+  });
+
+  it("takes in what is printed to the console in a deployment", async () => {
+    settings({ NEXT_RUNTIME: "nodejs", NODE_ENV: "production" });
+    await register();
+    console.error("printed by a library for a@example.test");
+    expect(logged).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('"message":"printed by a library for [email]"'),
+    );
+  });
+
+  // Error reporting watches the console too: it has to wrap the log's, which
+  // would otherwise replace its watch.
+  it("does so before error reporting starts", async () => {
+    settings({ NEXT_RUNTIME: "nodejs", NODE_ENV: "production", SENTRY_DSN: DSN });
+    let watched = own.error;
+    vi.mocked(Sentry.init).mockImplementationOnce(() => {
+      watched = console.error;
+      return undefined;
+    });
+    await register();
+    expect(watched).not.toBe(own.error);
+  });
+});
 
 describe("starting error reporting", () => {
   it("starts nothing without an address", () => {
