@@ -11,7 +11,9 @@
   ],
   "scripts": {
     "build": "node build.mjs",
+    "first-admin": "node --env-file-if-exists=../../.env dist/first-admin.js",
     "publish-content": "node --env-file-if-exists=../../.env dist/publish-content.js",
+    "reset-second-step": "node --env-file-if-exists=../../.env dist/reset-second-step.js",
     "seed": "node --env-file-if-exists=../../.env dist/seed.js",
     "send-test-email": "node --env-file-if-exists=../../.env dist/send-test-email.js",
     "setup-jobs": "node --env-file-if-exists=../../.env dist/setup-jobs.js",

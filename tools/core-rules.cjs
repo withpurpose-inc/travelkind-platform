@@ -7,6 +7,8 @@ const CORE_LIBS = "zod";
 const LEVELS = [
   ["application"],
   ["placement", "fee", "preparation"],
+  // What the operator's commands do, which uses the sign-in rules.
+  ["operator"],
   ["organisation", "account"],
   ["identity", "content", "notification", "audit"],
   ["ports", "privacy", "placeholder", "brand"],

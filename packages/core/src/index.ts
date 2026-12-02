@@ -6,6 +6,7 @@ export * from "./brand";
 export * from "./content";
 export * from "./identity";
 export * from "./notification";
+export * from "./operator";
 export * from "./organisation";
 export * from "./placeholder";
 export * from "./ports";

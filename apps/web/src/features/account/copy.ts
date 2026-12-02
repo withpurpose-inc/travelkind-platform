@@ -2,7 +2,7 @@
 // (handoff dist/account/), with signing in by emailed code (docs/06), until
 // TravelKind supplies final text. What the wireframe doesn't say is a
 // placeholder, in brackets. Short names of fields and buttons are listed in 06.
-import { SIGN_IN_CODE, SIGN_IN_RATE_LIMITS } from "@travelkind/core";
+import { SECOND_STEP, SIGN_IN_CODE, SIGN_IN_RATE_LIMITS } from "@travelkind/core";
 
 const MINUTES = SIGN_IN_CODE.validSeconds / 60;
 const HOURS = SIGN_IN_RATE_LIMITS.codeRequest.fromClient.windowSeconds / 3600;
@@ -81,15 +81,45 @@ export const accountCopy = {
     email: "[Enter one email address, such as name@example.com.]",
     role: "[Choose how you are joining.]",
     code: "[That code didn’t work. Check it, or send a new one.]",
+    secondStep: `[That code didn’t work. Check it, or use a backup code. After ${SECOND_STEP.tries} wrong tries, sign in again.]`,
+    setup: "[Setting up could not start. Reload the page and try again.]",
+    setupCode:
+      "[That code didn’t work. Enter the code your app shows now, and check the time on your device.]",
     limited: `[Too many tries for now. Wait ${HOURS === 1 ? "an hour" : `${HOURS} hours`}, then try again.]`,
   },
   sending: "Sending…",
   signedIn: {
     title: "[You’re signed in]",
-    setUp: "[Setting up your second step — coming next.]",
+    setUp: "[Set up your second step to open your pages.]",
+    setUpLink: "[Set up my second step]",
     leave: "Sign out",
   },
-  secondStep: { title: "Second step", body: "[Entering your second step — coming next.]" },
+  secondStep: {
+    title: "Second step",
+    enter: {
+      body: "[Enter the code from your authenticator app to finish signing in.]",
+      label: "[Code from your authenticator app]",
+      submit: "[Finish signing in]",
+      backupBody: "[Lost your device? Use one of your backup codes instead. Each works once.]",
+      backupLabel: "[Backup code]",
+      backupSubmit: "[Use backup code]",
+      again: "[Sign in again]",
+    },
+    setUp: {
+      body: "[Admins sign in with an authenticator app as well as a code. Set it up now: it takes a minute.]",
+      start: "[Show me how]",
+      keyTitle: "[1. Add TravelKind to your authenticator app]",
+      keyBody: "[Open your authenticator app and add an account with this key.]",
+      keyLabel: "[Setup key]",
+      backupTitle: "[2. Keep your backup codes]",
+      backupBody:
+        "[Each backup code works once, in place of the app, if you lose your device. Save them somewhere safe: they are not shown again.]",
+      confirmTitle: "[3. Enter the code your app shows]",
+      confirmLabel: "[Code from your authenticator app]",
+      confirmSubmit: "[Finish setting up]",
+    },
+    none: "[There is nothing to enter here.]",
+  },
   stale: {
     title: "[This page is out of date]",
     body: "[TravelKind has been updated since you opened it. Reload the page and try again.]",

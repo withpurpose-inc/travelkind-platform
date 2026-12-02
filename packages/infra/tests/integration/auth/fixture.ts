@@ -9,7 +9,7 @@ import { query } from "../../../../../tools/test-database";
 import type { BetterAuthSettings } from "../../../src/adapters/auth/better-auth/instance";
 import { createBetterAuthProvider } from "../../../src/adapters/auth/better-auth/provider";
 import type { AuthSubject } from "../../contracts/auth-provider/subject";
-import { authenticatorCode } from "./authenticator";
+import { authenticatorCode } from "../../../../../tools/authenticator";
 
 // Moves every saved time into the past, as if it had been saved that much
 // earlier.

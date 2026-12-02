@@ -3,9 +3,12 @@
 import {
   askForCode,
   confirmCode,
+  confirmSecondStep,
   currentSession,
+  passSecondStep,
   register,
   signOut,
+  startSecondStep,
   type AccountDependencies,
   type AuthProvider,
   type JobQueue,
@@ -43,5 +46,8 @@ export function accountUseCases(given: Dependencies) {
     confirmCode: confirmCode(dependencies),
     currentSession: currentSession(dependencies),
     signOut: signOut(dependencies),
+    startSecondStep: startSecondStep(dependencies),
+    confirmSecondStep: confirmSecondStep(dependencies),
+    passSecondStep: passSecondStep(dependencies),
   };
 }

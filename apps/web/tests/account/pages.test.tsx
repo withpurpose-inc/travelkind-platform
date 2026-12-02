@@ -4,12 +4,12 @@ import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import EnterCode, * as enterCode from "@/app/(auth)/enter-code/page";
 import AccountFailure from "@/app/(auth)/error";
-import SecondStep from "@/app/(auth)/second-step/page";
 import SignIn, * as signIn from "@/app/(auth)/sign-in/page";
 import SignUp, * as signUp from "@/app/(auth)/sign-up/page";
 import { accountCopy } from "@/features/account/copy";
-import { click, hrefs, render, texts } from "../site/render";
+import { hrefs, render, texts } from "../site/render";
 import { asked, openAccount } from "./open-pages";
+import { alerts, buttons, field, send } from "./page-helpers";
 
 const actions = vi.hoisted(() => ({
   createAccount: vi.fn(),
@@ -39,20 +39,6 @@ beforeEach(() => {
 });
 
 const open = openAccount(server);
-
-const field = (page: ParentNode, name: string) => {
-  const found = page.querySelector<HTMLInputElement>(`input[name="${name}"]:not([type=radio])`);
-  if (!found) throw new Error(`no field ${name}`);
-  return found;
-};
-const buttons = (page: ParentNode) => [...page.querySelectorAll("button")];
-const alerts = (page: ParentNode) => texts(page, '[role="alert"]');
-
-// Sends the form the button is in, as filled in.
-async function send(page: ParentNode, button = 0, typed: Record<string, string> = {}) {
-  for (const [name, value] of Object.entries(typed)) field(page, name).value = value;
-  await click(buttons(page)[button]);
-}
 
 describe("the page that asked for a sign-in", () => {
   it("is carried by the form, to be gone back to", async () => {
@@ -247,21 +233,16 @@ describe("the account pages", () => {
       expect(actions.leave).toHaveBeenCalledOnce();
     });
 
-    it("offer someone still to set up their second step only the way out", async () => {
+    it("offer someone still to set up their second step that, and the way out", async () => {
       server.currentVisitor.mockResolvedValue({ status: "second-step-setup" });
       const shown = await render(await page());
       expect(shown.textContent).toContain(accountCopy.signedIn.setUp);
+      expect(texts(shown, "a")).toContain(`${accountCopy.signedIn.setUpLink}→`);
+      expect(hrefs(shown, "a")).toContain("/second-step");
       expect(hrefs(shown, "h2 ~ ul a")).toEqual([]);
       await send(shown);
       expect(actions.leave).toHaveBeenCalledOnce();
     });
-  });
-
-  it("say that the second step is still to be built", async () => {
-    const shown = await render(<SecondStep />);
-    expect(texts(shown, "h1")).toEqual([accountCopy.secondStep.title]);
-    expect(shown.textContent).toContain(accountCopy.secondStep.body);
-    expect(hrefs(shown, "a")).toEqual(["/sign-in"]);
   });
 });
 

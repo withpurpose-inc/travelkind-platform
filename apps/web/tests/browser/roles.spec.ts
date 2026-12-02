@@ -1,14 +1,11 @@
 // The role areas: who is let into each, where a sign-in leads, and the way
 // between a person's areas (docs/04).
 import type { Page } from "@playwright/test";
-import type { Role } from "@travelkind/core";
-import { query } from "../../../../tools/test-database";
-import { AREAS, copy, expect, test, type Fixtures } from "./account";
+import { AREAS, copy, expect, test } from "./account";
 import { heading, headerLink, openMenu, shown, violations } from "./fixtures";
+import { grant, join, type Visitor } from "./people";
 
 const NOT_FOUND = "[Page not found]";
-
-type Visitor = Pick<Fixtures, "person" | "mail">;
 
 // Nothing an area says, its title included, is in what was sent.
 function expectNothingOfAnArea(sent: string, areas = Object.values(AREAS)) {
@@ -16,27 +13,6 @@ function expectNothingOfAnArea(sent: string, areas = Object.values(AREAS)) {
     expect(sent).not.toContain(title);
     expect(sent).not.toContain(eyebrow);
   }
-}
-
-// Registers a new person and signs them in.
-async function join({ person, mail }: Visitor, role: "volunteer" | "host_member" = "volunteer") {
-  const email = mail.address();
-  await person.askToRegister(email, role);
-  await person.enter(await mail.nextCode(email));
-  await person.signedIn(role);
-  return email;
-}
-
-// Gives a role that no page gives yet, and signs the person in again.
-async function grant({ person, mail }: Visitor, email: string, role: Role) {
-  await query(
-    process.env.E2E_DATABASE_URL!,
-    `INSERT INTO user_role (user_id, role) SELECT id, '${role}' FROM "user" WHERE email = '${email}'`,
-  );
-  await person.signOut();
-  await person.signedOut();
-  await person.askToSignIn(email);
-  await person.enter(await mail.nextCode(email));
 }
 
 // Signs a new Volunteer in again, from a link to the sign-in page that names the

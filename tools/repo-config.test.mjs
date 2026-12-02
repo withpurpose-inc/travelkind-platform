@@ -14,6 +14,7 @@ const manifests = ["package.json", ...workspaces.map((dir) => `${dir}/package.js
 const OPERATING = [
   ...["dev", "start", "generate", "migrate"],
   ...["setup-jobs", "publish-content", "send-test-email", "seed"],
+  ...["first-admin", "reset-second-step"],
 ];
 
 // Checks that need a database server or Docker, so they are run beside verify.
@@ -84,6 +85,7 @@ describe("workspace configuration", () => {
     // These write migrations, or change a database as a release or an operator does.
     notChecks.push("db:generate", "db:migrate", "db:seed", "jobs:setup", "content:publish");
     notChecks.push("release", "mail:test", "image:build");
+    notChecks.push("admin:first", "admin:reset-second-step");
     notChecks.push(...BESIDE_VERIFY);
     const reached = scriptsReachedFromVerify(scripts);
     const skipped = Object.keys(scripts).filter(

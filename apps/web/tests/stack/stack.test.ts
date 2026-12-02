@@ -10,6 +10,7 @@ const INGEST = "ingest:3999";
 const REPORTS = `http://${INGEST}`;
 const DSN = `http://key@${INGEST}/1`;
 const RECIPIENT = "stack-test@example.test";
+const FIRST_ADMIN = "first-admin@example.test";
 const PATIENCE = { timeout: 60_000, interval: 500 };
 
 const stack = composeStack({
@@ -109,10 +110,38 @@ describe("the stack, started from nothing", () => {
     expect(stdout.trim()).toBe("organisation_details|1");
   });
 
+  it("makes the first Admin with the operator's command, and only the first", async () => {
+    const made = await stack.run("worker", "node", "release/dist/first-admin.js", FIRST_ADMIN);
+    expect(made.stdout).toContain("They are an Admin.");
+    const held = `SELECT r.role FROM user_role r JOIN "user" u ON u.id = r.user_id WHERE u.email = '${FIRST_ADMIN}'`;
+    expect((await asTheApp(held)).stdout.trim()).toBe("admin");
+    const another = stack.run(
+      "worker",
+      "node",
+      "release/dist/first-admin.js",
+      "second@example.test",
+    );
+    await expect(another).rejects.toMatchObject({
+      stdout: expect.stringContaining("there is an Admin already"),
+    });
+    const events = await asTheApp("SELECT action FROM audit_event WHERE action LIKE 'user.%'");
+    expect(events.stdout.trim()).toBe("user.first_admin_made");
+  });
+
+  it("says that an Admin who has set up no second step has none to reset", async () => {
+    const reset = stack.run("worker", "node", "release/dist/reset-second-step.js", FIRST_ADMIN);
+    await expect(reset).rejects.toMatchObject({
+      stdout: expect.stringContaining("they have no second step set up"),
+    });
+  });
+
   it("takes the fictional records, signed in as the app", async () => {
     const run = await stack.run("worker", "node", "release/dist/seed.js");
     expect(run.stdout).toContain("fictional records are in place");
-    const { stdout } = await asTheApp('SELECT count(*) FROM "user"');
+    // Besides the first Admin, made above, who has nothing to do with them.
+    const { stdout } = await asTheApp(
+      `SELECT count(*) FROM "user" WHERE email <> '${FIRST_ADMIN}'`,
+    );
     expect(stdout.trim()).toBe("3");
   });
 

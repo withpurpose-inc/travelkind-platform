@@ -47,6 +47,14 @@ export const createUserRepository = (): UserRepository => ({
       .where(eq(userRole.userId, userId));
     return ROLES.filter((role) => held.some((one) => one.role === role));
   },
+  async anyoneHolds(context, role) {
+    const [held] = await sessionOf(context)
+      .select({ userId: userRole.userId })
+      .from(userRole)
+      .where(eq(userRole.role, role))
+      .limit(1);
+    return held !== undefined;
+  },
   async grantRole(context, userId, role) {
     const added = await sessionOf(context)
       .insert(userRole)

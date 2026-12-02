@@ -7,6 +7,7 @@
 // Each is named with a test, or a helper of tests, that runs it, and with the
 // words there that show it does.
 const TEST_APP = "tools/test-app.ts";
+const STACK_TEST = "apps/web/tests/stack/stack.test.ts";
 export const START_UP = [
   ["apps/web/src/proxy.ts", "apps/web/tests/integration/security.test.ts", "startWebServer("],
   ["apps/worker/src/main.ts", "apps/worker/tests/integration/worker.test.ts", "dist/main.js"],
@@ -18,6 +19,8 @@ export const START_UP = [
   ["packages/infra/bin/publish-content.ts", TEST_APP, "dist/publish-content.js"],
   ["packages/infra/bin/send-test-email.ts", TEST_APP, "dist/send-test-email.js"],
   ["packages/infra/bin/seed.ts", TEST_APP, "dist/seed.js"],
+  ["packages/infra/bin/first-admin.ts", STACK_TEST, "release/dist/first-admin.js"],
+  ["packages/infra/bin/reset-second-step.ts", STACK_TEST, "release/dist/reset-second-step.js"],
 ];
 
 export const UNMEASURED = [

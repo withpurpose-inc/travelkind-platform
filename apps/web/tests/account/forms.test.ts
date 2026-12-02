@@ -1,5 +1,6 @@
 // What each sign-in form does when it is sent.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { account } from "./forms-mocks";
+import { describe, expect, it } from "vitest";
 import {
   submitCode,
   submitNewCode,
@@ -9,58 +10,11 @@ import {
 } from "@/server/account-forms";
 import { PENDING_COOKIE } from "@/server/pending-sign-in";
 import { currentVisitor } from "@/server/visitor";
-import { newRequest, request } from "./request";
+import { CLIENT, cookie, formWith, goesTo, kept, pending } from "./forms-support";
+import { request } from "./request";
 
-class Redirected extends Error {
-  constructor(readonly to: string) {
-    super(`redirected to ${to}`);
-  }
-}
-
-const account = vi.hoisted(() => ({
-  register: vi.fn(),
-  askForCode: vi.fn(),
-  confirmCode: vi.fn(),
-  signOut: vi.fn(),
-  currentSession: vi.fn(),
-}));
-
-vi.mock("next/headers", async () => (await import("./request")).nextHeaders);
-vi.mock("next/navigation", () => ({
-  redirect: (to: string) => {
-    throw new Redirected(to);
-  },
-}));
-vi.mock("@/server/services", () => ({
-  getServices: () => ({
-    app: { url: "https://app.example.test", clientAddressHeader: "x-real-ip" },
-    account,
-  }),
-}));
-
-const CLIENT = "203.0.113.7";
 const EMAIL = "person@example.test";
 const SENT = { outcome: "sent" };
-const cookie = (name: string, value: string) =>
-  ({ name, value, path: "/", httpOnly: true, secure: true, sameSite: "lax" }) as const;
-
-const formWith = (fields: Record<string, string | Blob>) => {
-  const form = new FormData();
-  for (const [name, value] of Object.entries(fields)) form.set(name, value);
-  return form;
-};
-const pending = (value: string) => request.jar.set(PENDING_COOKIE, value);
-const kept = () => request.jar.get(PENDING_COOKIE);
-const goesTo = (to: string, sending: Promise<unknown>) =>
-  expect(sending).rejects.toMatchObject({ to });
-
-beforeEach(() => {
-  newRequest();
-  request.headers.set("x-real-ip", CLIENT);
-  request.jar.set("session", "old");
-  vi.resetAllMocks();
-});
-
 describe("the registration form", () => {
   const form = () => formWith({ email: ` ${EMAIL} `, role: "host_member" });
 
@@ -135,14 +89,11 @@ describe("the code form", () => {
   const signedInAs = (...roles: string[]) =>
     account.currentSession.mockResolvedValue({ status: "signed-in", actor: { roles } });
 
-  it.each([
-    ["signed-in", "/volunteer"],
-    ["second-step-needed", "/second-step"],
-  ])("keeps the new cookies and forgets the code's address: %s", async (outcome, to) => {
+  it("keeps the new cookies and forgets the code's address once signed in", async () => {
     pending("email=person%40example.test&role=volunteer");
     signedInAs("volunteer");
-    account.confirmCode.mockResolvedValue({ outcome, cookies: [NEW] });
-    await goesTo(to, submitCode(form()));
+    account.confirmCode.mockResolvedValue({ outcome: "signed-in", cookies: [NEW] });
+    await goesTo("/volunteer", submitCode(form()));
     expect(account.confirmCode).toHaveBeenCalledWith(
       { email: EMAIL, role: "volunteer", code: "123 456" },
       { session: "old", [PENDING_COOKIE]: "email=person%40example.test&role=volunteer" },
@@ -150,6 +101,16 @@ describe("the code form", () => {
     );
     expect(request.jar.get("session")).toBe("new");
     expect(kept()).toBeUndefined();
+  });
+
+  it("goes to the second step, keeping the page asked for, when that is what is left", async () => {
+    pending("email=person%40example.test&next=%2Fadmin");
+    account.confirmCode.mockResolvedValue({ outcome: "second-step-needed", cookies: [NEW] });
+    await goesTo("/second-step", submitCode(form()));
+    expect(request.jar.get("session")).toBe("new");
+    expect(kept()).toBe("email=person%40example.test&next=%2Fadmin&secondStep=1");
+    // Nothing asks who the sign-in is: it has no session yet.
+    expect(account.currentSession).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -167,14 +128,20 @@ describe("the code form", () => {
     );
   });
 
-  it.each([
-    ["second-step-setup", "/second-step"],
-    ["signed-out", "/sign-in"],
-  ])("goes to %s where that is how the sign-in stands", async (status, to) => {
+  it("goes to set the second step up, keeping the page asked for, where it is owed", async () => {
     pending("email=person%40example.test&next=%2Fadmin");
-    account.currentSession.mockResolvedValue({ status });
+    account.currentSession.mockResolvedValue({ status: "second-step-setup" });
     account.confirmCode.mockResolvedValue({ outcome: "signed-in", cookies: [NEW] });
-    await goesTo(to, submitCode(form()));
+    await goesTo("/second-step", submitCode(form()));
+    expect(kept()).toBe("email=person%40example.test&next=%2Fadmin&secondStep=1");
+  });
+
+  it("goes to sign in again where the sign-in has ended already", async () => {
+    pending("email=person%40example.test&next=%2Fadmin");
+    account.currentSession.mockResolvedValue({ status: "signed-out" });
+    account.confirmCode.mockResolvedValue({ outcome: "signed-in", cookies: [NEW] });
+    await goesTo("/sign-in", submitCode(form()));
+    expect(kept()).toBeUndefined();
   });
 
   it.each([
@@ -223,6 +190,13 @@ describe("asking for a new code", () => {
 
   it("goes back to the start when no code was asked for", async () => {
     await goesTo("/sign-in", submitNewCode());
+  });
+
+  it("sends no new code once the code was entered and the second step is what is left", async () => {
+    pending("email=person%40example.test&secondStep=1");
+    await goesTo("/sign-in", submitNewCode());
+    expect(account.askForCode).not.toHaveBeenCalled();
+    expect(account.register).not.toHaveBeenCalled();
   });
 });
 

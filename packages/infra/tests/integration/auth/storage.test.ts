@@ -12,7 +12,7 @@ import {
   signedIn,
   withSecondStep,
 } from "../../contracts/auth-provider/subject";
-import { decodeBase32 } from "./authenticator";
+import { decodeBase32 } from "../../../../../tools/authenticator";
 import { createAuthFixture } from "./fixture";
 
 const { subject: auth, settings, url } = await createAuthFixture();

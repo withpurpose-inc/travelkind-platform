@@ -54,6 +54,7 @@ function stubProvider(accounts: Map<string, string>) {
     startSecondStep: vi.fn<AuthProvider["startSecondStep"]>(async () => undefined),
     confirmSecondStep: vi.fn<AuthProvider["confirmSecondStep"]>(async () => undefined),
     passSecondStep: vi.fn<AuthProvider["passSecondStep"]>(async () => undefined),
+    resetSecondStep: vi.fn<AuthProvider["resetSecondStep"]>(async () => false),
   };
 }
 
@@ -101,6 +102,10 @@ export function inMemory(...people: Person[]) {
     async rolesOf(context, id) {
       handles.stateOf(context);
       return roles.get(id) ?? [];
+    },
+    async anyoneHolds(context, role) {
+      handles.stateOf(context);
+      return [...roles.values()].some((held) => held.includes(role));
     },
     async grantRole(context, id, role) {
       handles.stateOf(context);

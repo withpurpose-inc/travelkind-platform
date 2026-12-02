@@ -16,7 +16,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { keep } from "../contracts/auth-provider/subject";
 import { accountApp } from "./account-app";
-import { authenticatorCode } from "./auth/authenticator";
+import { authenticatorCode } from "../../../../tools/authenticator";
 
 const app = accountApp();
 const CLIENT = "203.0.113.7";

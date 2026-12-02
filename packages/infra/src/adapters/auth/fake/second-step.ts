@@ -1,6 +1,6 @@
 // The second step, in memory. Its "authenticator" shows the secret itself.
 import { randomUUID } from "node:crypto";
-import { SECOND_STEP, type AuthProvider } from "@travelkind/core";
+import { asciiAddress, SECOND_STEP, type AuthProvider } from "@travelkind/core";
 import { newDigits } from "./digits";
 import { CHALLENGE_COOKIE, dropped, type State } from "./state";
 
@@ -10,7 +10,10 @@ const SETUP_URI = "otpauth://totp/fake?secret=";
 export const fakeAuthenticatorCode = (setupUri: string) =>
   String(new URL(setupUri).searchParams.get("secret"));
 
-type SecondStep = Pick<AuthProvider, "startSecondStep" | "confirmSecondStep" | "passSecondStep">;
+type SecondStep = Pick<
+  AuthProvider,
+  "startSecondStep" | "confirmSecondStep" | "passSecondStep" | "resetSecondStep"
+>;
 
 export const fakeSecondStep = (state: State): SecondStep => ({
   async startSecondStep(sent) {
@@ -58,5 +61,13 @@ export const fakeSecondStep = (state: State): SecondStep => ({
     // Gone before anything is waited for, so that it is passed once.
     state.challenges.delete(waiting);
     return [await state.signIn(challenge.account), dropped(CHALLENGE_COOKIE)];
+  },
+  async resetSecondStep(email) {
+    const account = state.accounts.get(asciiAddress(email));
+    if (!account?.secondStep?.confirmed) return false;
+    // A sign-in waiting for the step finds none to pass.
+    account.secondStep = undefined;
+    state.endAll(account);
+    return true;
   },
 });

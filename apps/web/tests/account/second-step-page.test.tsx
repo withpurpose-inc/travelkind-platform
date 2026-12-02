@@ -1,0 +1,136 @@
+// @vitest-environment happy-dom
+// The second step's page: setting it up, and passing it to finish a sign-in.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import SecondStep from "@/app/(auth)/second-step/page";
+import { accountCopy } from "@/features/account/copy";
+import { click, hrefs, render, texts } from "../site/render";
+import { alerts, buttons, field, send } from "./page-helpers";
+
+const actions = vi.hoisted(() => ({ passSecondStep: vi.fn(), setUpSecondStep: vi.fn() }));
+const visitor = vi.hoisted(() => ({ currentVisitor: vi.fn() }));
+const pending = vi.hoisted(() => ({ readPending: vi.fn() }));
+
+vi.mock("@/server/visitor", () => visitor);
+vi.mock("@/server/pending-sign-in", () => pending);
+vi.mock("@/app/(auth)/actions", () => actions);
+vi.mock("next/navigation", () => ({ usePathname: () => "/second-step" }));
+
+beforeEach(() => vi.resetAllMocks());
+
+describe("the second step page", () => {
+  const { secondStep } = accountCopy;
+  const kinds = (page: ParentNode) =>
+    [...page.querySelectorAll<HTMLInputElement>('input[name="kind"]')].map((input) => input.value);
+
+  async function showing(who: object, waiting?: object) {
+    visitor.currentVisitor.mockResolvedValue(who);
+    pending.readPending.mockResolvedValue(waiting);
+    return render(await SecondStep());
+  }
+  // Types the code into the form of the button, as there is one for each kind.
+  async function sendCode(page: ParentNode, button: number, code: string) {
+    const form = buttons(page)[button].closest("form");
+    form!.querySelector<HTMLInputElement>('input[name="code"]')!.value = code;
+    await click(buttons(page)[button]);
+  }
+  const waiting = () => showing({ status: "signed-out", cookies: [] }, { secondStep: true });
+  const owing = () => showing({ status: "second-step-setup", userId: "one" });
+
+  it("asks a sign-in that waits for a code from the app, or a backup code", async () => {
+    actions.passSecondStep.mockResolvedValue({});
+    const page = await waiting();
+    expect(texts(page, "h1")).toEqual([secondStep.title]);
+    expect(kinds(page)).toEqual(["authenticator", "backup"]);
+    expect(texts(page, "label")).toEqual([secondStep.enter.label, secondStep.enter.backupLabel]);
+    // The way to begin again, which a sign-in at its limit is told to take.
+    expect(texts(page, "p a")).toContain(secondStep.enter.again);
+    expect(hrefs(page, "p a")).toContain("/sign-in");
+    await sendCode(page, 1, "abc-123");
+    const [state, sent] = actions.passSecondStep.mock.calls[0];
+    expect(state).toEqual({});
+    expect(Object.fromEntries(sent)).toEqual({ kind: "backup", code: "abc-123" });
+  });
+
+  it.each([
+    ["authenticator", 0, "secondStep"],
+    ["backup", 1, "secondStep"],
+    ["authenticator", 0, "limited"],
+  ] as const)("tells the %s form alone what is wrong: %s", async (_, button, error) => {
+    actions.passSecondStep.mockResolvedValue({ error });
+    const page = await waiting();
+    await sendCode(page, button, "1");
+    expect(alerts(page)).toEqual([accountCopy.errors[error]]);
+    expect(page.querySelectorAll('[aria-invalid="true"]')).toHaveLength(
+      error === "limited" ? 0 : 1,
+    );
+  });
+
+  it("offers an Admin who owes a second step the means to set it up", async () => {
+    const page = await owing();
+    expect(page.querySelector('input[name="intent"]')).toMatchObject({ value: "start" });
+    expect(texts(page, "p")).toContain(secondStep.setUp.body);
+    expect(texts(page, "button")).toEqual([`${secondStep.setUp.start}→`]);
+    actions.setUpSecondStep.mockResolvedValue({});
+    await send(page);
+    expect(actions.setUpSecondStep).toHaveBeenCalledOnce();
+    expect(Object.fromEntries(actions.setUpSecondStep.mock.calls[0][1])).toEqual({
+      intent: "start",
+    });
+  });
+
+  it("shows the key, the backup codes and a way to confirm, once started", async () => {
+    actions.setUpSecondStep.mockResolvedValueOnce({
+      setup: { uri: "otpauth://totp/x?secret=KEY123", backupCodes: ["one-1", "two-2"] },
+    });
+    const page = await owing();
+    await send(page);
+    expect(texts(page, "h2")).toEqual([
+      secondStep.setUp.keyTitle,
+      secondStep.setUp.backupTitle,
+      secondStep.setUp.confirmTitle,
+    ]);
+    expect(texts(page, "dt")).toEqual([secondStep.setUp.keyLabel]);
+    expect(texts(page, "dd")).toEqual(["KEY123"]);
+    expect(texts(page, "ul li")).toEqual(["one-1", "two-2"]);
+    expect(page.querySelector('input[name="intent"]')).toMatchObject({ value: "confirm" });
+    expect(field(page, "code")).toMatchObject({ required: true, inputMode: "numeric" });
+  });
+
+  it("keeps showing them after a code that was refused, and says so", async () => {
+    const setup = { uri: "otpauth://totp/x?secret=KEY123", backupCodes: ["one-1"] };
+    actions.setUpSecondStep
+      .mockResolvedValueOnce({ setup })
+      .mockResolvedValueOnce({ error: "setupCode", setup });
+    const page = await owing();
+    await send(page);
+    await send(page, 0, { code: "000000" });
+    const [before, sent] = actions.setUpSecondStep.mock.calls[1];
+    expect(before).toEqual({ setup });
+    expect(Object.fromEntries(sent)).toEqual({ intent: "confirm", code: "000000" });
+    expect(alerts(page)).toEqual([accountCopy.errors.setupCode]);
+    expect(page.textContent).toContain("KEY123");
+  });
+
+  it("says why starting did not work", async () => {
+    actions.setUpSecondStep.mockResolvedValue({ error: "setup" });
+    const page = await owing();
+    await send(page);
+    expect(alerts(page)).toEqual([accountCopy.errors.setup]);
+    expect(buttons(page)).toHaveLength(1);
+  });
+
+  it.each([
+    ["someone signed out with nothing waiting", { status: "signed-out", cookies: [] }, undefined],
+    ["someone signed out whose code was entered long ago", { status: "signed-out" }, {}],
+    [
+      "someone signed in",
+      { status: "signed-in", actor: { roles: ["admin"] } },
+      { secondStep: true },
+    ],
+  ])("has nothing to enter for %s", async (_, visitor, pending) => {
+    const page = await showing(visitor, pending);
+    expect(texts(page, "p")).toEqual([secondStep.none]);
+    expect(hrefs(page, "a")).toEqual(["/sign-in", "/sign-in"]);
+    expect(buttons(page)).toEqual([]);
+  });
+});

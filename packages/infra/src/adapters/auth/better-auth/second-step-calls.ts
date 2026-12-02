@@ -1,10 +1,14 @@
 // Setting up the second step and passing it, as core's AuthProvider asks.
-import type { AuthProvider, SentCookies } from "@travelkind/core";
+import { asciiAddress, type AuthProvider, type SentCookies } from "@travelkind/core";
 import { cookiesFrom, requestHeaders, taking } from "./cookies";
 import type { BetterAuth } from "./instance";
 import { unlessRefused } from "./refusal";
+import { tableName } from "./tables";
 
-type SecondStep = Pick<AuthProvider, "startSecondStep" | "confirmSecondStep" | "passSecondStep">;
+type SecondStep = Pick<
+  AuthProvider,
+  "startSecondStep" | "confirmSecondStep" | "passSecondStep" | "resetSecondStep"
+>;
 
 export function secondStepCalls(auth: BetterAuth): SecondStep {
   // A sign-in of an account that has not set the step up. The library would
@@ -15,14 +19,13 @@ export function secondStepCalls(auth: BetterAuth): SecondStep {
     return found && !found.user.twoFactorEnabled ? { headers, userId: found.user.id } : undefined;
   };
 
-  // Ends each of the account's sign-ins but the one these cookies hold.
-  const endOthers = async (userId: string, held: SentCookies) => {
-    const current = await auth.api.getSession({ headers: requestHeaders(held) });
+  // Ends each of the account's sign-ins, but the one with this token.
+  const endSessions = async (userId: string, except?: string) => {
     const { internalAdapter } = await auth.$context;
-    const others = (await internalAdapter.listSessions(userId)).filter(
-      ({ token }) => token !== current?.session.token,
+    const sessions = (await internalAdapter.listSessions(userId)).filter(
+      ({ token }) => token !== except,
     );
-    await Promise.all(others.map(({ token }) => internalAdapter.deleteSession(token)));
+    await Promise.all(sessions.map(({ token }) => internalAdapter.deleteSession(token)));
   };
 
   return {
@@ -46,7 +49,8 @@ export function secondStepCalls(auth: BetterAuth): SecondStep {
       );
       if (!answer) return undefined;
       const cookies = cookiesFrom(answer.headers);
-      await endOthers(userId, taking(sent, cookies));
+      const current = await auth.api.getSession({ headers: requestHeaders(taking(sent, cookies)) });
+      await endSessions(userId, current?.session.token);
       return cookies;
     },
     async passSecondStep(sent, { kind, code }) {
@@ -58,6 +62,22 @@ export function secondStepCalls(auth: BetterAuth): SecondStep {
         kind === "backup" ? auth.api.verifyBackupCode(request) : auth.api.verifyTOTP(request),
       );
       return answer && cookiesFrom(answer.headers);
+    },
+    async resetSecondStep(typed) {
+      const { internalAdapter, adapter } = await auth.$context;
+      // The plugin's own column is not in the library's type of a user.
+      const found = await adapter.findOne<{ id: string; twoFactorEnabled?: boolean | null }>({
+        model: "user",
+        where: [{ field: "email", value: asciiAddress(typed) }],
+      });
+      if (!found?.twoFactorEnabled) return false;
+      // The sign-ins first: if the rest fails, the account is no less guarded,
+      // and the command can be run again.
+      await endSessions(found.id);
+      const where = [{ field: "userId", value: found.id }];
+      await adapter.delete({ model: tableName("twoFactor"), where });
+      await internalAdapter.updateUser(found.id, { twoFactorEnabled: false });
+      return true;
     },
   };
 }

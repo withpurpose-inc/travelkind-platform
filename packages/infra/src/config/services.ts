@@ -22,6 +22,7 @@ import { drainSoon, triggeredRun } from "../jobs/triggered-run";
 import { runWorker } from "../jobs/worker-run";
 import { createMessageRenderer } from "../messages/render";
 import { accountUseCases } from "./account";
+import { operatorUseCases } from "./operator";
 import { createAuthProvider } from "./auth-provider";
 import { createEmailSender } from "./email-sender";
 import { ConfigError, type Config } from "./load-config";
@@ -110,6 +111,8 @@ export function createServices(
       jobs,
       onMessageQueued: () => afterResponse(runJobsSoon),
     }),
+    // What an operator's commands do.
+    operator: operatorUseCases({ auth, transaction }),
     // For the `worker` command.
     async startWorker() {
       if (trigger) throw new ConfigError(["JOBS_MODE: the worker runs only in worker mode"]);

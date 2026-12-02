@@ -5,6 +5,7 @@ import { leave } from "@/features/account/actions";
 import { accountCopy } from "@/features/account/copy";
 import { AREAS } from "@/features/roles/areas";
 import { rolesCopy } from "@/features/roles/copy";
+import { routes } from "@/features/site/routes";
 import { currentVisitor } from "@/server/visitor";
 import { ActionLink } from "@/ui/action-link";
 
@@ -20,11 +21,18 @@ export async function signedInInstead() {
 type Props = Readonly<{ roles: ReadonlyArray<Role>; settingUp: boolean }>;
 
 function SignedIn({ roles, settingUp }: Props) {
-  const { title, setUp, leave: label } = accountCopy.signedIn;
+  const { title, setUp, setUpLink, leave: label } = accountCopy.signedIn;
   return (
     <div className="mb-6">
       <h2 className="mb-6 text-heading-narrow font-medium leading-subheading">{title}</h2>
-      {settingUp && <p className="mb-6 text-note">{setUp}</p>}
+      {settingUp && (
+        <>
+          <p className="mb-6 text-note">{setUp}</p>
+          <div className="mb-6">
+            <ActionLink href={routes.secondStep}>{setUpLink}</ActionLink>
+          </div>
+        </>
+      )}
       <ul className="mb-6 flex flex-col gap-3">
         {byRank(roles).map((role) => (
           <li key={role}>

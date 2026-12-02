@@ -94,6 +94,20 @@ describe("whom a code was asked for", () => {
     await expect(pendingAddress()).resolves.toBe(pending.email);
   });
 
+  it("says when the code was entered and the second step is what is left", async () => {
+    const waiting = { email: "admin@example.test", next: "/admin", secondStep: true };
+    await keepPending(waiting);
+    expect(request.set[0].value).toBe("email=admin%40example.test&next=%2Fadmin&secondStep=1");
+    await expect(readPending()).resolves.toEqual(waiting);
+    // The address is no longer one a code is awaited for.
+    await expect(pendingAddress()).resolves.toBeUndefined();
+  });
+
+  it("is not waiting for the second step unless it says so", async () => {
+    request.jar.set(PENDING_COOKIE, "email=admin%40example.test&secondStep=0");
+    await expect(readPending()).resolves.toMatchObject({ secondStep: undefined });
+  });
+
   it("is kept where scripts can't read it, for an hour", async () => {
     await keepPending({ email: ODD });
     expect(request.set).toMatchObject([

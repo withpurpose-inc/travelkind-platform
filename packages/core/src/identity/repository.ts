@@ -14,6 +14,8 @@ export interface UserRepository {
   // being read.
   markEmailVerified(context: TransactionContext, read: User): Promise<void>;
   rolesOf(context: TransactionContext, userId: string): Promise<ReadonlyArray<Role>>;
+  // Whether anyone at all holds the role.
+  anyoneHolds(context: TransactionContext, role: Role): Promise<boolean>;
   // Whether the role was added: false when the user holds it already.
   grantRole(context: TransactionContext, userId: string, role: Role): Promise<boolean>;
 }

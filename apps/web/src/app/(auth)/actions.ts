@@ -9,6 +9,7 @@ import {
   submitRegistration,
   submitSignIn,
 } from "@/server/account-forms";
+import { submitSecondStep, submitSecondStepSetup } from "@/server/second-step-forms";
 
 export async function createAccount(_: FormState, form: FormData): Promise<FormState> {
   return submitRegistration(form);
@@ -24,4 +25,12 @@ export async function enterCode(_: FormState, form: FormData): Promise<FormState
 
 export async function sendNewCode(): Promise<FormState> {
   return submitNewCode();
+}
+
+export async function passSecondStep(_: FormState, form: FormData): Promise<FormState> {
+  return submitSecondStep(form);
+}
+
+export async function setUpSecondStep(before: FormState, form: FormData): Promise<FormState> {
+  return submitSecondStepSetup(before, form);
 }

@@ -1,5 +1,8 @@
+import type { SetupShown } from "./second-step-setup";
+
 // What a sign-in form is told after it has been sent.
-export type FormError = "email" | "role" | "code" | "limited";
+export type FormError =
+  "email" | "role" | "code" | "limited" | "secondStep" | "setup" | "setupCode";
 
 export type FormState = Readonly<{
   error?: FormError;
@@ -8,6 +11,8 @@ export type FormState = Readonly<{
   role?: string;
   // A new code was asked for.
   sent?: boolean;
+  // The second step being set up, which has to stay in view until it is confirmed.
+  setup?: SetupShown;
 }>;
 
 export const NOTHING_SENT: FormState = {};

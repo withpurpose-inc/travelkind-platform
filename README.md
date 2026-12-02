@@ -53,6 +53,8 @@ pnpm jobs:setup       # after changing a queue's settings
 pnpm content:publish  # after adding a message or a form version, or changing a field type
 pnpm mail:test someone@example.test # queues a test email
 pnpm db:seed          # fictional records to work with; refused in production
+pnpm admin:first someone@example.test # makes the first Admin; refused once there is one
+pnpm admin:reset-second-step someone@example.test # for an Admin who lost the device and the backup codes
 ```
 
 Mail sent on your machine goes no further than the mail catcher: read it at

@@ -34,7 +34,13 @@ export type SignInAttempt =
   | Readonly<{ outcome: "refused" }>
   | Readonly<{ outcome: "signed-in" | "second-step-needed"; cookies: ReadonlyArray<Cookie> }>;
 
-export type SecondStepProof = Readonly<{ kind: "authenticator" | "backup"; code: string }>;
+// What a second step can be passed with: the authenticator app, or a backup code.
+export const SECOND_STEP_PROOF_KINDS = ["authenticator", "backup"] as const;
+
+export type SecondStepProof = Readonly<{
+  kind: (typeof SECOND_STEP_PROOF_KINDS)[number];
+  code: string;
+}>;
 
 export type SecondStepSetup = Readonly<{
   // The otpauth address an authenticator app reads.
@@ -74,4 +80,10 @@ export interface AuthProvider {
     sent: SentCookies,
     proof: SecondStepProof,
   ): Promise<ReadonlyArray<Cookie> | undefined>;
+  // For an operator who is sure the person lost the device and the backup codes:
+  // takes the second step away and ends every sign-in of the account, those
+  // waiting for the step too, so that a code signs it in alone and it sets a
+  // new one up. Whether the account had one set up: false for one without, and
+  // for an address with no account.
+  resetSecondStep(email: string): Promise<boolean>;
 }

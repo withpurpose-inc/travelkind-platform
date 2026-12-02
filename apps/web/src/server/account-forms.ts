@@ -4,21 +4,16 @@ import "server-only";
 import { ROLES } from "@travelkind/core";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/features/account/form-state";
-import { landingPath, returnPath } from "@/features/roles/landing";
+import { returnPath } from "@/features/roles/landing";
 import { routes } from "@/features/site/routes";
+import { arrival } from "./arrival";
 import { requestClient } from "./client-address";
+import { textOf } from "./form-text";
 import { forgetPending, keepPending, readPending } from "./pending-sign-in";
 import { getServices } from "./services";
 import { keepCookies, sentCookies } from "./session-cookies";
 
 const account = () => getServices().account;
-
-// A field as text. A form can also hold files or nothing at all, and an action
-// can be called with something that is no form.
-function textOf(form: FormData, name: string): string {
-  const value = form instanceof FormData ? form.get(name) : null;
-  return typeof value === "string" ? value : "";
-}
 
 export async function submitRegistration(form: FormData): Promise<FormState> {
   const email = textOf(form, "email");
@@ -49,22 +44,18 @@ export async function submitCode(form: FormData): Promise<FormState> {
   if (result.outcome === "refused") return { error: "code" };
   if (result.outcome === "limited") return { error: "limited" };
   await keepCookies(result.cookies);
-  await forgetPending();
-  if (result.outcome === "second-step-needed") redirect(routes.secondStep);
-  redirect(await arrival(pending.next));
-}
-
-// Where someone just signed in goes: asked with the cookies just set.
-async function arrival(asked: string | undefined): Promise<string> {
-  const visitor = await account().currentSession(await sentCookies());
-  if (visitor.status === "second-step-setup") return routes.secondStep;
-  if (visitor.status === "signed-out") return routes.signIn;
-  return landingPath(visitor.actor.roles, asked);
+  const waiting = result.outcome === "second-step-needed";
+  const to = waiting ? routes.secondStep : await arrival(pending.next);
+  // The second step's page needs the page to come back to.
+  if (to === routes.secondStep) await keepPending({ ...pending, secondStep: true });
+  else await forgetPending();
+  redirect(to);
 }
 
 export async function submitNewCode(): Promise<FormState> {
   const pending = await readPending();
-  if (!pending) redirect(routes.signIn);
+  // Not once the code was entered: the sign-in is begun again.
+  if (!pending || pending.secondStep) redirect(routes.signIn);
   const { email, role } = pending;
   const client = await requestClient();
   const result =

@@ -16,7 +16,9 @@ let made_up = {
   "packages/infra/tests/config/refused.test.ts": ["b", "hunter2", "secret"],
   "packages/infra/tests/config/settings.ts": ["db-pass", "smtp-pass"],
   "packages/infra/tests/integration/email/smtp.test.ts": ["smtp-pass", "wrong"],
+  "packages/infra/tests/integration/operator.test.ts": ["secret"],
   "packages/infra/tests/integration/seed.test.ts": ["smtp-pass"],
+  "tools/authenticator.test.mjs": ["GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],
   "tools/failing-database.ts": ["none"]
 };
 finding["secret"] in (made_up[attributes["path"]] ?? [])

@@ -26,6 +26,8 @@ const verify = (read: Parameters<typeof users.markEmailVerified>[1]) =>
 const rolesOf = (id: string) => database.run((context) => users.rolesOf(context, id));
 const grant = (id: string, role: (typeof ROLES)[number]) =>
   database.run((context) => users.grantRole(context, id, role));
+const anyoneHolds = (role: (typeof ROLES)[number]) =>
+  database.run((context) => users.anyoneHolds(context, role));
 
 const rows = () => database.write((session) => session.select().from(user));
 
@@ -157,5 +159,14 @@ describe("roles", () => {
     await expect(grant(ID, "admin")).rejects.toMatchObject({
       cause: { constraint: "user_role_user_id_user_id_fk" },
     });
+  });
+
+  it("are held by someone, or by nobody, for each role", async () => {
+    const { id } = await addOne();
+    await grant(id, "host_member");
+    await expect(anyoneHolds("host_member")).resolves.toBe(true);
+    await expect(anyoneHolds("admin")).resolves.toBe(false);
+    await grant(id, "admin");
+    await expect(anyoneHolds("admin")).resolves.toBe(true);
   });
 });
