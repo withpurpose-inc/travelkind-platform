@@ -1,9 +1,10 @@
 // A pass of maintenance: the queue's, then the app's. What it gives up is decided
 // in packages/core.
-import type { Notification } from "@travelkind/core";
+import { SIGN_IN_RATE_LIMITS, type Notification } from "@travelkind/core";
 import { describe, expect, it, vi } from "vitest";
 import { createFakeTransaction } from "../../src/adapters/transaction/fake";
-import { withAppMaintenance } from "../../src/jobs/maintenance";
+import { RATE_LIMIT_RETAIN_SECONDS, withAppMaintenance } from "../../src/jobs/maintenance";
+import { TRIGGER_LIMIT } from "../../src/jobs/trigger-access";
 
 function setUp() {
   const order: string[] = [];
@@ -26,6 +27,10 @@ function setUp() {
     order.push("app");
     return ["n1", "n2"];
   });
+  const removeOlderThan = vi.fn<(seconds: number) => Promise<number>>(async () => {
+    order.push("limits");
+    return 4;
+  });
   const report = vi.fn<(error: Error) => void>();
   const jobs = withAppMaintenance({
     jobs: queue,
@@ -36,16 +41,17 @@ function setUp() {
       record: async () => {},
       queuedOlderThan,
     },
+    rateLimits: { removeOlderThan },
     report,
   });
-  return { jobs, queue, queuedOlderThan, report, order };
+  return { jobs, queue, queuedOlderThan, removeOlderThan, report, order };
 }
 
 describe("a pass of maintenance", () => {
   it("tends the queue, then gives up what the queue can no longer run", async () => {
     const { jobs, report, order } = setUp();
     await jobs.maintain();
-    expect(order).toEqual(["queue", "app"]);
+    expect(order).toEqual(["queue", "app", "limits"]);
     expect(report.mock.calls.map(([error]) => error.message)).toEqual([
       "Notification n1 could not be delivered",
     ]);
@@ -62,13 +68,36 @@ describe("a pass of maintenance", () => {
     );
   });
 
-  it("gives up nothing when the queue could not be tended", async () => {
-    const { jobs, queue, queuedOlderThan } = setUp();
+  it("gives up nothing, and removes no counts, when the queue could not be tended", async () => {
+    const { jobs, queue, queuedOlderThan, removeOlderThan } = setUp();
     queue.maintain.mockRejectedValueOnce(new Error("The database is away."));
     await expect(jobs.maintain()).rejects.toThrow("The database is away.");
     expect(queuedOlderThan).not.toHaveBeenCalled();
+    expect(removeOlderThan).not.toHaveBeenCalled();
   });
 
+  it("removes the rate limit's counts once the longest window is over", async () => {
+    const { jobs, removeOlderThan } = setUp();
+    await jobs.maintain();
+    expect(removeOlderThan).toHaveBeenCalledExactlyOnceWith(RATE_LIMIT_RETAIN_SECONDS);
+  });
+});
+
+describe("how long a count is kept", () => {
+  it("is as long as the longest window of any limit, so that none still open is removed", () => {
+    const windows = [
+      TRIGGER_LIMIT.windowSeconds,
+      ...Object.values(SIGN_IN_RATE_LIMITS).flatMap((step) =>
+        Object.values(step).map(({ windowSeconds }) => windowSeconds),
+      ),
+    ];
+    expect(RATE_LIMIT_RETAIN_SECONDS).toBe(Math.max(...windows));
+    expect(RATE_LIMIT_RETAIN_SECONDS).toBeGreaterThan(TRIGGER_LIMIT.windowSeconds);
+    for (const window of windows) expect(RATE_LIMIT_RETAIN_SECONDS).toBeGreaterThanOrEqual(window);
+  });
+});
+
+describe("the queue a pass of maintenance wraps", () => {
   it("leaves the rest of the queue as it was", async () => {
     const { jobs, queue } = setUp();
     await jobs.close();

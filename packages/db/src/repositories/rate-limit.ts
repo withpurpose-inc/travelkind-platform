@@ -1,5 +1,5 @@
 // The rate limit's counts, in PostgreSQL so that every instance shares them.
-import type { RateLimiter, Transaction } from "@travelkind/core";
+import type { RateLimitCleanup, RateLimiter, Transaction } from "@travelkind/core";
 import { sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { rateLimit } from "../schema/rate-limit";
@@ -28,6 +28,19 @@ export const createRateLimiter = (transaction: Transaction): RateLimiter => ({
         })
         .returning({ attempts: rateLimit.attempts });
       return counted.attempts <= max;
+    });
+  },
+});
+
+export const createRateLimitCleanup = (transaction: Transaction): RateLimitCleanup => ({
+  removeOlderThan(seconds) {
+    return transaction.run(async (context) => {
+      // The database's clock decides, as it does when a window is counted.
+      const removed = await sessionOf(context)
+        .delete(rateLimit)
+        .where(sql`${rateLimit.windowStartedAt} <= now() - make_interval(secs => ${seconds})`)
+        .returning({ key: rateLimit.key });
+      return removed.length;
     });
   },
 });

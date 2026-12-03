@@ -11,6 +11,6 @@ export { createFormRepository } from "./repositories/form";
 export { createInvitationRepository } from "./repositories/invitation";
 export { createNotificationRepository } from "./repositories/notification";
 export { createOrganisationRepository } from "./repositories/organisation";
-export { createRateLimiter } from "./repositories/rate-limit";
+export { createRateLimitCleanup, createRateLimiter } from "./repositories/rate-limit";
 export { createUserRepository } from "./repositories/user";
 export { writeFictionalRecords } from "./seed/write";

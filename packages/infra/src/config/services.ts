@@ -7,6 +7,7 @@ import {
   createDatabase,
   createHealthDatabase,
   createNotificationRepository,
+  createRateLimitCleanup,
   createRateLimiter,
   createUserRepository,
 } from "@travelkind/db";
@@ -62,6 +63,7 @@ export function createServices(
     jobs: createPgBossJobQueue({ ...config.database, queues: QUEUES, reportError: report }),
     transaction,
     notifications,
+    rateLimits: createRateLimitCleanup(transaction),
     report,
   });
   const handlers = notificationHandlers({

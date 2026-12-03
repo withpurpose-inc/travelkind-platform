@@ -1,12 +1,14 @@
 // The rate limit's counts in PostgreSQL.
 import { describe, expect, it } from "vitest";
 import { query } from "../../../../../tools/test-database";
-import { createRateLimiter } from "../../../src";
+import { createRateLimitCleanup, createRateLimiter } from "../../../src";
 import { rateLimitKey } from "../../../src/repositories/rate-limit";
 import { migratedDatabase } from "../schema/migrated";
 
 const database = migratedDatabase();
-const limiter = createRateLimiter({ run: (work) => database.run(work) });
+const transaction = { run: database.run };
+const limiter = createRateLimiter(transaction);
+const cleanup = createRateLimitCleanup(transaction);
 
 const LIMIT = { max: 3, windowSeconds: 60 };
 
@@ -72,5 +74,36 @@ describe("the rate limit", () => {
     const all = await Promise.all(Array.from({ length: 12 }, () => limiter.admit("one", LIMIT)));
     expect(all.filter(Boolean)).toHaveLength(LIMIT.max);
     expect(await counted()).toMatchObject([{ key: rateLimitKey("one"), attempts: 12 }]);
+  });
+});
+
+describe("removing old counts", () => {
+  it("removes those that started that long ago or longer, and says how many", async () => {
+    for (const key of ["old", "older", "recent"]) await attempts(key, 1);
+    await started("old", 3600);
+    await started("older", 90_000);
+    await started("recent", 3599);
+    expect(await cleanup.removeOlderThan(3600)).toBe(2);
+    expect((await counted()).map(({ key }) => key)).toEqual([rateLimitKey("recent")]);
+  });
+
+  it("keeps what is still counting, whatever it has been through", async () => {
+    await attempts("busy", 5);
+    await started("busy", 30);
+    expect(await cleanup.removeOlderThan(60)).toBe(0);
+    expect(await counted()).toMatchObject([{ attempts: 5 }]);
+    // Still shut, as before.
+    expect(await attempts("busy", 1)).toEqual([false]);
+  });
+
+  it("removes nothing, and says so, where there is nothing old", async () => {
+    expect(await cleanup.removeOlderThan(60)).toBe(0);
+  });
+
+  it("lets a key that was removed start again, as one whose window was over would", async () => {
+    await attempts("gone", 4);
+    await started("gone", 7200);
+    await cleanup.removeOlderThan(3600);
+    expect(await attempts("gone", 4)).toEqual([true, true, true, false]);
   });
 });
