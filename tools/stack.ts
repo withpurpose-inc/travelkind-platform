@@ -13,6 +13,10 @@ const APART = {
   MAILPIT_WEB_PORT: "0",
 };
 
+// The service's own container, never one that `start` or `run` added. Those are
+// numbered -1, and Compose 2 picks them first unless a number is asked for.
+const ITS_OWN = ["--index", "1"];
+
 type Options = Readonly<{
   // Further settings compose.yaml reads.
   settings?: Readonly<Record<string, string>>;
@@ -36,7 +40,7 @@ export function composeStack({ settings, overlays = [] }: Options = {}) {
     down: () => compose("down", "--volumes", "--remove-orphans"),
     // Where a service's port can be reached from this machine.
     address: async (service: string, port: number) =>
-      (await compose("port", service, String(port))).stdout.trim(),
+      (await compose("port", ...ITS_OWN, service, String(port))).stdout.trim(),
     // Runs a command in a new container of the service, removed afterwards.
     run: (service: string, ...command: string[]) =>
       compose("run", "--rm", "--no-deps", service, ...command),
@@ -58,7 +62,7 @@ export function composeStack({ settings, overlays = [] }: Options = {}) {
     },
     // Runs a command in the service's running container.
     exec: (service: string, ...command: string[]) =>
-      compose("exec", "--no-TTY", service, ...command),
+      compose("exec", ...ITS_OWN, "--no-TTY", service, ...command),
     logs: async (service: string) =>
       (await compose("logs", "--no-log-prefix", "--no-color", service)).stdout,
   };
