@@ -9,6 +9,7 @@ export const PRODUCTION = {
   AUTH_SECRET: "auth-secret-of-32-characters-min!",
   DATABASE_URL: "postgresql://app:db-pass@db.example.test:5432/travelkind?sslmode=require",
   DATABASE_POOL_SIZE: "20",
+  DATABASE_ALLOW_UNENCRYPTED: "false",
   EMAIL_PROVIDER: "smtp",
   EMAIL_FROM: "no-reply@example.test",
   SMTP_HOST: "mail.example.test",
@@ -45,6 +46,7 @@ export const outsideProduction = (APP_ENV: string) => ({
 export const OPTIONAL = [
   "CLIENT_ADDRESS_HEADER",
   "DATABASE_POOL_SIZE",
+  "DATABASE_ALLOW_UNENCRYPTED",
   "JOB_RUN_SECONDS",
   "SENTRY_DSN",
 ];

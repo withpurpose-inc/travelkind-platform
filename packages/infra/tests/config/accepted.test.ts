@@ -87,6 +87,15 @@ describe("accepted settings", () => {
     expect(problemsWith({ ...PRODUCTION, DATABASE_URL })).toEqual([]);
   });
 
+  it.each(["", "?sslmode=disable"])(
+    "accepts an unencrypted database%s in production when told to",
+    (query) => {
+      const DATABASE_URL = `postgres://a:b@postgres/app${query}`;
+      const settings = { ...PRODUCTION, DATABASE_URL, DATABASE_ALLOW_UNENCRYPTED: "true" };
+      expect(loadConfig(settings).database.url).toBe(DATABASE_URL);
+    },
+  );
+
   it.each([
     "postgres:///app?host=/var/run/postgresql",
     "postgresql://app@[::1]:5432/app",

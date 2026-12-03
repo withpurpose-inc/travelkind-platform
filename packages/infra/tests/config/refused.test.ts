@@ -138,6 +138,18 @@ describe("malformed values", () => {
     ]);
   });
 
+  it.each(["false", ""])("still requires encryption when allowing none is %j", (allow) => {
+    const DATABASE_URL = "postgres://a:b@db.example.test/app";
+    const settings = { ...PRODUCTION, DATABASE_URL, DATABASE_ALLOW_UNENCRYPTED: allow };
+    expect(refusal(settings)).toContain("DATABASE_URL: outside local and ci, sslmode");
+  });
+
+  it.each(["yes", "TRUE", "1"])("refuses %s for allowing no encryption", (allow) => {
+    expect(problemsWith({ ...PRODUCTION, DATABASE_ALLOW_UNENCRYPTED: allow })).toEqual([
+      "DATABASE_ALLOW_UNENCRYPTED: must be one of true, false",
+    ]);
+  });
+
   it.each(["SMTP_USER", "SMTP_PASSWORD"])("requires %s in staging", (name) => {
     const staging = outsideProduction("staging");
     const neither = without(without(staging, "SMTP_USER"), "SMTP_PASSWORD");
