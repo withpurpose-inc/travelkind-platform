@@ -7,7 +7,11 @@ import { DOCKER_TOOLS, THRESHOLDS, TOOL_THRESHOLDS } from "./tools/measured-tool
 
 export default defineConfig({
   test: {
-    include: ["apps/web/tests/stack/**/*.test.ts", "tools/tests/stack/**/*.test.mjs"],
+    include: [
+      "apps/web/tests/stack/**/*.test.ts",
+      "packages/infra/tests/stack/**/*.test.ts",
+      "tools/tests/stack/**/*.test.mjs",
+    ],
     testTimeout: 120_000,
     // Building the image and starting the stack, the first time.
     hookTimeout: 900_000,
