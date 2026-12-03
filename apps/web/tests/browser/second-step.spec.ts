@@ -3,16 +3,7 @@
 import type { Page } from "@playwright/test";
 import { SECOND_STEP } from "@travelkind/core";
 import { authenticatorCode } from "../../../../tools/authenticator";
-import {
-  alert,
-  AREAS,
-  button,
-  copy,
-  emailField,
-  expect,
-  losesMessagesWithout,
-  test,
-} from "./account";
+import { alert, AREAS, button, copy, emailField, expect, test } from "./account";
 import { violations } from "./fixtures";
 import { field, newAdmin, otherThan, setUpSecondStep, start } from "./admin";
 import type { Visitor } from "./people";
@@ -158,13 +149,10 @@ test.describe("an Admin who has set it up", () => {
   });
 });
 
-// Without scripts Next.js 16.4 shows no message after a form is sent, so the
-// key, which comes back as one, is not shown (#58).
 test.describe("with scripts off", () => {
   test.use({ javaScriptEnabled: false });
 
   test("the key is shown once set up is started", async ({ page, mail, person }) => {
-    losesMessagesWithout(false);
     await newAdmin({ person, mail });
     await start(page);
   });

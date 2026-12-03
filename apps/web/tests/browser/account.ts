@@ -50,12 +50,6 @@ function mailbox() {
   };
 }
 
-// Next.js 16.4 loses what a form was told when it is sent without scripts
-// (vercel/next.js#99756, mended in 16.5). The tests of those messages are
-// expected to fail without them, and say so once the upgrade has been made.
-export const losesMessagesWithout = (scripts: boolean) =>
-  test.fail(!scripts, "Next.js #99756: no message is shown without scripts");
-
 // A code that is not the one given.
 const otherThan = (code: string) => `${code.slice(0, -1)}${(Number(code.at(-1)) + 1) % 10}`;
 

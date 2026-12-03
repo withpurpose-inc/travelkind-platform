@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import { formsCopy } from "../../src/features/forms/copy";
 import { hostCopy, organisationCopy } from "../../src/features/host/copy";
-import { alert, expect, losesMessagesWithout, test } from "./account";
+import { expect, test } from "./account";
 import { takenOver, violations } from "./fixtures";
 import { completeDetails } from "./host-steps";
 import { join } from "./people";
@@ -53,28 +53,6 @@ test.describe("the organisation form", () => {
     await expect(page.getByText("Made-up Trust")).toBeVisible();
   });
 
-  test("says what is wrong, by field and in a summary, and keeps what was typed", async ({
-    page,
-    mail,
-    person,
-  }) => {
-    await join({ person, mail }, "host_member");
-    await person.open("/host/organisation");
-    const first = page.locator("details").first();
-    await first.getByRole("textbox", { name: "Contact email" }).fill("nonsense");
-    await first.getByRole("textbox", { name: "Organisation name" }).fill("Kept text");
-    await first.getByRole("button", { name: formsCopy.save }).click();
-    await expect(first.getByRole("alert").first()).toContainText(formsCopy.summary);
-    await expect(first.locator("#field-contact_email-problem")).toHaveText(
-      formsCopy.problems.not_an_email_address,
-    );
-    await expect(first.getByRole("textbox", { name: "Contact email" })).toHaveValue("nonsense");
-    await expect(first.getByRole("textbox", { name: "Organisation name" })).toHaveValue(
-      "Kept text",
-    );
-    expect(await violations(page)).toEqual([]);
-  });
-
   test("is shown again, with what was typed, when another page saved first", async ({
     page,
     mail,
@@ -103,9 +81,37 @@ test.describe("the organisation form", () => {
     // Saved from the fresh copy, it goes through.
     await first.getByRole("button", { name: formsCopy.save }).click();
     await expect(first.getByText(formsCopy.saved)).toBeVisible();
-    void alert;
   });
 });
+
+for (const scripts of [true, false]) {
+  test.describe(`what the form refuses, with scripts ${scripts ? "on" : "off"}`, () => {
+    test.use({ javaScriptEnabled: scripts });
+
+    test("says what is wrong, by field and in a summary, and keeps what was typed", async ({
+      page,
+      mail,
+      person,
+    }) => {
+      await join({ person, mail }, "host_member");
+      await person.open("/host/organisation");
+      const first = page.locator("details").first();
+      await first.getByRole("textbox", { name: "Contact email" }).fill("nonsense");
+      await first.getByRole("textbox", { name: "Organisation name" }).fill("Kept text");
+      await first.getByRole("button", { name: formsCopy.save }).click();
+      await expect(first.getByRole("alert").first()).toContainText(formsCopy.summary);
+      await expect(first.locator("#field-contact_email-problem")).toHaveText(
+        formsCopy.problems.not_an_email_address,
+      );
+      await expect(first.getByRole("textbox", { name: "Contact email" })).toHaveValue("nonsense");
+      await expect(first.getByRole("textbox", { name: "Organisation name" })).toHaveValue(
+        "Kept text",
+      );
+      // The scanner is itself a script, which such a page refuses to run.
+      if (scripts) expect(await violations(page)).toEqual([]);
+    });
+  });
+}
 
 test.describe("completing the details", () => {
   test("is told by email, reviewed, and shown on the dashboard as ready to sign", async ({
@@ -146,18 +152,6 @@ test.describe("with scripts off", () => {
     await person.open("/host/organisation");
     await expect(page.getByRole("textbox", { name: "Organisation name" })).toHaveValue(
       "Plain Trust",
-    );
-  });
-
-  test("says what is wrong", async ({ page, mail, person }) => {
-    losesMessagesWithout(false);
-    await join({ person, mail }, "host_member");
-    await person.open("/host/organisation");
-    const first = page.locator("details").first();
-    await first.getByRole("textbox", { name: "Contact email" }).fill("nonsense");
-    await first.getByRole("button", { name: formsCopy.save }).click();
-    await expect(first.locator("#field-contact_email-problem")).toHaveText(
-      formsCopy.problems.not_an_email_address,
     );
   });
 });

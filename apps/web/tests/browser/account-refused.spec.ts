@@ -1,17 +1,7 @@
 // What the account pages refuse, and what they say of it, with scripts and
 // without. They say the same of an address they know and one they don't.
 import { SIGN_IN_CODE, SIGN_IN_RATE_LIMITS } from "@travelkind/core";
-import {
-  alert,
-  button,
-  codeField,
-  copy,
-  emailField,
-  expect,
-  losesMessagesWithout,
-  newAddress,
-  test,
-} from "./account";
+import { alert, button, codeField, copy, emailField, expect, newAddress, test } from "./account";
 
 // One more than may be asked for one address from one place in an hour.
 const TOO_MANY = SIGN_IN_RATE_LIMITS.codeRequest.fromClient.max + 1;
@@ -27,7 +17,6 @@ for (const scripts of [true, false]) {
       page,
       person,
     }) => {
-      losesMessagesWithout(scripts);
       await person.askToRegister(NOT_AN_ADDRESS, "host_member");
       await expect(alert(page)).toHaveText(copy.errors.email);
       await expect(page).toHaveURL(/\/sign-up$/);
@@ -39,7 +28,6 @@ for (const scripts of [true, false]) {
     });
 
     test("signing in refuses what is no address", async ({ page, person }) => {
-      losesMessagesWithout(scripts);
       await person.askToSignIn(NOT_AN_ADDRESS);
       await expect(alert(page)).toHaveText(copy.errors.email);
       await expect(emailField(page)).toHaveValue(NOT_AN_ADDRESS);
@@ -50,7 +38,6 @@ for (const scripts of [true, false]) {
       mail,
       person,
     }) => {
-      losesMessagesWithout(scripts);
       const email = mail.address();
       await person.askToRegister(email);
       const code = await mail.nextCode(email);
@@ -65,7 +52,6 @@ for (const scripts of [true, false]) {
       mail,
       person,
     }) => {
-      losesMessagesWithout(scripts);
       const unknown = mail.address();
       await person.askToSignIn(unknown);
       await person.atCodeEntry(unknown);
@@ -79,7 +65,6 @@ for (const scripts of [true, false]) {
     });
 
     test("too many requests for codes are refused", async ({ page, mail, person }) => {
-      losesMessagesWithout(scripts);
       const email = mail.address(newAddress());
       for (let asked = 1; asked < TOO_MANY; asked++) {
         await person.askToRegister(email);

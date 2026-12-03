@@ -1,17 +1,7 @@
 // Registering, signing in and signing out, as a person does it, with scripts and
 // without (docs/02, ADR-03).
 import type { Locator } from "@playwright/test";
-import {
-  alert,
-  AREAS,
-  button,
-  codeField,
-  copy,
-  emailField,
-  expect,
-  losesMessagesWithout,
-  test,
-} from "./account";
+import { alert, AREAS, button, codeField, copy, emailField, expect, test } from "./account";
 import { footerLink, heading, HOME_HEADING } from "./fixtures";
 
 for (const scripts of [true, false]) {
@@ -88,7 +78,6 @@ for (const scripts of [true, false]) {
     });
 
     test("a new code can be asked for, and signs in", async ({ page, mail, person }) => {
-      losesMessagesWithout(scripts);
       const email = mail.address();
       await person.askToRegister(email, "host_member");
       await mail.nextCode(email);
