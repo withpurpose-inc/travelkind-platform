@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # staging, where work goes and what staging runs, and main, merged from it.
+    branches: [staging, main]
 
 permissions:
   contents: read

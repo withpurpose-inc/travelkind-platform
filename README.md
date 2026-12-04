@@ -2,6 +2,12 @@
 
 The build plan is in [`../docs/`](../docs/README.md), outside this repository.
 
+## Branches
+
+`staging` is the default branch: work goes there, and each push that passes CI
+is deployed to the staging server (`deploy/coolify/`). `main` takes merges from
+`staging` only, and deploys nowhere yet.
+
 ## Layout
 
 | Path             | What it holds                                  |

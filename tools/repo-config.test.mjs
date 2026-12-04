@@ -100,6 +100,20 @@ describe("workspace configuration", () => {
     expect(wanted.filter((command) => !run.includes(command))).toEqual([]);
   });
 
+  // A branch CI never runs on would never be deployed, with nothing said.
+  it("deploys only the staging branch, which CI runs on", () => {
+    const [ci, deploy] = ["ci", "deploy"].map((name) =>
+      fs.readFileSync(path.join(repo, `.github/workflows/${name}.yml`), "utf8"),
+    );
+    const branches = (text) => /^ +branches: \[(.+)\]$/m.exec(text)?.[1].split(", ");
+    expect(branches(ci)).toEqual(["staging", "main"]);
+    expect(branches(deploy)).toEqual(["staging"]);
+    // By hand and after CI alike.
+    expect(deploy).toContain("github.ref == 'refs/heads/staging'");
+    expect(deploy).toContain("github.event.workflow_run.head_branch == 'staging'");
+    expect(deploy).not.toMatch(/'(refs\/heads\/)?main'/);
+  });
+
   it("verifies in CI with the pinned Node and the oldest allowed", () => {
     const oldest = /^>=(\d+\.\d+\.\d+)$/.exec(read("package.json").engines.node)?.[1];
     expect(said("node")).toEqual([`["", "${oldest}"]`]);

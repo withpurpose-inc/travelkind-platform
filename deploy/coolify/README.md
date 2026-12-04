@@ -1,6 +1,6 @@
 # Staging on Coolify
 
-CI passes on `main`, the **Deploy staging** workflow builds the image and pushes
+CI passes on the `staging` branch, the **Deploy staging** workflow builds the image and pushes
 it to GitHub's registry, then asks Coolify to deploy. `compose.yaml` here runs
 the release step, then the web server and the worker.
 
@@ -10,8 +10,8 @@ the release step, then the web server and the worker.
    `CREATE DATABASE travelkind;`. The app is tested on PostgreSQL 18.
 2. **Registry.** So the server can pull the private image, run
    `docker login ghcr.io` on it with a GitHub token that may only read packages.
-3. **Resource.** Add the Git repository as a _Docker Compose_ resource, with the
-   Compose file `/deploy/coolify/compose.yaml`. Then:
+3. **Resource.** Add the Git repository, branch `staging`, as a _Docker Compose_
+   resource, with the Compose file `/deploy/coolify/compose.yaml`. Then:
    - turn off deploying on each push: the workflow asks, once the image exists;
    - turn on _Connect To Predefined Network_, so it reaches the database;
    - give the `web` service the domain, on port 3000.
@@ -27,7 +27,7 @@ the release step, then the web server and the worker.
 
    Until the variable is set, the workflow does nothing.
 
-7. **First deploy.** Actions → Deploy staging → Run workflow.
+7. **First deploy.** Actions → Deploy staging → Run workflow, on `staging`.
 8. **First Admin.** In a terminal of the `web` container:
    `cd release && node dist/first-admin.js you@example.com`.
    For made-up records to look at: `node dist/seed.js`, in the same folder.

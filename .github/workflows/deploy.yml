@@ -1,12 +1,14 @@
 # Builds the app's image and asks Coolify to deploy it, once CI has passed on
-# main (deploy/coolify/README.md). Does nothing until COOLIFY_DEPLOY_URL is set.
+# the staging branch (deploy/coolify/README.md). Does nothing until
+# COOLIFY_DEPLOY_URL is set. GitHub runs it as the default branch has it, which
+# is staging.
 name: Deploy staging
 
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [staging]
   workflow_dispatch:
 
 permissions:
@@ -20,9 +22,11 @@ concurrency:
 jobs:
   deploy:
     if: >-
-      vars.COOLIFY_DEPLOY_URL != '' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      vars.COOLIFY_DEPLOY_URL != '' &&
+      ((github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/staging') ||
+      (github.event.workflow_run.head_branch == 'staging' &&
+      github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
