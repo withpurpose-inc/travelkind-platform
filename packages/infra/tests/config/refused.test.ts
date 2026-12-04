@@ -3,14 +3,7 @@ import { scrubText } from "@travelkind/core";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../../src";
 import { problemsWith } from "./problems";
-import {
-  LOCAL,
-  NOT_IN_PRODUCTION,
-  OPTIONAL,
-  outsideProduction,
-  PRODUCTION,
-  without,
-} from "./settings";
+import { LOCAL, OPTIONAL, outsideProduction, PRODUCTION, without } from "./settings";
 
 const refusal = (settings: Parameters<typeof problemsWith>[0]) => problemsWith(settings).join("\n");
 
@@ -59,36 +52,6 @@ describe("the fake email provider", () => {
   it("is refused in production", () => {
     expect(problemsWith({ ...PRODUCTION, EMAIL_PROVIDER: "fake" })).toEqual([
       "EMAIL_PROVIDER: the fake provider is not allowed in production",
-    ]);
-  });
-});
-
-describe("the allowed recipients", () => {
-  it.each(["local", "ci", "staging"])("must be listed in %s", (APP_ENV) => {
-    const settings = without(outsideProduction(APP_ENV), "EMAIL_ALLOWED_RECIPIENTS");
-    expect(problemsWith(settings)).toEqual(["EMAIL_ALLOWED_RECIPIENTS: is required"]);
-  });
-
-  it("are refused in production, where a list would hold mail back", () => {
-    expect(problemsWith({ ...PRODUCTION, ...NOT_IN_PRODUCTION })).toEqual([
-      "EMAIL_ALLOWED_RECIPIENTS: must not be set in production",
-    ]);
-  });
-
-  it.each([
-    "volunteer",
-    "example.test",
-    "@",
-    "@example test",
-    "a@example.test b@example.test",
-    "a@example.test; b@example.test",
-    "a@example.test, nobody",
-    "*",
-    " , ",
-  ])("refuses the list %j", (EMAIL_ALLOWED_RECIPIENTS) => {
-    const settings = { ...outsideProduction("local"), EMAIL_ALLOWED_RECIPIENTS };
-    expect(problemsWith(settings)).toEqual([
-      "EMAIL_ALLOWED_RECIPIENTS: must list addresses or @domains, separated by commas",
     ]);
   });
 });

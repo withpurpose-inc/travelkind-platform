@@ -73,13 +73,8 @@ describe("accepted settings", () => {
     expect(email).toMatchObject({ requireTls: false });
   });
 
-  it("encrypts mail in staging, and keeps it to the listed recipients", () => {
-    const EMAIL_ALLOWED_RECIPIENTS = " rachael@example.test, @team.example.test ,";
-    const staging = { ...outsideProduction("staging"), EMAIL_ALLOWED_RECIPIENTS };
-    expect(loadConfig(staging).email).toMatchObject({
-      requireTls: true,
-      allowedRecipients: ["rachael@example.test", "@team.example.test"],
-    });
+  it("encrypts mail in staging", () => {
+    expect(loadConfig(outsideProduction("staging")).email).toMatchObject({ requireTls: true });
   });
 
   it.each(["require", "verify-ca", "verify-full"])("accepts sslmode=%s", (mode) => {

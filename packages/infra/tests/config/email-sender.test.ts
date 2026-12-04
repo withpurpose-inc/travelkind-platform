@@ -1,5 +1,4 @@
 // The email adapter the settings ask for.
-import { RecipientNotAllowedError } from "@travelkind/core";
 import { describe, expect, it } from "vitest";
 import { createEmailSender } from "../../src/config/email-sender";
 
@@ -21,17 +20,7 @@ describe("the configured email sender", () => {
     await expect(sent).resolves.toMatchObject({ provider: "fake" });
   });
 
-  it("keeps SMTP to the allowed recipients", async () => {
-    const sender = createEmailSender({ ...SMTP, allowedRecipients: ["@example.test"] });
-    await expect(sender.send(message)).rejects.toBeInstanceOf(RecipientNotAllowedError);
-  });
-
-  it("sends an allowed recipient's message to the server", async () => {
-    const sender = createEmailSender({ ...SMTP, allowedRecipients: ["@elsewhere.test"] });
-    await expect(sender.send(message)).rejects.toThrow(/ECONNREFUSED/);
-  });
-
-  it("sends to anyone where there is no list", async () => {
+  it("hands SMTP a message for any address to the server", async () => {
     await expect(createEmailSender(SMTP).send(message)).rejects.toThrow(/ECONNREFUSED/);
   });
 });

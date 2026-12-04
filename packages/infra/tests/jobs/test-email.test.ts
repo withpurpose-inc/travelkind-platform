@@ -1,10 +1,5 @@
 // The message that shows email is delivered.
-import {
-  RecipientNotAllowedError,
-  type JobQueue,
-  type NotificationDraft,
-  type Role,
-} from "@travelkind/core";
+import type { JobQueue, NotificationDraft, Role } from "@travelkind/core";
 import { describe, expect, it, vi } from "vitest";
 import { createFakeTransaction } from "../../src/adapters/transaction/fake";
 import { queueTestEmail } from "../../src/jobs/test-email";
@@ -53,21 +48,4 @@ describe("the test email", () => {
       expect(enqueue).not.toHaveBeenCalled();
     },
   );
-
-  it("takes an address the allow-list lets through", async () => {
-    const { dependencies, drafts } = setUp();
-    const allowedRecipients = ["@Team.example.test"];
-    await queueTestEmail({ ...dependencies, allowedRecipients }, "someone@team.example.test");
-    expect(drafts).toHaveLength(1);
-  });
-
-  // It would be saved, then held back with nothing said.
-  it("refuses an address the allow-list holds back, saving nothing", async () => {
-    const { dependencies, drafts, enqueue } = setUp();
-    const allowedRecipients = ["@team.example.test"];
-    const queued = queueTestEmail({ ...dependencies, allowedRecipients }, "someone@example.test");
-    await expect(queued).rejects.toBeInstanceOf(RecipientNotAllowedError);
-    expect(drafts).toEqual([]);
-    expect(enqueue).not.toHaveBeenCalled();
-  });
 });

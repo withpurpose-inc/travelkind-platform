@@ -54,13 +54,6 @@ describe("the services in worker job mode", () => {
     await open.runJobsSoon();
     expect(await app.statuses()).toEqual([{ status: "queued" }]);
   });
-
-  it("queue a test email to any address when the email provider is the fake", async () => {
-    // Nothing is really sent, so there is no list to hold an address back.
-    const open = start({ EMAIL_PROVIDER: "fake" });
-    await open.queueTestEmail("someone@elsewhere.test");
-    expect(await app.statuses()).toEqual([{ status: "queued" }]);
-  });
 });
 
 // Links the provider's account to a user of the app who holds the role.

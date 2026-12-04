@@ -8,7 +8,6 @@ import {
   type Role,
   type Transaction,
 } from "@travelkind/core";
-import { assertAllowed } from "../adapters/email/allow-list";
 import { assertRecipient } from "../adapters/email/recipient";
 
 const EVENT = "system.test_email";
@@ -18,18 +17,15 @@ type Dependencies = Readonly<{
   transaction: Transaction;
   notifications: Pick<NotificationRepository<Role>, "add">;
   jobs: JobQueue;
-  // None where anyone may be emailed.
-  allowedRecipients?: ReadonlyArray<string>;
 }>;
 
 export async function queueTestEmail(
-  { transaction, allowedRecipients, ...saving }: Dependencies,
+  { transaction, ...saving }: Dependencies,
   to: string,
 ): Promise<void> {
-  // Refused now, rather than saved, and failed or held back later with nothing
-  // said to whoever asked.
+  // Refused now, rather than saved, and failed later with nothing said to whoever
+  // asked.
   assertRecipient(to);
-  if (allowedRecipients) assertAllowed(to, allowedRecipients);
   await transaction.run((context) =>
     queueNotification(saving, context, {
       eventType: EVENT,

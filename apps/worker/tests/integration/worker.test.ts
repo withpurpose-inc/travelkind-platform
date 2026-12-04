@@ -255,7 +255,6 @@ describe("the test email command", () => {
     ["no address", [], "Give one address"],
     ["two addresses", ["a@example.test", "b@example.test"], "Give one address"],
     ["a list as one address", ["a@example.test,b@example.test"], "single email address"],
-    ["an address that may not be emailed", ["a@elsewhere.test"], "not on the list"],
   ])("fails, saving nothing, with %s", async (_, to, reason) => {
     await expect(app.sendTestEmail({ to })).rejects.toMatchObject({
       code: 1,

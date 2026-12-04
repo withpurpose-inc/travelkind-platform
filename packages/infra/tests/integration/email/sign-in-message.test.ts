@@ -146,15 +146,4 @@ describe("a sign-in code that can't be sent", () => {
     expect(reported).toHaveLength(1);
     expect(await holds(app.url, CODE)).toBe(false);
   });
-
-  it("is held back from an address that may not be emailed", async () => {
-    const { app, ask, message, called } = await setUp({
-      ...TRIGGER,
-      EMAIL_ALLOWED_RECIPIENTS: "@team.example.test",
-    });
-    await ask();
-    await called();
-    expect(await app.mail.caught()).toEqual([]);
-    expect((await message()).status).toBe("suppressed");
-  });
 });

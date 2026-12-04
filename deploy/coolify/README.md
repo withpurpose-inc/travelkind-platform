@@ -34,20 +34,19 @@ the release step, then the web server and the worker.
 
 ## Settings
 
-| Name                         | Value                                                       |
-| ---------------------------- | ----------------------------------------------------------- |
-| `APP_URL`                    | `https://` and the domain                                   |
-| `AUTH_SECRET`                | `openssl rand -base64 32`. Changing it signs everyone out   |
-| `DATABASE_URL`               | The private address, ending in `/travelkind`                |
-| `DATABASE_ALLOW_UNENCRYPTED` | `true`: the database is on a private network                |
-| `EMAIL_FROM`                 | A sender Postmark has verified                              |
-| `SMTP_HOST`                  | `smtp.postmarkapp.com`                                      |
-| `SMTP_USER`, `SMTP_PASSWORD` | The Postmark server token, in both                          |
-| `EMAIL_ALLOWED_RECIPIENTS`   | Who may be emailed, such as `@example.com,name@example.org` |
-| `SENTRY_DSN`                 | Optional                                                    |
+| Name                         | Value                                                     |
+| ---------------------------- | --------------------------------------------------------- |
+| `APP_URL`                    | `https://` and the domain                                 |
+| `AUTH_SECRET`                | `openssl rand -base64 32`. Changing it signs everyone out |
+| `DATABASE_URL`               | The private address, ending in `/travelkind`              |
+| `DATABASE_ALLOW_UNENCRYPTED` | `true`: the database is on a private network              |
+| `EMAIL_FROM`                 | A sender Postmark has verified                            |
+| `SMTP_HOST`                  | `smtp.postmarkapp.com`                                    |
+| `SMTP_USER`, `SMTP_PASSWORD` | The Postmark server token, in both                        |
+| `SENTRY_DSN`                 | Optional                                                  |
 
-Anyone not in `EMAIL_ALLOWED_RECIPIENTS` is sent nothing, so they can't sign in.
-Postmark also limits whom a new account may email until it is approved.
+Staging emails whatever address is typed in. A new Postmark account may only
+email some addresses until it is approved.
 
 ## Cloudflare
 

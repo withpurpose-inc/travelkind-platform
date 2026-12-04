@@ -10,10 +10,10 @@ export type EmailMessage = Readonly<{
 // What the provider answered, kept with the notification (docs/05).
 type EmailReceipt = Readonly<{ provider: string; messageId: string }>;
 
-// The recipient may not be emailed from here, so trying again would not help.
+// The provider will not send to this address, so trying again would not help.
 export class RecipientNotAllowedError extends Error {
   constructor() {
-    super("The recipient is not on the list of allowed recipients");
+    super("The recipient may not be emailed");
     this.name = "RecipientNotAllowedError";
   }
 }

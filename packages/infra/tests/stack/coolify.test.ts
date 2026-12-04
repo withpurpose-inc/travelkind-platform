@@ -24,7 +24,6 @@ const REQUIRED = {
 const STAGING = {
   ...REQUIRED,
   DATABASE_ALLOW_UNENCRYPTED: "true",
-  EMAIL_ALLOWED_RECIPIENTS: "@example.test",
 };
 
 type Service = Readonly<{

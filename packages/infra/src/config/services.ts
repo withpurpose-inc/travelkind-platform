@@ -81,8 +81,6 @@ export function createServices(
           run: { jobs, handlers, runSeconds: config.jobs.runSeconds },
         }
       : undefined;
-  const allowedRecipients =
-    "allowedRecipients" in config.email ? config.email.allowedRecipients : undefined;
   const auth = createAuthProvider(config, {
     pool: database.pool,
     rolesOf: rolesOfAccount({
@@ -152,8 +150,7 @@ export function createServices(
       },
     }),
     runJobsSoon,
-    queueTestEmail: (to: string) =>
-      queueTestEmail({ transaction, notifications, jobs, allowedRecipients }, to),
+    queueTestEmail: (to: string) => queueTestEmail({ transaction, notifications, jobs }, to),
     // For the health routes.
     health: createHealthChecks({ database: healthDatabase, report }),
     // Lets work in progress finish and disconnects. Safe to call twice.

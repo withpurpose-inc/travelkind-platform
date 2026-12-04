@@ -142,15 +142,4 @@ describe("an invitation that is refused", () => {
     await expect(invite(volunteer, guest)).resolves.toEqual({ outcome: "denied" });
     expect(await invitations()).toEqual([]);
   });
-
-  it("is made for an address the app may not email, and its message is held back", async () => {
-    const { actor } = await anAdmin();
-    const elsewhere = "someone@elsewhere.test";
-    await expect(invite(actor, elsewhere)).resolves.toMatchObject({ outcome: "invited" });
-    await vi.waitFor(
-      async () => expect(await messages(elsewhere)).toEqual([{ status: "suppressed" }]),
-      PATIENCE,
-    );
-    expect(await invitations()).toEqual([{ email: elsewhere, status: "pending" }]);
-  });
 });

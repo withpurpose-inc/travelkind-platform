@@ -3,6 +3,7 @@
 import {
   emailBlockKeys,
   queueNotification,
+  RecipientNotAllowedError,
   type EmailSender,
   type NotificationDraft,
   type Role,
@@ -20,7 +21,6 @@ import {
   query,
   type TestDatabase,
 } from "../../../../../tools/test-database";
-import { sendOnlyTo } from "../../../src/adapters/email/allow-list";
 import { createSmtpEmailSender } from "../../../src/adapters/email/smtp";
 import { createPgBossJobQueue } from "../../../src/adapters/jobs/pg-boss";
 import { setUpJobQueues } from "../../../src/adapters/jobs/pg-boss/setup";
@@ -222,8 +222,9 @@ describe("a message with no wording", () => {
 describe("a recipient who may not be emailed", () => {
   it("is noted as suppressed after one attempt, and nothing is sent", async () => {
     await queue();
-    const sender = sendOnlyTo(box.sender, ["@team.example.test"]);
-    const send = vi.spyOn(sender, "send");
+    // An adapter whose provider will not send to the address.
+    const send = vi.fn<EmailSender["send"]>().mockRejectedValue(new RecipientNotAllowedError());
+    const sender: EmailSender = { send };
     const report = await run(sender);
     expect(send).toHaveBeenCalledOnce();
     expect(await saved()).toMatchObject([{ status: "suppressed", sent: false }]);
