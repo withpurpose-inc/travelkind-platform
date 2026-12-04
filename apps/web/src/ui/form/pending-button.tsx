@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { Spinner } from "../spinner";
 
 type Props = Readonly<{
   className: string;
@@ -28,7 +29,10 @@ export function PendingButton({
   const { pending } = useFormStatus();
   return (
     <button type="submit" name={name} value={value} disabled={pending} className={className}>
-      <span>{pending ? pendingLabel : children}</span>
+      <span className="inline-flex items-center gap-2">
+        {pending && <Spinner />}
+        {pending ? pendingLabel : children}
+      </span>
       {arrow && <span aria-hidden="true">→</span>}
     </button>
   );

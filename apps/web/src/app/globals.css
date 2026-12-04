@@ -19,6 +19,36 @@
   min-width: var(--tap-target);
 }
 
+/* Movement only for a reader who has not asked for less. Nothing fades, so that
+   words are never faint while they arrive. */
+@utility rise-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise-in var(--motion-slow) var(--motion-ease) backwards;
+  }
+}
+
+/* A card that leads somewhere comes up to meet the pointer. */
+@utility lift {
+  box-shadow: var(--shadow-card);
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      transform var(--motion-fast) var(--motion-ease),
+      box-shadow var(--motion-fast) var(--motion-ease);
+  }
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-lifted);
+      transform: translateY(var(--motion-lift));
+    }
+  }
+}
+
+@keyframes rise-in {
+  from {
+    transform: translateY(var(--motion-rise));
+  }
+}
+
 @layer base {
   body {
     background: var(--surface-page);

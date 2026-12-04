@@ -87,9 +87,9 @@ function steps(page: Page, scripts: boolean) {
   };
   // Signed in, a person arrives at the start of their area.
   const signedIn = async (role: Role = "volunteer") => {
-    const { home, title } = AREAS[role];
+    const { home, heading } = AREAS[role];
     await expect(page).toHaveURL(new RegExp(`${home}$`));
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   };
   const signOut = async () => {
     await openMenu(page);

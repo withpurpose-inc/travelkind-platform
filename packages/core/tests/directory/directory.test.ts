@@ -182,6 +182,24 @@ describe("answers to questions no longer asked", () => {
   });
 });
 
+describe("how many organisations Admin is told of", () => {
+  const held = (["draft", "draft", "active"] as const).map((status, at) =>
+    organisation({ id: idOf(at + 1), memberIds: [], status }),
+  );
+
+  it("counts each status, those with none among them", async () => {
+    await expect(setUp(held).counts(ADMIN)).resolves.toEqual({
+      draft: 2,
+      ready_to_sign: 0,
+      active: 1,
+    });
+  });
+
+  it.each(NOT_ADMIN)("is nothing to %s", async (_, who) => {
+    await expect(setUp(held).counts(who)).resolves.toBeUndefined();
+  });
+});
+
 describe("the log of messages", () => {
   const row = (id: string, error?: string): LoggedNotification => ({
     id,

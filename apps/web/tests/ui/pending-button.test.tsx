@@ -1,0 +1,39 @@
+// @vitest-environment happy-dom
+// A form's button while its form is on its way.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PendingButton } from "@/ui/form/pending-button";
+import { render } from "../site/render";
+
+const status = vi.hoisted(() => vi.fn());
+vi.mock("react-dom", async (actual) => ({
+  ...(await actual<typeof import("react-dom")>()),
+  useFormStatus: status,
+}));
+
+const button = async (pending: boolean) => {
+  status.mockReturnValue({ pending });
+  const page = await render(
+    <PendingButton className="x" pendingLabel="Sending">
+      Send
+    </PendingButton>,
+  );
+  return page.querySelector("button")!;
+};
+
+beforeEach(() => status.mockReset());
+
+describe("a form's button", () => {
+  it("says its own words, and shows nothing turning, before it is sent", async () => {
+    const shown = await button(false);
+    expect(shown.textContent).toBe("Send");
+    expect(shown.disabled).toBe(false);
+    expect(shown.querySelector(".animate-spin")).toBeNull();
+  });
+
+  it("says it is on its way, shows so, and takes no second sending", async () => {
+    const shown = await button(true);
+    expect(shown.textContent).toBe("Sending");
+    expect(shown.disabled).toBe(true);
+    expect(shown.querySelector(".animate-spin")?.getAttribute("aria-hidden")).toBe("true");
+  });
+});

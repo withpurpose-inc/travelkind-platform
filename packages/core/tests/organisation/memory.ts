@@ -8,6 +8,7 @@ import {
   type AuditLog,
   type Organisation,
   type OrganisationRepository,
+  type OrganisationStatus,
   type Role,
   type Transaction,
 } from "../../src";
@@ -75,6 +76,11 @@ export function inMemory(...held: Organisation[]) {
     },
     async listPage(_, { limit, offset }) {
       return [...saved.values()].reverse().slice(offset, offset + limit);
+    },
+    async countByStatus() {
+      const counts: Partial<Record<OrganisationStatus, number>> = {};
+      for (const { status } of saved.values()) counts[status] = (counts[status] ?? 0) + 1;
+      return counts;
     },
     async activate(_, read) {
       if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();

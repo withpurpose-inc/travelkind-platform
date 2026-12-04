@@ -3,6 +3,9 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
+// Whether the link around whatever asks is still on its way.
+export { useLinkStatus } from "next/link";
+
 type Navigation = Readonly<{ preventDefault: () => void }>;
 
 const displayed = (element: Element | null): boolean =>

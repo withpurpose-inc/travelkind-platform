@@ -4,10 +4,12 @@ import { z } from "zod";
 import type { Form, FormRepository } from "../content";
 import { holdsRole, type Actor } from "../identity";
 import {
+  ORGANISATION_STATUSES,
   type Agreement,
   type AgreementRepository,
   type Organisation,
   type OrganisationRepository,
+  type OrganisationStatus,
 } from "../organisation";
 import { pageQuery, toPage, type Page, type Transaction } from "../ports";
 import type { manageWording } from "../wording";
@@ -29,6 +31,8 @@ export type OrganisationDetail = Readonly<{
   retired: ReadonlyArray<RetiredAnswer>;
 }>;
 
+export type OrganisationCounts = Readonly<Record<OrganisationStatus, number>>;
+
 export function organisationDirectory({
   transaction,
   organisations,
@@ -44,6 +48,14 @@ export function organisationDirectory({
         organisations.listPage(context, pageQuery(page)),
       );
       return toPage(rows, page);
+    },
+    // How many are in each status, none among them. Nothing for anyone but Admin.
+    async counts(actor: Actor | undefined): Promise<OrganisationCounts | undefined> {
+      if (!holdsRole(actor, "admin")) return undefined;
+      const found = await transaction.run((context) => organisations.countByStatus(context));
+      return Object.fromEntries(
+        ORGANISATION_STATUSES.map((status) => [status, found[status] ?? 0]),
+      ) as OrganisationCounts;
     },
     // Nothing for anyone but Admin, or for an ID that is none, or names nothing.
     async detail(actor: Actor | undefined, id: string): Promise<OrganisationDetail | undefined> {

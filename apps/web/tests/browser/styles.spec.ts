@@ -1,29 +1,8 @@
 // Every class the pages use has a style. One that the style sheet's builder never
 // made, such as a mistyped size or an underscore it took for a space, shows as
 // nothing at all and no other check notices.
-import type { Page } from "@playwright/test";
 import { expect, test } from "./account";
-import { PAGES } from "./fixtures";
-
-// The classes on the page that no style names. A group's name only marks the
-// element whose state others follow.
-const unstyled = (page: Page) =>
-  page.evaluate(() => {
-    const named = new Set<string>();
-    const gather = (rules: CSSRuleList) => {
-      for (const rule of rules) {
-        if (rule instanceof CSSStyleRule) {
-          for (const [, name] of rule.selectorText.matchAll(/\.((?:\\.|[\w-])+)/g)) named.add(name);
-        }
-        if ("cssRules" in rule) gather((rule as CSSGroupingRule).cssRules);
-      }
-    };
-    for (const sheet of document.styleSheets) gather(sheet.cssRules);
-    const used = [...document.querySelectorAll("[class]")].flatMap((each) => [...each.classList]);
-    return [...new Set(used)].filter(
-      (name) => !name.startsWith("group/") && !named.has(CSS.escape(name)),
-    );
-  });
+import { PAGES, unstyled } from "./fixtures";
 
 test("a class no style names is told of", async ({ page }) => {
   await page.goto("/");

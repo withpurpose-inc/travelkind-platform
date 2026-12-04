@@ -5,10 +5,9 @@ import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
-import { Eyebrow } from "@/ui/eyebrow";
-import { SectionHeading } from "@/ui/section-heading";
 import { makeVersionCurrent } from "./actions";
 import { VersionForm } from "./_components/version-form";
+import { PageHeader } from "@/ui/workspace/page-header";
 
 const { admin } = conditionsCopy;
 
@@ -24,9 +23,8 @@ export default async function Conditions() {
   const answer = await getServices().organisations.conditions.list(actor);
   const versions = answer.outcome === "listed" ? answer.versions : [];
   return (
-    <section className="page-column py-12 wrap-anywhere wide:py-16">
-      <Eyebrow>{AREAS.admin.eyebrow}</Eyebrow>
-      <SectionHeading level={1}>{admin.title}</SectionHeading>
+    <>
+      <PageHeader eyebrow={AREAS.admin.eyebrow} title={admin.title} />
       <div className="mb-10 max-w-152.5">
         <h2 className="mb-3 text-small font-semibold">{admin.make.title}</h2>
         <VersionForm />
@@ -79,6 +77,6 @@ export default async function Conditions() {
           </tbody>
         </table>
       )}
-    </section>
+    </>
   );
 }

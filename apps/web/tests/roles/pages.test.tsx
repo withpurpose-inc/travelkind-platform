@@ -22,6 +22,7 @@ vi.mock("@/server/services", () => ({
     invitations: { list: async () => ({ outcome: "listed", invitations: [] }) },
     directory: {
       organisations: {
+        counts: async () => ({ draft: 0, ready_to_sign: 0, active: 0 }),
         list: async () => ({ items: [], page: 1, hasMore: false }),
         detail: async () => ({
           organisation: {
@@ -68,7 +69,10 @@ vi.mock("next/navigation", () => ({
 
 // What a page that is not the start of its area is titled.
 // Pages whose heading is of what they show, and not their title.
-const HEADINGS: Readonly<Record<string, string>> = { [routes.adminOrganisation]: "Named Trust" };
+const HEADINGS: Readonly<Record<string, string>> = {
+  [routes.admin]: AREAS.admin.heading,
+  [routes.adminOrganisation]: "Named Trust",
+};
 
 const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.adminUsers]: invitationsCopy.title,

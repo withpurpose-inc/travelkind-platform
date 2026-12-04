@@ -9,8 +9,6 @@ const pager = {
 };
 
 export const directoryCopy = {
-  // From each list back to the Admin dashboard, as in the wireframe.
-  backToAdmin: "← Admin dashboard",
   organisations: {
     title: "Organisations",
     link: "Organisations",

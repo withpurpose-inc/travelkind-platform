@@ -2,6 +2,7 @@
 import type { Scope } from "../identity";
 import type { TransactionContext } from "../ports";
 import type { Organisation, OrganisationDetails } from "./model";
+import type { OrganisationStatus } from "./state";
 
 // A Volunteer's scope reaches no organisation.
 export type OrganisationScope = Extract<Scope, { kind: "host" | "admin" }>;
@@ -17,6 +18,8 @@ export interface OrganisationRepository {
     context: TransactionContext,
     range: Readonly<{ limit: number; offset: number }>,
   ): Promise<ReadonlyArray<Organisation>>;
+  // How many organisations are in each status that any is in.
+  countByStatus(context: TransactionContext): Promise<Partial<Record<OrganisationStatus, number>>>;
   // Nothing for an organisation outside the scope, as for one that isn't there.
   find(
     context: TransactionContext,

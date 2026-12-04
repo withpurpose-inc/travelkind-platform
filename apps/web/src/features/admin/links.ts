@@ -1,0 +1,26 @@
+// The pages of Admin's workspace (docs/04), in the order they are offered. Each
+// is named once, in its own feature.
+import { conditionsCopy } from "@/features/conditions/copy";
+import { directoryCopy } from "@/features/directory/copy";
+import { invitationsCopy } from "@/features/invitations/copy";
+import { routes } from "@/features/site/routes";
+import { wordingCopy } from "@/features/wording/copy";
+import { adminCopy } from "./copy";
+
+const ORGANISATIONS = {
+  href: routes.adminOrganisations,
+  label: directoryCopy.organisations.link,
+};
+
+export const SETTINGS_LINKS = [
+  { href: routes.adminUsers, label: invitationsCopy.link },
+  { href: routes.adminConditions, label: conditionsCopy.admin.link },
+  { href: routes.adminFormWording, label: wordingCopy.link },
+  { href: routes.adminNotifications, label: directoryCopy.notifications.link },
+] as const;
+
+export const ADMIN_LINKS = [
+  { href: routes.admin, label: adminCopy.overviewLink },
+  ORGANISATIONS,
+  ...SETTINGS_LINKS,
+] as const;

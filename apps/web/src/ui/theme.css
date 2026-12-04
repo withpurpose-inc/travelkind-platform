@@ -45,12 +45,16 @@
   --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-card: var(--shadow-card);
+  --shadow-lifted: var(--shadow-lifted);
+  --radius-panel: var(--radius-panel);
 
   /* The wireframe changes layout at 700px, and tightens the header up to 1050px. */
   --breakpoint-wide: 701px;
   --breakpoint-roomy: 1051px;
 
   --text-caption: var(--text-caption);
+  --text-title: var(--text-title);
   --text-small: var(--text-small);
   --text-eyebrow: var(--text-eyebrow);
   --text-note: var(--text-note);

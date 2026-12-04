@@ -30,7 +30,7 @@ export default async function OrganisationDetail({
   if (!found) notFound();
   const { organisation, agreement, form, retired } = found;
   return (
-    <section className="page-column max-w-195 py-12 wrap-anywhere wide:py-16">
+    <div className="max-w-195">
       <PageLink href={routes.adminOrganisations} className="tap-target mb-6 text-note text-link">
         {detail.back}
       </PageLink>
@@ -81,6 +81,6 @@ export default async function OrganisationDetail({
           <p className="text-small">{detail.notSigned}</p>
         )}
       </section>
-    </section>
+    </div>
   );
 }

@@ -9,8 +9,9 @@ const NOT_FOUND = "[Page not found]";
 
 // Nothing an area says, its title included, is in what was sent.
 function expectNothingOfAnArea(sent: string, areas = Object.values(AREAS)) {
-  for (const { title, eyebrow } of areas) {
+  for (const { title, heading, eyebrow } of areas) {
     expect(sent).not.toContain(title);
+    expect(sent).not.toContain(heading);
     expect(sent).not.toContain(eyebrow);
   }
 }

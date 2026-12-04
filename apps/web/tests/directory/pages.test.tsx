@@ -65,8 +65,7 @@ describe("the directory of organisations", () => {
     ]);
     expect(hrefs(page, "tbody a")).toEqual(["/admin/organisations/o1", "/admin/organisations/o2"]);
     expect(page.querySelector("nav")).toBeNull();
-    // Back to the dashboard, and a table that scrolls sideways where it is too wide.
-    expect(hrefs(page, "main > section > a, section > a").slice(0, 1)).toEqual(["/admin"]);
+    // A table that scrolls sideways where it is too wide.
     expect(page.querySelector("[role=region][tabindex='0']")?.getAttribute("aria-label")).toBe(
       words.title,
     );

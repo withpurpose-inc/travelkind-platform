@@ -169,6 +169,21 @@ describe("activating an organisation", () => {
   });
 });
 
+describe("the number of organisations", () => {
+  const counts = () => database.run((context) => organisations.countByStatus(context));
+
+  it("is nothing where there are none", async () => {
+    await expect(counts()).resolves.toEqual({});
+  });
+
+  it("is told for each status that any is in, as a number", async () => {
+    await create(await addPerson("one"));
+    await create(await addPerson("two"));
+    await create(await addPerson("three"), { ...VALUES, status: "ready_to_sign" });
+    await expect(counts()).resolves.toEqual({ draft: 2, ready_to_sign: 1 });
+  });
+});
+
 describe("a page of organisations", () => {
   const page = (limit: number, offset: number) =>
     database.run((context) => organisations.listPage(context, { limit, offset }));

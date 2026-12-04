@@ -1,0 +1,165 @@
+// @vitest-environment happy-dom
+// Admin's overview, and the links of Admin's workspace.
+import type { Organisation, Role } from "@travelkind/core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AdminWorkspace } from "@/features/admin/admin-frame";
+import { adminCopy } from "@/features/admin/copy";
+import { ADMIN_LINKS, SETTINGS_LINKS } from "@/features/admin/links";
+import { AdminOverview, NEWEST_SHOWN } from "@/features/admin/overview";
+import { directoryCopy } from "@/features/directory/copy";
+import { AREAS } from "@/features/roles/areas";
+import { hrefs, render, texts } from "../site/render";
+
+const visitor = vi.hoisted(() => vi.fn());
+const path = vi.hoisted(() => vi.fn());
+vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
+vi.mock("next/navigation", () => ({ usePathname: path }));
+const linkStatus = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async (actual) => ({
+  ...(await actual<typeof import("next/link")>()),
+  useLinkStatus: linkStatus,
+}));
+
+const { statuses } = directoryCopy.organisations;
+
+const organisation = (id: string, changes: Partial<Organisation> = {}): Organisation => ({
+  id,
+  version: 1,
+  status: "draft",
+  details: { organisation_name: `Trust ${id}` },
+  detailsFormVersion: 1,
+  memberIds: [],
+  ...changes,
+});
+
+const COUNTS = { active: 4, ready_to_sign: 2, draft: 7 };
+
+const overview = (organisations: Organisation[] = [], counts = COUNTS) =>
+  render(<AdminOverview counts={counts} organisations={organisations} />);
+
+const signedIn = (...roles: Role[]) =>
+  visitor.mockResolvedValue({
+    status: "signed-in",
+    actor: { userId: "one", roles, emailVerified: true },
+  });
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  path.mockReturnValue("/admin");
+  linkStatus.mockReturnValue({ pending: false });
+});
+
+describe("the overview", () => {
+  it("leads with its question and the next thing to do", async () => {
+    const page = await overview();
+    expect(texts(page, "h1")).toEqual([adminCopy.title]);
+    expect(texts(page, "h2")).toEqual([
+      adminCopy.next.title,
+      adminCopy.onboarding.title,
+      adminCopy.settings,
+    ]);
+    expect(page.textContent).toContain(adminCopy.onboarding.note);
+  });
+
+  it("counts the organisations in each status, each count leading to them", async () => {
+    const page = await overview();
+    const counts = `ul[aria-label="${adminCopy.counts.label}"]`;
+    expect(texts(page, `${counts} strong`)).toEqual(["4", "2", "7"]);
+    expect(texts(page, `${counts} strong + span`)).toEqual([
+      adminCopy.counts.active,
+      statuses.ready_to_sign,
+      statuses.draft,
+    ]);
+    expect(hrefs(page, `${counts} a`)).toEqual(Array(3).fill("/admin/organisations"));
+  });
+
+  it("says there are no organisations where there are none", async () => {
+    const page = await overview([]);
+    expect(page.textContent).toContain(directoryCopy.organisations.none);
+    expect(page.textContent).not.toContain(adminCopy.onboarding.all);
+  });
+
+  it("shows the newest, each with its country and status, and the way to the rest", async () => {
+    const held = [
+      organisation("a", { status: "active", details: { country_or_region: "Elsewhere" } }),
+      ...["b", "c", "d", "e", "f"].map((id) => organisation(id)),
+    ];
+    const page = await overview(held);
+    const rows = [...page.querySelectorAll("ul.divide-y > li")];
+    expect(rows).toHaveLength(NEWEST_SHOWN);
+    expect(rows[0].textContent).toContain(directoryCopy.organisations.unnamed);
+    expect(rows[0].textContent).toContain("Elsewhere");
+    expect(rows[0].textContent).toContain(statuses.active);
+    expect(rows[1].textContent).toContain(`Trust b${statuses.draft}`);
+    expect(page.textContent).not.toContain("Trust f");
+    expect(hrefs(page, "ul.divide-y a").slice(0, 2)).toEqual([
+      "/admin/organisations/a",
+      "/admin/organisations/b",
+    ]);
+    expect(page.textContent).toContain(adminCopy.onboarding.all);
+  });
+
+  it("colours each status after what it asks for", async () => {
+    const page = await overview(
+      (["draft", "ready_to_sign", "active"] as const).map((status) =>
+        organisation(status, { status }),
+      ),
+    );
+    const tones = [...page.querySelectorAll("ul.divide-y span.rounded-pill")].map(
+      (badge) => /bg-status-(\w+)/.exec(badge.className)?.[1],
+    );
+    expect(tones).toEqual(["neutral", "attention", "positive"]);
+  });
+
+  it("leads to each of the settings", async () => {
+    const page = await overview();
+    const addresses = hrefs(page, "a");
+    for (const { href } of SETTINGS_LINKS) expect(addresses).toContain(href);
+  });
+});
+
+describe("the links of Admin's workspace", () => {
+  const open = async () => render(await AdminWorkspace({ children: <p id="held">held</p> }));
+
+  it("are every page of it, beside the page", async () => {
+    signedIn("admin");
+    const page = await open();
+    expect(hrefs(page, "aside nav a")).toEqual(ADMIN_LINKS.map(({ href }) => href));
+    expect(page.querySelector("aside nav")?.getAttribute("aria-label")).toBe(AREAS.admin.eyebrow);
+    expect(page.querySelector("#held")).not.toBeNull();
+  });
+
+  it("say which is on its way, and nothing when none is", async () => {
+    signedIn("admin");
+    expect((await open()).querySelector("aside .animate-spin")).toBeNull();
+    linkStatus.mockReturnValue({ pending: true });
+    const waiting = (await open()).querySelector("aside a .animate-spin");
+    expect(waiting?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it.each([
+    ["/admin", "/admin"],
+    ["/admin/organisations", "/admin/organisations"],
+    ["/admin/organisations/o1", "/admin/organisations"],
+    ["/admin/settings/conditions", "/admin/settings/conditions"],
+  ])("mark, at %s, the one for %s alone", async (at, marked) => {
+    signedIn("admin");
+    path.mockReturnValue(at);
+    expect(hrefs(await open(), 'aside a[aria-current="page"]')).toEqual([marked]);
+  });
+
+  // They name Admin's pages, which nobody else is to be told of.
+  it.each([
+    ["someone not signed in", { status: "signed-out", cookies: [] }],
+    ["an Admin who owes a second step", { status: "second-step-setup", userId: "one" }],
+    [
+      "someone with another role",
+      { status: "signed-in", actor: { userId: "one", roles: ["volunteer"], emailVerified: true } },
+    ],
+  ])("are not sent to %s", async (_, who) => {
+    visitor.mockResolvedValue(who);
+    const page = await open();
+    expect(page.querySelector("aside, nav")).toBeNull();
+    expect(page.textContent).toBe("held");
+  });
+});

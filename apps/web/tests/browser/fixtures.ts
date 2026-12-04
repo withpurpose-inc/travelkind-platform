@@ -124,6 +124,26 @@ export async function followHeaderLink(page: Page, name: string) {
 export const footerLink = (page: Page, name: string) =>
   shown(page, "footer nav").getByRole("link", { name, exact: true });
 
+// The classes on the page that no style names. A group's name only marks the
+// element whose state others follow.
+export const unstyled = (page: Page) =>
+  page.evaluate(() => {
+    const named = new Set<string>();
+    const gather = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule) {
+          for (const [, name] of rule.selectorText.matchAll(/\.((?:\\.|[\w-])+)/g)) named.add(name);
+        }
+        if ("cssRules" in rule) gather((rule as CSSGroupingRule).cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) gather(sheet.cssRules);
+    const used = [...document.querySelectorAll("[class]")].flatMap((each) => [...each.classList]);
+    return [...new Set(used)].filter(
+      (name) => !name.startsWith("group/") && !named.has(CSS.escape(name)),
+    );
+  });
+
 // Pixels by which the page is wider than the screen.
 export const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
