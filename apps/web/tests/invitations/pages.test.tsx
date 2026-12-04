@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import AcceptInvite from "@/app/(auth)/accept-invite/page";
 import AdminUsers from "@/app/admin/users/page";
 import { invitationsCopy } from "@/features/invitations/copy";
-import { click, hrefs, render, texts } from "../site/render";
+import { click, hrefs, render, texts, tones } from "../site/render";
 
 const actions = vi.hoisted(() => ({ inviteAnAdmin: vi.fn(), withdrawAnInvitation: vi.fn() }));
 const server = vi.hoisted(() => ({ requireRole: vi.fn(), hasRole: vi.fn(), list: vi.fn() }));
@@ -90,9 +90,21 @@ describe("the invitations that were made", () => {
     expect(texts(page, "tbody tr td:nth-child(2)")).toEqual(
       INVITATION_STATUSES.map((status) => list.statuses[status]),
     );
+    // An address is a person's own words, and may be long.
+    expect(texts(page, "tbody .whitespace-normal")).toEqual(texts(page, "tbody th"));
     expect(
       texts(page, "tbody tr:first-child td:nth-child(3), tbody tr:first-child td:nth-child(4)"),
     ).toEqual(["2 Jan 2030", "9 Jan 2030"]);
+  });
+
+  it("colours each after how it stands", async () => {
+    const page = await showing(INVITATION_STATUSES.map((status) => listed(status, status)));
+    const expected = { pending: "attention", accepted: "positive" };
+    expect(tones(page)).toEqual(
+      INVITATION_STATUSES.map((status) =>
+        status === "pending" || status === "accepted" ? expected[status] : "neutral",
+      ),
+    );
   });
 
   it("offers to take back only one that can still be taken up", async () => {

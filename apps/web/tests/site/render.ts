@@ -30,6 +30,18 @@ const browser = () => {
   return window.happyDOM;
 };
 
+// The panel of a page under this heading, if there is one.
+export const panelOf = (page: ParentNode, title: string) =>
+  [...page.querySelectorAll("section")].find(
+    (section) => section.querySelector(":scope > h2, :scope > h3")?.textContent === title,
+  );
+
+// The colour family of each status badge, in the page's order.
+export const tones = (page: ParentNode) =>
+  [...page.querySelectorAll("span.rounded-pill")].map(
+    (badge) => /bg-status-(\w+)/.exec(badge.className)?.[1],
+  );
+
 // Puts the pretend browser at an address, without loading anything.
 export const visit = (url: string): void => browser().setURL(url);
 

@@ -160,8 +160,9 @@
   --space-7: 48px;
   --space-8: 64px;
   --space-9: 96px;
-  /* Tighter geometry. Soft, rounded shapes read consumer; near-square reads
-     considered. Pills are reserved for status, where the shape carries meaning. */
+  /* Controls and the public pages' cards stay near-square. A workspace's panels
+     are rounder (docs/06, "UI alignment"). Pills are reserved for status, where
+     the shape carries meaning. */
   --radius-control: 4px;
   --radius-card: 6px;
   --radius-pill: 999px;
@@ -169,6 +170,8 @@
   --shadow-card: 0 1px 2px rgba(38, 61, 71, 0.06), 0 4px 16px rgba(38, 61, 71, 0.05);
   --shadow-lifted: 0 2px 4px rgba(38, 61, 71, 0.06), 0 12px 28px rgba(38, 61, 71, 0.11);
   --radius-panel: 12px;
+  /* The shadow at a side that more can be scrolled to. */
+  --scroll-shade: rgba(38, 61, 71, 0.18);
 
   /* ---- motion: used only where the reader has not asked for less ---- */
   --motion-fast: 140ms;

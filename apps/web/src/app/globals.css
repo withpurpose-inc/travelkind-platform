@@ -43,6 +43,20 @@
   }
 }
 
+/* What scrolls sideways has a shadow at each side that has more. A cover moves
+   with the content, and hides the shadow once that end is reached. */
+@utility scroll-hint {
+  background:
+    linear-gradient(to right, var(--surface-raised) 40%, transparent) left / 3rem 100% no-repeat
+      local,
+    linear-gradient(to left, var(--surface-raised) 40%, transparent) right / 3rem 100% no-repeat
+      local,
+    radial-gradient(farthest-side at left, var(--scroll-shade), transparent) left / 0.875rem 100%
+      no-repeat scroll,
+    radial-gradient(farthest-side at right, var(--scroll-shade), transparent) right / 0.875rem 100%
+      no-repeat scroll var(--surface-raised);
+}
+
 @keyframes rise-in {
   from {
     transform: translateY(var(--motion-rise));

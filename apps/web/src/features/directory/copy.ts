@@ -25,7 +25,7 @@ export const directoryCopy = {
     } satisfies Record<OrganisationStatus, string>,
   },
   detail: {
-    back: "← Organisations",
+    back: "Organisations",
     status: "Status",
     answers: "Answers",
     retired: "[Answers to questions that are no longer asked]",

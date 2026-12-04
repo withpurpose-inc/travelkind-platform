@@ -42,7 +42,10 @@ test.describe("the organisations", () => {
     expect(await violations(page)).toEqual([]);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`/admin/organisations/${id}$`));
-    await expect(page.getByRole("link", { name: detail.back })).toBeVisible();
+    // Named as the link in the column beside the page is; its arrow tells them apart.
+    await expect(
+      page.getByRole("link", { name: detail.back, exact: true }).filter({ hasText: "←" }),
+    ).toHaveAttribute("href", "/admin/organisations");
     await expect(page.getByRole("definition").filter({ hasText: name })).toBeVisible();
     await expect(page.getByText(detail.notSigned)).toBeVisible();
     await expect(page.locator("main form, main button, main input")).toHaveCount(0);

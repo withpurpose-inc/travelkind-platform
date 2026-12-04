@@ -16,6 +16,8 @@ type Props = Readonly<{
   // Sent with the form when this is the button that sent it.
   name?: string;
   value?: string;
+  // What it is called, where its words alone do not say which it is.
+  label?: string;
 }>;
 
 export function PendingButton({
@@ -25,10 +27,19 @@ export function PendingButton({
   arrow = false,
   name,
   value,
+  label,
 }: Props) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" name={name} value={value} disabled={pending} className={className}>
+    <button
+      type="submit"
+      name={name}
+      value={value}
+      // On its way it is called by what it says, so that this is heard.
+      aria-label={pending ? undefined : label}
+      disabled={pending}
+      className={className}
+    >
       <span className="inline-flex items-center gap-2">
         {pending && <Spinner />}
         {pending ? pendingLabel : children}

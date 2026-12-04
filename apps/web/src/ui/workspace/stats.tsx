@@ -1,7 +1,8 @@
 // A few numbers at a glance, each leading to what it counts.
 import { PageLink } from "../page-link";
+import { SURFACE } from "./card";
 
-export type Stat = Readonly<{ label: string; value: number; href: string }>;
+type Stat = Readonly<{ label: string; value: number; href: string }>;
 
 export function Stats({ label, stats }: Readonly<{ label: string; stats: ReadonlyArray<Stat> }>) {
   return (
@@ -11,7 +12,7 @@ export function Stats({ label, stats }: Readonly<{ label: string; stats: Readonl
           <PageLink
             href={stat.href}
             prefetch={false}
-            className="lift flex h-full flex-col rounded-panel border border-line bg-raised px-5 py-4"
+            className={`lift flex h-full flex-col px-5 py-4 ${SURFACE}`}
           >
             <strong className="text-title font-medium leading-heading">{stat.value}</strong>
             <span className="text-note text-secondary">{stat.label}</span>

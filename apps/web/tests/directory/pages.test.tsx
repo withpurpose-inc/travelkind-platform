@@ -6,7 +6,7 @@ import Notifications from "@/app/admin/notifications/page";
 import OrganisationDetail from "@/app/admin/organisations/[id]/page";
 import Organisations from "@/app/admin/organisations/page";
 import { directoryCopy } from "@/features/directory/copy";
-import { hrefs, render, texts } from "../site/render";
+import { hrefs, panelOf, render, texts, tones } from "../site/render";
 
 const services = vi.hoisted(() => ({ list: vi.fn(), detail: vi.fn(), log: vi.fn() }));
 vi.mock("@/server/guard", async () => (await import("../admin-guard")).adminGuard);
@@ -57,6 +57,7 @@ describe("the directory of organisations", () => {
     const page = await render(await Organisations(asked() as never));
     expect(texts(page, "tbody th")).toEqual(["Trust <b>One</b>", words.unnamed]);
     expect(page.querySelector("tbody b")).toBeNull();
+    expect(tones(page)).toEqual(["positive", "neutral"]);
     expect(texts(page, "tbody td")).toEqual([
       "Elsewhere",
       words.statuses.active,
@@ -64,6 +65,13 @@ describe("the directory of organisations", () => {
       words.statuses.draft,
     ]);
     expect(hrefs(page, "tbody a")).toEqual(["/admin/organisations/o1", "/admin/organisations/o2"]);
+    // Names and countries are a Host's own words, which may take several lines.
+    expect(texts(page, "tbody .whitespace-normal")).toEqual([
+      "Trust <b>One</b>",
+      "Elsewhere",
+      words.unnamed,
+      "—",
+    ]);
     expect(page.querySelector("nav")).toBeNull();
     // A table that scrolls sideways where it is too wide.
     expect(page.querySelector("[role=region][tabindex='0']")?.getAttribute("aria-label")).toBe(
@@ -117,6 +125,14 @@ describe("one organisation", () => {
       ...changes,
     });
 
+  // The page of one with an answer to a question the form asks no longer.
+  const withRetired = async () => {
+    found({
+      retired: [{ key: "income_band", type: "short_text", label: "Income band", answer: "A lot" }],
+    });
+    return render(await OrganisationDetail(asked() as never));
+  };
+
   it("is titled with the organisation's name, or says it has none", async () => {
     found();
     expect(texts(await render(await OrganisationDetail(asked() as never)), "h1")).toEqual([
@@ -128,10 +144,18 @@ describe("one organisation", () => {
     ]);
   });
 
+  it("leads back to the directory by name, with an arrow read out to nobody", async () => {
+    found();
+    const page = await render(await OrganisationDetail(asked() as never));
+    const back = page.querySelector('a[href="/admin/organisations"]')!;
+    expect(back.querySelector("[aria-hidden=true]")?.textContent).toBe("←");
+    expect(back.textContent).toBe(`←${detail.back}`);
+  });
+
   it("shows its status, each answer as the form draws it, and no way to change any", async () => {
     found();
     const page = await render(await OrganisationDetail(asked() as never));
-    expect(page.textContent).toContain(words.statuses.active);
+    expect(texts(page, "header p")).toContain(`${detail.status}: ${words.statuses.active}`);
     expect(texts(page, "dd")).toContain("Trust");
     expect(texts(page, "dt")).toContain(form.sections[0].fields[0].wording.label);
     expect(page.querySelector("form")).toBeNull();
@@ -140,20 +164,25 @@ describe("one organisation", () => {
   });
 
   it("shows the answers to questions no longer asked, with the label they last had", async () => {
-    found({
-      retired: [{ key: "income_band", type: "short_text", label: "Income band", answer: "A lot" }],
-    });
-    const page = await render(await OrganisationDetail(asked() as never));
-    expect(texts(page, "#retired")).toEqual([detail.retired]);
-    expect(texts(page, "section[aria-labelledby=retired] dt")).toEqual(["Income band"]);
-    expect(texts(page, "section[aria-labelledby=retired] dd")).toEqual(["A lot"]);
+    const page = await withRetired();
+    const retired = panelOf(page, detail.retired)!;
+    expect(texts(retired, "dt")).toEqual(["Income band"]);
+    expect(texts(retired, "dd")).toEqual(["A lot"]);
+  });
+
+  it("heads each part of the answers a level under the answers themselves", async () => {
+    const page = await withRetired();
+    expect(texts(page, "h2")).toEqual([detail.agreement, detail.answers]);
+    expect(texts(page, "h3")).toEqual([
+      ...form.sections.map(({ wording }) => wording.label),
+      detail.retired,
+    ]);
   });
 
   it("shows no such heading when nothing is retired", async () => {
     found();
-    expect(
-      (await render(await OrganisationDetail(asked() as never))).querySelector("#retired"),
-    ).toBeNull();
+    const page = await render(await OrganisationDetail(asked() as never));
+    expect(panelOf(page, detail.retired)).toBeUndefined();
   });
 
   it("shows the agreement record, or says there is none", async () => {
@@ -165,7 +194,7 @@ describe("one organisation", () => {
       },
     });
     const signed = await render(await OrganisationDetail(asked() as never));
-    expect(texts(signed, "section[aria-labelledby=agreement] dd")).toEqual([
+    expect(texts(panelOf(signed, detail.agreement)!, "dd")).toEqual([
       "2030 v1",
       "A. Person",
       "2 Jan 2030",
@@ -212,7 +241,20 @@ describe("the log of messages", () => {
       "550 refused",
     ]);
     expect(texts(page, "tbody tr:last-child td")[3]).toBe("—");
+    expect(tones(page)).toEqual(["negative", "positive"]);
     expect(page.querySelector("form, button, input")).toBeNull();
+  });
+
+  it("colours a message that waits, and one held back", async () => {
+    services.log.mockResolvedValue({
+      items: [row("a", "queued"), row("b", "suppressed")],
+      page: 1,
+      hasMore: false,
+    });
+    expect(tones(await render(await Notifications(asked() as never)))).toEqual([
+      "progress",
+      "neutral",
+    ]);
   });
 
   it("says there are none, and pages like the other list", async () => {

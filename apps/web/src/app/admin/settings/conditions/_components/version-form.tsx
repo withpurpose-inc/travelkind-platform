@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { accountCopy } from "@/features/account/copy";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { NOTHING_ADDED } from "@/features/conditions/states";
+import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage, useFormFault } from "@/ui/form/fault";
 import { SubmitButton } from "@/ui/form/submit-button";
 import { TextArea } from "@/ui/form/text-area";
@@ -37,11 +38,7 @@ export function VersionForm() {
       />
       <TickBox name="current" label={make.current} />
       <FaultMessage id={fault.id}>{state.error && errors[state.error]}</FaultMessage>
-      {state.made && (
-        <p role="status" className="mb-4 text-note">
-          {make.done(state.made)}
-        </p>
-      )}
+      <DoneMessage>{state.made && make.done(state.made)}</DoneMessage>
       <SubmitButton pendingLabel={accountCopy.sending}>{make.submit}</SubmitButton>
     </form>
   );

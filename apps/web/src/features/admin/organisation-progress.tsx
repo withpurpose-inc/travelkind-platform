@@ -1,20 +1,15 @@
 // The newest organisations, and how far each has come.
-import type { Organisation, OrganisationStatus } from "@travelkind/core";
+import type { Organisation } from "@travelkind/core";
 import { directoryCopy } from "@/features/directory/copy";
+import { OrganisationStatusBadge } from "@/features/directory/status";
 import { textOf } from "@/features/directory/text";
 import { organisationAt, routes } from "@/features/site/routes";
 import { PageLink } from "@/ui/page-link";
 import { EmptyState } from "@/ui/workspace/empty-state";
-import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
+import { PANEL } from "@/ui/workspace/card";
 import { adminCopy } from "./copy";
 
 const { organisations: words } = directoryCopy;
-
-const STATUS_TONES: Readonly<Record<OrganisationStatus, Tone>> = {
-  draft: "neutral",
-  ready_to_sign: "attention",
-  active: "positive",
-};
 
 function Row({ organisation }: Readonly<{ organisation: Organisation }>) {
   const { id, status, details } = organisation;
@@ -31,7 +26,7 @@ function Row({ organisation }: Readonly<{ organisation: Organisation }>) {
           </span>
           {country && <span className="block text-caption">{country}</span>}
         </span>
-        <StatusBadge tone={STATUS_TONES[status]}>{words.statuses[status]}</StatusBadge>
+        <OrganisationStatusBadge status={status} />
       </PageLink>
     </li>
   );
@@ -43,13 +38,17 @@ export function OrganisationProgress({
   if (organisations.length === 0) return <EmptyState>{words.none}</EmptyState>;
   return (
     <>
-      <ul className="divide-y divide-line overflow-hidden rounded-panel border border-line bg-raised shadow-card">
+      <ul className={`divide-y divide-line overflow-hidden ${PANEL}`}>
         {organisations.map((organisation) => (
           <Row key={organisation.id} organisation={organisation} />
         ))}
       </ul>
-      <PageLink href={routes.adminOrganisations} className="tap-target mt-2 text-note text-link">
+      <PageLink
+        href={routes.adminOrganisations}
+        className="tap-target mt-2 gap-2 text-note text-link"
+      >
         {adminCopy.onboarding.all}
+        <span aria-hidden="true">→</span>
       </PageLink>
     </>
   );

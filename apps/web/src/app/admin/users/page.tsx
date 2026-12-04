@@ -6,7 +6,9 @@ import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
 import { InvitationList } from "./_components/invitation-list";
 import { InviteForm } from "./_components/invite-form";
+import { Card } from "@/ui/workspace/card";
 import { PageHeader } from "@/ui/workspace/page-header";
+import { RecordSection } from "@/ui/workspace/record-section";
 
 // The title too is only for an Admin: a refused visitor is otherwise sent it.
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,12 +25,14 @@ export default async function AdminUsers() {
   return (
     <>
       <PageHeader eyebrow={AREAS.admin.eyebrow} title={invitationsCopy.title} />
-      <div className="mb-10 max-w-152.5">
-        <h2 className="mb-3 text-small font-semibold">{invite.title}</h2>
-        <InviteForm />
+      <div className="max-w-152.5">
+        <Card title={invite.title}>
+          <InviteForm />
+        </Card>
       </div>
-      <h2 className="mb-3 text-small font-semibold">{list.title}</h2>
-      <InvitationList invitations={invitations} />
+      <RecordSection title={list.title}>
+        <InvitationList invitations={invitations} />
+      </RecordSection>
     </>
   );
 }

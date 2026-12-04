@@ -1,4 +1,5 @@
 // The way between the pages of a list.
+import { SECONDARY_STYLE } from "./action-style";
 import { PageLink } from "./page-link";
 
 type Props = Readonly<{
@@ -15,14 +16,16 @@ export function Pager({ label, page, hasMore, hrefFor, words }: Props) {
   return (
     <nav aria-label={label} className="mt-6 flex flex-wrap items-center gap-6 text-small">
       {page > 1 && (
-        <PageLink href={hrefFor(page - 1)} className="tap-target text-link underline">
+        <PageLink href={hrefFor(page - 1)} className={SECONDARY_STYLE}>
+          <span aria-hidden="true">←</span>
           {words.previous}
         </PageLink>
       )}
       <span aria-current="page">{words.at(page)}</span>
       {hasMore && (
-        <PageLink href={hrefFor(page + 1)} className="tap-target text-link underline">
+        <PageLink href={hrefFor(page + 1)} className={SECONDARY_STYLE}>
           {words.next}
+          <span aria-hidden="true">→</span>
         </PageLink>
       )}
     </nav>

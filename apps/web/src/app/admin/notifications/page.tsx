@@ -1,4 +1,4 @@
-import { pageNumberOf } from "@travelkind/core";
+import { pageNumberOf, type LoggedNotification, type NotificationStatus } from "@travelkind/core";
 import type { Metadata } from "next";
 import { directoryCopy } from "@/features/directory/copy";
 import { ListPage } from "@/features/directory/list-page";
@@ -6,6 +6,8 @@ import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
 import { formatMoment } from "@/ui/day";
+import type { Column } from "@/ui/workspace/data-table";
+import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
 
 const { notifications: words } = directoryCopy;
 
@@ -15,6 +17,24 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 // Made whole for each request: it depends on who asks (docs/02, ADR-01).
 export const instant = false;
+
+const TONES: Readonly<Record<NotificationStatus, Tone>> = {
+  queued: "progress",
+  sent: "positive",
+  failed: "negative",
+  suppressed: "neutral",
+};
+
+const COLUMNS: ReadonlyArray<Column<LoggedNotification>> = [
+  { heading: words.event, cell: ({ eventType }) => eventType },
+  { heading: words.role, cell: ({ role }) => role },
+  {
+    heading: words.status,
+    cell: ({ status }) => <StatusBadge tone={TONES[status]}>{words.statuses[status]}</StatusBadge>,
+  },
+  { heading: words.created, cell: ({ createdAt }) => formatMoment(createdAt) },
+  { heading: words.error, long: true, cell: ({ error }) => error ?? "—" },
+];
 
 export default async function Notifications({ searchParams }: PageProps<"/admin/notifications">) {
   const actor = await requireRole("admin", routes.adminNotifications);
@@ -28,45 +48,7 @@ export default async function Notifications({ searchParams }: PageProps<"/admin/
       found={found}
       address={routes.adminNotifications}
       pager={words.pager}
-    >
-      {(items) => (
-        <>
-          <table className="w-full text-small">
-            <thead>
-              <tr className="text-left text-note">
-                <th scope="col" className="pb-2 pr-4 font-semibold">
-                  {words.event}
-                </th>
-                <th scope="col" className="pb-2 pr-4 font-semibold">
-                  {words.role}
-                </th>
-                <th scope="col" className="pb-2 pr-4 font-semibold">
-                  {words.status}
-                </th>
-                <th scope="col" className="pb-2 pr-4 font-semibold">
-                  {words.created}
-                </th>
-                <th scope="col" className="pb-2 font-semibold">
-                  {words.error}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map(({ id, eventType, role, status, createdAt, error }) => (
-                <tr key={id} className="border-t border-line align-top">
-                  <th scope="row" className="py-3 pr-4 text-left font-normal break-all">
-                    {eventType}
-                  </th>
-                  <td className="py-3 pr-4">{role}</td>
-                  <td className="py-3 pr-4">{words.statuses[status]}</td>
-                  <td className="py-3 pr-4">{formatMoment(createdAt)}</td>
-                  <td className="py-3 break-words">{error ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </ListPage>
+      columns={COLUMNS}
+    />
   );
 }

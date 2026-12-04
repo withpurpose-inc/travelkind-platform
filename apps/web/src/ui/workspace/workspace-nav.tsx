@@ -4,6 +4,7 @@
 
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import { EYEBROW_LOOK } from "../eyebrow";
 import { PageLink, useLinkStatus } from "../page-link";
 import { Spinner } from "../spinner";
 
@@ -54,9 +55,7 @@ const CurrentList = (props: Pick<Props, "links">) => <List {...props} current={u
 export function WorkspaceNav({ label, links }: Props) {
   return (
     <nav aria-label={label}>
-      <p className="mb-3 text-eyebrow font-semibold uppercase tracking-eyebrow text-link max-wide:sr-only">
-        {label}
-      </p>
+      <p className={`mb-3 text-eyebrow max-wide:sr-only ${EYEBROW_LOOK}`}>{label}</p>
       {/* Reading the current path can suspend; only the marking waits. */}
       <Suspense fallback={<List links={links} current="" />}>
         <CurrentList links={links} />

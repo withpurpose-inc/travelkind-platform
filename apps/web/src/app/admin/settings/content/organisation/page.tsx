@@ -5,6 +5,7 @@ import { wordingCopy } from "@/features/wording/copy";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
 import { WordingForm } from "./_components/wording-form";
+import { Disclosure } from "@/ui/workspace/disclosure";
 import { PageHeader } from "@/ui/workspace/page-header";
 
 // The title too is only for an Admin: a refused visitor is otherwise sent it.
@@ -26,17 +27,15 @@ export default async function OrganisationWording() {
         intro={wordingCopy.intro}
       />
       {sections.map(({ section, fields }, at) => (
-        <details key={section.target.targetKey} className="mb-4">
-          <summary className="tap-target font-semibold">
-            {wordingCopy.section(at + 1, section.defaults.label)}
-          </summary>
-          <div className="mt-4">
-            <WordingForm item={section} title={section.defaults.label} />
-            {fields.map((field) => (
-              <WordingForm key={field.target.targetKey} item={field} title={field.defaults.label} />
-            ))}
-          </div>
-        </details>
+        <Disclosure
+          key={section.target.targetKey}
+          summary={wordingCopy.section(at + 1, section.defaults.label)}
+        >
+          <WordingForm item={section} title={section.defaults.label} />
+          {fields.map((field) => (
+            <WordingForm key={field.target.targetKey} item={field} title={field.defaults.label} />
+          ))}
+        </Disclosure>
       ))}
     </div>
   );

@@ -7,6 +7,8 @@ import { useActionState } from "react";
 import { accountCopy } from "@/features/account/copy";
 import { wordingCopy } from "@/features/wording/copy";
 import { NOTHING_SENT, WORDING_CONTROL, WORDING_INTENT } from "@/features/wording/states";
+import { QUIET_STYLE, SECONDARY_STYLE } from "@/ui/action-style";
+import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage, useFormFault } from "@/ui/form/fault";
 import { PendingButton } from "@/ui/form/pending-button";
 import { TextArea } from "@/ui/form/text-area";
@@ -58,18 +60,14 @@ export function WordingForm({ item, title }: Props) {
           );
         })}
         <FaultMessage id={fault.id}>{state.error && wordingCopy.errors[state.error]}</FaultMessage>
-        {state.done && (
-          <p role="status" className="mb-4 text-note">
-            {wordingCopy.done[state.done]}
-          </p>
-        )}
+        <DoneMessage>{state.done && wordingCopy.done[state.done]}</DoneMessage>
         {changed && <p className="mb-4 text-note">{wordingCopy.changed}</p>}
         <div className="flex flex-wrap items-center gap-6">
           <PendingButton
             name={WORDING_CONTROL.intent}
             value={WORDING_INTENT.save}
             pendingLabel={accountCopy.sending}
-            className="tap-target rounded-control border border-field px-5 font-semibold"
+            className={SECONDARY_STYLE}
           >
             {wordingCopy.save}
           </PendingButton>
@@ -78,7 +76,7 @@ export function WordingForm({ item, title }: Props) {
               name={WORDING_CONTROL.intent}
               value={WORDING_INTENT.reset}
               pendingLabel={accountCopy.sending}
-              className="tap-target text-small text-link underline"
+              className={QUIET_STYLE}
             >
               {wordingCopy.reset}
             </PendingButton>

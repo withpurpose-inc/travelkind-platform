@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Conditions from "@/app/admin/settings/conditions/page";
 import { conditionsCopy } from "@/features/conditions/copy";
-import { click, render, texts } from "../site/render";
+import { click, render, texts, tones } from "../site/render";
 
 const actions = vi.hoisted(() => ({ addConditionsVersion: vi.fn(), makeVersionCurrent: vi.fn() }));
 const services = vi.hoisted(() => ({ list: vi.fn() }));
@@ -41,8 +41,11 @@ describe("the page of Host conditions", () => {
     listed(version("b", false), version("a", true));
     const page = await render(await Conditions());
     expect(texts(page, "tbody th")).toEqual(["Label b", "Label a"]);
+    // A label is an Admin's own words, of any length.
+    expect(texts(page, "tbody .whitespace-normal")).toEqual(["Label b", "Label a"]);
     expect(texts(page, "tbody tr td:nth-child(3)")).toEqual([admin.list.other, admin.list.current]);
     expect(texts(page, "td:nth-child(2)")).toEqual(["2 Jan 2030", "2 Jan 2030"]);
+    expect(tones(page)).toEqual(["neutral", "positive"]);
     const forms = [...page.querySelectorAll('form:has(input[name="id"])')];
     expect(forms).toHaveLength(1);
     expect(forms[0].querySelector<HTMLInputElement>('input[name="id"]')?.value).toBe("b");

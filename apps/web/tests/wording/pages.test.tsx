@@ -55,7 +55,7 @@ describe("the page for the wording of the organisation form", () => {
     listed();
     const page = await render(await OrganisationWording());
     expect(texts(page, "h1")).toEqual([wordingCopy.title]);
-    expect(texts(page, "summary")).toEqual(
+    expect(texts(page, "summary span:first-child")).toEqual(
       FORM.sections.map(({ wording }, at) => wordingCopy.section(at + 1, wording.label)),
     );
     const fieldCount = FORM.sections.reduce((sum, { fields }) => sum + fields.length, 0);

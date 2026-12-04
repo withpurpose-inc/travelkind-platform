@@ -4,6 +4,7 @@
 import { useActionState } from "react";
 import { NOTHING_INVITED } from "@/features/invitations/form-state";
 import { invitationsCopy } from "@/features/invitations/copy";
+import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage, useFormFault } from "@/ui/form/fault";
 import { SubmitButton } from "@/ui/form/submit-button";
 import { TextField } from "@/ui/form/text-field";
@@ -29,11 +30,7 @@ export function InviteForm() {
         fault={state.error === "email" ? fault.id : undefined}
       />
       <FaultMessage id={fault.id}>{state.error && errors[state.error]}</FaultMessage>
-      {state.invited && (
-        <p role="status" className="mb-4 text-note">
-          {invite.sent(state.invited)}
-        </p>
-      )}
+      <DoneMessage>{state.invited && invite.sent(state.invited)}</DoneMessage>
       <SubmitButton pendingLabel={accountCopy.sending}>{invite.submit}</SubmitButton>
     </form>
   );

@@ -8,7 +8,7 @@ import { ADMIN_LINKS, SETTINGS_LINKS } from "@/features/admin/links";
 import { AdminOverview, NEWEST_SHOWN } from "@/features/admin/overview";
 import { directoryCopy } from "@/features/directory/copy";
 import { AREAS } from "@/features/roles/areas";
-import { hrefs, render, texts } from "../site/render";
+import { hrefs, render, texts, tones } from "../site/render";
 
 const visitor = vi.hoisted(() => vi.fn());
 const path = vi.hoisted(() => vi.fn());
@@ -59,6 +59,12 @@ describe("the overview", () => {
       adminCopy.settings,
     ]);
     expect(page.textContent).toContain(adminCopy.onboarding.note);
+    expect(page.textContent).toContain(adminCopy.next.body);
+    const next = [...page.querySelectorAll("a")].find(
+      (link) => link.textContent === `${adminCopy.next.action}→`,
+    );
+    expect(next?.getAttribute("href")).toBe("/admin/organisations");
+    expect(next?.querySelector("[aria-hidden=true]")?.textContent).toBe("→");
   });
 
   it("counts the organisations in each status, each count leading to them", async () => {
@@ -96,7 +102,11 @@ describe("the overview", () => {
       "/admin/organisations/a",
       "/admin/organisations/b",
     ]);
-    expect(page.textContent).toContain(adminCopy.onboarding.all);
+    const rest = [...page.querySelectorAll("a")].find(
+      (link) => link.textContent === `${adminCopy.onboarding.all}→`,
+    );
+    expect(rest?.getAttribute("href")).toBe("/admin/organisations");
+    expect(rest?.querySelector("[aria-hidden=true]")?.textContent).toBe("→");
   });
 
   it("colours each status after what it asks for", async () => {
@@ -105,16 +115,16 @@ describe("the overview", () => {
         organisation(status, { status }),
       ),
     );
-    const tones = [...page.querySelectorAll("ul.divide-y span.rounded-pill")].map(
-      (badge) => /bg-status-(\w+)/.exec(badge.className)?.[1],
-    );
-    expect(tones).toEqual(["neutral", "attention", "positive"]);
+    expect(tones(page)).toEqual(["neutral", "attention", "positive"]);
   });
 
-  it("leads to each of the settings", async () => {
+  it("leads to each of the settings by its name, with an arrow read out to nobody", async () => {
     const page = await overview();
-    const addresses = hrefs(page, "a");
-    for (const { href } of SETTINGS_LINKS) expect(addresses).toContain(href);
+    for (const { href, label } of SETTINGS_LINKS) {
+      const link = page.querySelector(`a[href="${href}"]`);
+      expect(link?.textContent).toBe(`${label}→`);
+      expect(link?.querySelector("[aria-hidden=true]")?.textContent).toBe("→");
+    }
   });
 });
 

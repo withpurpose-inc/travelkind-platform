@@ -16,7 +16,7 @@ export const adminCopy = {
   onboarding: {
     title: "Organisation onboarding",
     note: "Signing the conditions completes Host approval and activation. Each placement still requires TravelKind review.",
-    all: "Open organisation directory →",
+    all: "Open organisation directory",
   },
   settings: "Settings",
 } as const;

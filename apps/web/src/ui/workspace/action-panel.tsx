@@ -1,6 +1,8 @@
 // The one thing to do next, set apart from the rest of the page.
 import { ACTION_STYLE } from "../action-style";
+import { EYEBROW_LOOK } from "../eyebrow";
 import { PageLink } from "../page-link";
+import { PANEL } from "./card";
 
 type Props = Readonly<{
   eyebrow: string;
@@ -11,11 +13,11 @@ type Props = Readonly<{
 
 export function ActionPanel({ eyebrow, title, body, action }: Props) {
   return (
-    <section className="rise-in flex flex-wrap items-center justify-between gap-6 rounded-panel border border-l-4 border-line border-l-action bg-raised p-6 shadow-card">
+    <section
+      className={`rise-in flex flex-wrap items-center justify-between gap-6 border-l-4 border-l-action p-6 ${PANEL}`}
+    >
       <div className="min-w-0 flex-1 basis-72">
-        <p className="mb-2 text-eyebrow font-semibold uppercase tracking-eyebrow text-link">
-          {eyebrow}
-        </p>
+        <p className={`mb-2 text-eyebrow ${EYEBROW_LOOK}`}>{eyebrow}</p>
         <h2 className="mb-2 text-lead font-medium leading-subheading tracking-subheading">
           {title}
         </h2>
