@@ -45,7 +45,7 @@ describe("a message", () => {
     const { subject, html, text } = await render(PLAIN, blocks);
     expect(subject).toBe("A subject");
     expect(html).toContain("<title>A subject</title>");
-    expect(html).toContain("<p>Words Admin wrote.</p>");
+    expect(html).toMatch(/<p [^>]*>Words Admin wrote\.<\/p>/);
     expect(text).toContain("Words Admin wrote.");
     expect(text).not.toMatch(/<[a-z]/);
   });
@@ -53,8 +53,8 @@ describe("a message", () => {
   it("keeps paragraphs apart, and the lines within one", async () => {
     const body = "First line\nsecond line\n\n \nAnother paragraph\n\n";
     const { html, text } = await render(PLAIN, wording(PLAIN, { body }));
-    expect(html.match(/<p>/g)).toHaveLength(2);
-    expect(html).toMatch(/<p>First line(<!-- -->)?<br\/>(<!-- -->)?second line<\/p>/);
+    expect(html.match(/<p /g)).toHaveLength(2);
+    expect(html).toMatch(/<p [^>]*>First line(<!-- -->)?<br\/>(<!-- -->)?second line<\/p>/);
     expect(text).toMatch(/First line\nsecond line\n\nAnother paragraph/);
   });
 
@@ -96,6 +96,19 @@ describe("a message", () => {
   });
 });
 
+describe("every message", () => {
+  it("bears the name, asks for nothing from elsewhere and keeps its colours", async () => {
+    const { html, text } = await render(CODE, wording(CODE), { code: "481516" });
+    expect(seen(html)).toContain("TRAVELKIND");
+    // Nothing fetched: no server learns that the message was opened.
+    expect(html).not.toMatch(/<img|<link|url\(|@import|\ssrc=/);
+    expect(html).toContain('<meta name="color-scheme" content="light"/>');
+    // The tables only lay out, and are not read as tables.
+    expect(html.match(/<table/g)).toEqual(html.match(/role="presentation"/g)?.map(() => "<table"));
+    expect(text).toContain("481516");
+  });
+});
+
 describe("a message that carries a code", () => {
   it("shows it after the words, in both parts", async () => {
     const { html, text } = await render(CODE, wording(CODE), { code: "481516", link: ADDRESS });
@@ -113,11 +126,14 @@ describe("a message that carries a code", () => {
 });
 
 describe("a message that carries a link", () => {
-  it("shows the address itself, as a link and as text", async () => {
+  it("leads there by a button, and shows the address itself", async () => {
     const { html, text } = await render(LINK, wording(LINK), { link: ADDRESS });
     const escaped = ADDRESS.replace("&", "&amp;");
-    expect(html).toContain(`<a href="${escaped}">${escaped}</a>`);
-    expect(text).toContain(ADDRESS);
+    const links = [...html.matchAll(/<a [^>]*?href="([^"]*)"[^>]*>(.*?)<\/a>/g)];
+    expect(links.map(([, href]) => href)).toEqual([escaped, escaped]);
+    expect(links.map(([, , words]) => words)).toEqual(["[Open TravelKind]", escaped]);
+    expect(text.split(ADDRESS)).toHaveLength(2);
+    expect(text).not.toContain("[Open TravelKind]");
   });
 
   it.each<Notification["data"]>([

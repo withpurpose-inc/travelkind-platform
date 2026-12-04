@@ -10,6 +10,7 @@ import {
   type Transaction,
 } from "@travelkind/core";
 import { Email } from "./email";
+import { NOT_IN_TEXT } from "./parts";
 
 type Dependencies = Readonly<{
   transaction: Transaction;
@@ -17,6 +18,11 @@ type Dependencies = Readonly<{
 }>;
 
 const WEB_PROTOCOLS = ["http:", "https:"];
+// The address is written out below the button, so the text needs it only once.
+const AS_TEXT = {
+  plainText: true,
+  htmlToTextOptions: { selectors: [{ selector: `a.${NOT_IN_TEXT}`, format: "skip" }] },
+} as const;
 
 const isWebAddress = (text: string) =>
   URL.canParse(text) && WEB_PROTOCOLS.includes(new URL(text).protocol);
@@ -51,7 +57,7 @@ export function createMessageRenderer({ transaction, content }: Dependencies): R
     return {
       subject: words.subject,
       html: await render(email),
-      text: await render(email, { plainText: true }),
+      text: await render(email, AS_TEXT),
     };
   };
 }

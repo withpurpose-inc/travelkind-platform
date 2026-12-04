@@ -115,7 +115,7 @@ describe("a notification saved with a change", () => {
     expect(caught.To?.map(({ Address }) => Address)).toEqual([DRAFT.recipientEmail]);
     expect(caught.Subject).toBe("[Subject of the test]");
     expect(caught.Text).toContain("[Body of the test]");
-    expect(caught.HTML).toContain("<p>[Body of the test]</p>");
+    expect(caught.HTML).toMatch(/<p [^>]*>\[Body of the test\]<\/p>/);
     expect(await saved()).toEqual([
       { status: "sent", error: null, message: `<${caught.MessageID}>`, sent: true },
     ]);

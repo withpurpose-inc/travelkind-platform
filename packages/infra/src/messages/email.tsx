@@ -1,17 +1,18 @@
 // How every email looks: the editable words, then what the message carries. All
 // of it is written out as text, never as markup (docs/02, ADR-06).
+import { Action, Code, Layout, TEXT } from "./parts";
 
 type Props = Readonly<{
   subject: string;
   // Paragraphs apart by a blank line.
   body: string;
   code?: string;
-  // An address in the app, shown as it is so that no wording is invented for it.
+  // An address in the app.
   link?: string;
 }>;
 
-const PAGE = { fontFamily: "sans-serif", lineHeight: 1.5 } as const;
-const CODE = { fontSize: "2em", letterSpacing: "0.2em" } as const;
+// A marked placeholder: TravelKind writes the words.
+const OPEN_LINK = "[Open TravelKind]";
 
 const lines = (paragraph: string) =>
   paragraph.split("\n").flatMap((line, at) => (at === 0 ? [line] : [<br key={at} />, line]));
@@ -23,21 +24,13 @@ const paragraphs = (body: string) =>
     .filter(Boolean);
 
 export const Email = ({ subject, body, code, link }: Props) => (
-  <html lang="en">
-    <head>
-      <meta charSet="utf-8" />
-      <title>{subject}</title>
-    </head>
-    <body style={PAGE}>
-      {paragraphs(body).map((paragraph, at) => (
-        <p key={at}>{lines(paragraph)}</p>
-      ))}
-      {code && <p style={CODE}>{code}</p>}
-      {link && (
-        <p>
-          <a href={link}>{link}</a>
-        </p>
-      )}
-    </body>
-  </html>
+  <Layout title={subject}>
+    {paragraphs(body).map((paragraph, at) => (
+      <p key={at} style={TEXT}>
+        {lines(paragraph)}
+      </p>
+    ))}
+    {code && <Code code={code} />}
+    {link && <Action href={link} label={OPEN_LINK} />}
+  </Layout>
 );
