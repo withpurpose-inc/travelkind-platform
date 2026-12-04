@@ -159,7 +159,8 @@ describe("the command that builds the image", () => {
     expect(run.status).toBe(0);
     const [asked, given] = run.stdout.split("\n");
     expect(asked).toBe(
-      "build --secret id=actions_key,env=NEXT_SERVER_ACTIONS_ENCRYPTION_KEY " +
+      `build --file ${path.join(import.meta.dirname, "../docker/Dockerfile")} ` +
+        "--secret id=actions_key,env=NEXT_SERVER_ACTIONS_ENCRYPTION_KEY " +
         `--build-arg ACTIONS_MARK=${markOf(KEY)} --tag x .`,
     );
     expect(given).toBe(KEY);

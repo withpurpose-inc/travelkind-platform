@@ -92,14 +92,14 @@ describe("the secret scan", () => {
   });
 
   it("lets a listed made-up value through in its own file", () => {
-    commit("compose.yaml", "POSTGRES_PASSWORD: travelkind\n");
+    commit("docker/compose.yaml", "POSTGRES_PASSWORD: travelkind\n");
     const { status, output } = verdict();
     expect(status, output).toBe(0);
   });
 
   it.each([
     ["the same value in another file", "other.yaml", "POSTGRES_PASSWORD: travelkind\n"],
-    ["another value in that file", "compose.yaml", `POSTGRES_PASSWORD: ${madeNow()}\n`],
+    ["another value in that file", "docker/compose.yaml", `POSTGRES_PASSWORD: ${madeNow()}\n`],
   ])("doesn't let through %s", (_, file, content) => {
     commit(file, content);
     expectFound(file);

@@ -26,11 +26,22 @@ type Options = Readonly<{
 
 export function composeStack({ settings, overlays = [] }: Options = {}) {
   const project = `tk_stack_${randomBytes(6).toString("hex")}`;
-  const files = ["compose.yaml", ...overlays].flatMap((file) => ["--file", file]);
+  // As `pnpm compose` runs it: every path starts at the repository's root.
+  const files = ["docker/compose.yaml", ...overlays].flatMap((file) => ["--file", file]);
   const compose = (...args: string[]) =>
     runCommand(
       "docker",
-      ["compose", ...files, "--project-name", project, "--profile", "app", ...args],
+      [
+        "compose",
+        "--project-directory",
+        ".",
+        ...files,
+        "--project-name",
+        project,
+        "--profile",
+        "app",
+        ...args,
+      ],
       { cwd: repoRoot, env: { ...process.env, ...APART, ...settings }, maxBuffer: OUTPUT_BYTES },
     );
   return {

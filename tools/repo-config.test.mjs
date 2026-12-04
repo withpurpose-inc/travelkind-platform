@@ -84,7 +84,7 @@ describe("workspace configuration", () => {
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
     // These write migrations, or change a database as a release or an operator does.
     notChecks.push("db:generate", "db:migrate", "db:seed", "jobs:setup", "content:publish");
-    notChecks.push("release", "mail:test", "image:build");
+    notChecks.push("release", "mail:test", "image:build", "compose");
     notChecks.push("admin:first", "admin:reset-second-step");
     notChecks.push(...BESIDE_VERIFY);
     const reached = scriptsReachedFromVerify(scripts);
@@ -216,7 +216,7 @@ describe("workspace configuration", () => {
   });
 
   it("builds the image with the pinned Node and pnpm", () => {
-    const dockerfile = fs.readFileSync(path.join(repo, "Dockerfile"), "utf8");
+    const dockerfile = fs.readFileSync(path.join(repo, "docker/Dockerfile"), "utf8");
     const argument = (name) => new RegExp(`^ARG ${name}=(\\S+)$`, "m").exec(dockerfile)?.[1];
     const node = fs.readFileSync(path.join(repo, ".nvmrc"), "utf8").trim();
     expect(argument("NODE_VERSION")).toBe(node);

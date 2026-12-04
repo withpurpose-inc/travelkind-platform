@@ -24,7 +24,7 @@ Needs Node 22.12 or later, pnpm, and Docker for the local database.
 ```sh
 pnpm install
 cp .env.example .env # settings for your machine
-docker compose up -d --wait # PostgreSQL (port 5433) and a mail catcher
+pnpm compose up -d --wait # PostgreSQL (port 5433) and a mail catcher
 pnpm release      # migrate the database, set up the job queues, publish wording and forms
 pnpm dev          # web app on http://localhost:3000
 pnpm start:worker # runs the jobs, after pnpm build (JOBS_MODE=worker)
@@ -43,7 +43,7 @@ pnpm build
 Needing the database:
 
 ```sh
-# Not part of verify. Uses the compose.yaml services: DATABASE_URL names another
+# Not part of verify. Uses the docker/compose.yaml services: DATABASE_URL names another
 # database, and MAILPIT_HOST, MAILPIT_SMTP_PORT and MAILPIT_WEB_PORT another
 # mail catcher.
 pnpm test:integration
@@ -63,7 +63,7 @@ Mail sent on your machine goes no further than the mail catcher: read it at
 Needing Docker:
 
 ```sh
-docker compose --profile app up -d --build --wait # the app, from its image
+pnpm compose --profile app up -d --build --wait # the app, from its image
 pnpm test:stack       # the image and the app from it, apart from your own, then removed
 pnpm --filter @travelkind/web exec playwright install chromium # once
 pnpm test:browser     # pages, wireframe match and accessibility, on that image

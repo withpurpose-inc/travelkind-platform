@@ -5,9 +5,11 @@
 # so apart from these values the scan is a little stricter than its default.
 filter = '''
 let made_up = {
+  // Where docker/compose.yaml was until 4 December 2026: older commits hold it.
+  "compose.yaml": ["travelkind", "travelkind_app"],
   ".env.example": ["password", "travelkind"],
   "apps/web/tests/integration/health.test.ts": ["app"],
-  "compose.yaml": ["travelkind", "travelkind_app"],
+  "docker/compose.yaml": ["travelkind", "travelkind_app"],
   "packages/core/src/privacy/scrub.ts": ["word"],
   "packages/core/tests/privacy/scrub.test.ts": ["s3cret"],
   "packages/db/tests/integration/connection.test.ts": ["wrong"],

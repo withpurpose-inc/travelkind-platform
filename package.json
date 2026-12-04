@@ -24,6 +24,7 @@
     "test:watch": "vitest",
     "unused": "knip --treat-config-hints-as-errors",
     "duplicates": "jscpd",
+    "compose": "docker compose --project-directory . --file docker/compose.yaml",
     "db:generate": "pnpm --filter @travelkind/db generate",
     "db:migrate": "pnpm --filter @travelkind/db migrate",
     "db:check": "node tools/check-migrations.mjs",

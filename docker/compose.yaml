@@ -1,10 +1,13 @@
 # For one machine and CI. Not for production.
 #
-#   docker compose up -d --wait
+#   pnpm compose up -d --wait
 #       the database and mail catcher that development and tests use
-#   docker compose --profile app up -d --build --wait
+#   pnpm compose --profile app up -d --build --wait
 #       those, and the whole app from its image, built from the code as it is, as
 #       a deployment runs it
+#
+# `pnpm compose` is `docker compose` on this file, with the repository's root as
+# the project folder: the paths here start there, and so does .env.
 name: travelkind
 
 # What the web server and the worker are told. They sign in as an account that
@@ -24,7 +27,9 @@ x-app-settings: &app-settings
 
 x-app: &app
   image: ${APP_IMAGE:-travelkind-app}
-  build: .
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
   profiles: [app]
 
 services:

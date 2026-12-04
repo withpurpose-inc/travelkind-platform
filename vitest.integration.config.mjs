@@ -1,4 +1,4 @@
-// Tests against a real PostgreSQL server (`docker compose up -d --wait`). Kept
+// Tests against a real PostgreSQL server (`pnpm compose up -d --wait`). Kept
 // apart so that `pnpm verify` needs no services.
 import { defineConfig } from "vitest/config";
 import { SERVER_TOOLS, THRESHOLDS, TOOL_THRESHOLDS } from "./tools/measured-tools.mjs";

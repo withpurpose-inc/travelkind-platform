@@ -35,7 +35,7 @@ jobs:
       - run: pnpm verify
       - run: pnpm audit
 
-  # Against the PostgreSQL and the mail catcher that compose.yaml pins.
+  # Against the PostgreSQL and the mail catcher that docker/compose.yaml pins.
   integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -44,7 +44,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install
-      - run: docker compose up -d --wait
+      - run: pnpm compose up -d --wait
       - run: pnpm test:integration
 
   # Everything ever committed, so the whole history is fetched.

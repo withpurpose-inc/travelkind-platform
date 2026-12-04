@@ -176,7 +176,8 @@ describe("the key", () => {
     const secret = ["--secret", `id=${SECRET_ID},env=${KEY_VARIABLE}`];
     // No image to remove, should the build ever succeed.
     const asked = ["build", "--progress=plain", "--output=type=cacheonly", ...secret, ...wrong];
-    const built = runCommand("docker", [...asked, String(copy)], {
+    const file = ["--file", path.join(String(copy), "docker/Dockerfile")];
+    const built = runCommand("docker", [...asked, ...file, String(copy)], {
       env: { ...process.env, [KEY_VARIABLE]: ONE },
       maxBuffer: OUTPUT_BYTES,
     });

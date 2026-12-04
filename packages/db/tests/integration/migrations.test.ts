@@ -33,8 +33,11 @@ function emptyDatabase() {
 describe("migrations", () => {
   const url = emptyDatabase();
 
-  it("run on the PostgreSQL version that compose.yaml pins", async () => {
-    const compose = fs.readFileSync(path.join(databasePackage, "../../compose.yaml"), "utf8");
+  it("run on the PostgreSQL version that docker/compose.yaml pins", async () => {
+    const compose = fs.readFileSync(
+      path.join(databasePackage, "../../docker/compose.yaml"),
+      "utf8",
+    );
     const pinned = /image: (?:&\S+ )?postgres:(\d+)\./.exec(compose)?.[1];
     const [row] = await query<{ server_version: string }>(url(), "SHOW server_version");
     expect(row.server_version.split(".")[0]).toBe(pinned);
