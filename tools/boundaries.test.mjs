@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
-import { allowed, cyclePartner, rejected, targets } from "./boundary-cases.mjs";
+import { allowed, cyclePartner, generated, rejected, targets } from "./boundary-cases.mjs";
 import { writeFixture } from "./fixture-files.mjs";
 import { repoRoot as repo } from "./repo-files.mjs";
 
@@ -39,7 +39,7 @@ function source(file, specifiers) {
 
 function buildFixture() {
   const files = new Map(targets.map((file) => [file, []]));
-  for (const [file, specifier] of allowed) files.set(file, [specifier]);
+  for (const [file, specifier] of [...allowed, ...generated]) files.set(file, [specifier]);
   for (const [, file, specifier] of rejected) files.set(file, [specifier]);
   files.set(cyclePartner[0], [cyclePartner[1]]);
   for (const [file, specifiers] of files) write(file, source(file, specifiers));
@@ -79,6 +79,15 @@ describe("dependency rules", () => {
     it(`${rule} rejects "${specifier}" in ${file}`, () => {
       const found = violations.filter((v) => v.from === file).map((v) => v.rule.name);
       assert.ok(found.includes(rule), `got: ${found.join(", ") || "nothing"}`);
+    });
+  }
+
+  for (const [file] of generated) {
+    it(`reads nothing in ${file}`, () => {
+      assert.deepEqual(
+        violations.filter((v) => v.from === file),
+        [],
+      );
     });
   }
 

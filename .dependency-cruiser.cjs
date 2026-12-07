@@ -64,7 +64,10 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "(^|/)(\\.next|dist|coverage)/|next-env\\.d\\.ts$" },
+    // What builds and test runs leave behind is nobody's source.
+    exclude: {
+      path: "(^|/)(\\.next|dist|coverage|playwright-report|test-results)/|next-env\\.d\\.ts$",
+    },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: "apps/web/tsconfig.json" },
     enhancedResolveOptions: {

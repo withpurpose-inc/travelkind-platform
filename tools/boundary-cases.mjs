@@ -5,6 +5,12 @@ const INFRA = "packages/infra/src";
 const APP = "apps/web/src/app";
 const WEB = "apps/web/src";
 
+// What builds and test runs leave behind, which the rules do not read: each holds
+// an import that would be rejected anywhere else.
+export const generated = [".next", "dist", "coverage", "playwright-report", "test-results"].map(
+  (folder) => [`apps/web/${folder}/left.js`, "nowhere-to-be-found"],
+);
+
 // Files that only need to exist so imports can resolve to them.
 export const targets = [
   `${CORE}/index.ts`,
