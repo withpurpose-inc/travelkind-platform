@@ -4,6 +4,7 @@
 
 import type { Answers, Problem, Section } from "@travelkind/core";
 import { useActionState } from "react";
+import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage } from "@/ui/form/fault";
 import { PendingButton } from "@/ui/form/pending-button";
 import { PageLink } from "@/ui/page-link";
@@ -39,7 +40,7 @@ export function SectionForm({
   const wrong = section.fields.filter(({ key }) => Object.hasOwn(problems, key));
   const message = (problem: Problem | "required") => formsCopy.problems[problem];
   return (
-    <form action={send} noValidate className="mt-4">
+    <form action={send} noValidate>
       <input type="hidden" name={FORM_CONTROL.section} value={section.key} />
       <input type="hidden" name={FORM_CONTROL.formVersion} value={formVersion} />
       {recordVersion !== undefined && (
@@ -86,6 +87,7 @@ export function SectionForm({
           </div>
         );
       })}
+      <DoneMessage>{state.saved && formsCopy.saved}</DoneMessage>
       <PendingButton
         arrow
         pendingLabel={sendingLabel}
@@ -93,11 +95,6 @@ export function SectionForm({
       >
         {formsCopy.save}
       </PendingButton>
-      {state.saved && (
-        <p role="status" className="mt-3 text-note">
-          {formsCopy.saved}
-        </p>
-      )}
     </form>
   );
 }

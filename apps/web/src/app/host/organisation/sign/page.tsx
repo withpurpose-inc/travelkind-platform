@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { ConditionsText } from "@/features/conditions/conditions-text";
+import { organisationCopy } from "@/features/host/copy";
 import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
-import { PageLink } from "@/ui/page-link";
-import { SectionHeading } from "@/ui/section-heading";
+import { BackLink } from "@/ui/back-link";
+import { Card, PADDED_PANEL } from "@/ui/workspace/card";
+import { EmptyState } from "@/ui/workspace/empty-state";
+import { NarrowPage } from "@/ui/workspace/narrow-page";
+import { PageHeader } from "@/ui/workspace/page-header";
 import { SignForm } from "./_components/sign-form";
 
 const { sign } = conditionsCopy;
@@ -26,24 +30,21 @@ export default async function SignConditions() {
   if (own.outcome !== "found" || own.organisation.status !== "ready_to_sign") notFound();
   const version = await organisations.toSign(actor);
   return (
-    <section className="page-column max-w-195 py-12 wrap-anywhere wide:py-16">
-      <PageLink href={routes.hostReview} className="tap-target mb-6 text-note text-link">
-        {sign.back}
-      </PageLink>
-      <SectionHeading level={1}>{sign.title}</SectionHeading>
+    <NarrowPage>
+      <BackLink href={routes.hostReview}>{sign.back}</BackLink>
+      <PageHeader eyebrow={organisationCopy.eyebrow} title={sign.title} />
       {version ? (
         <>
-          <p className="mb-4 text-note font-semibold">
-            {sign.version}: {version.label}
-          </p>
-          <div className="mb-8 rounded-card border border-line bg-raised p-6">
+          <Card title={`${sign.version}: ${version.label}`}>
             <ConditionsText body={version.body} />
+          </Card>
+          <div className={PADDED_PANEL}>
+            <SignForm versionId={version.id} />
           </div>
-          <SignForm versionId={version.id} />
         </>
       ) : (
-        <p className="text-small">{sign.none}</p>
+        <EmptyState>{sign.none}</EmptyState>
       )}
-    </section>
+    </NarrowPage>
   );
 }

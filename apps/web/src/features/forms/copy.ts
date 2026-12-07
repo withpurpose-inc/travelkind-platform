@@ -10,6 +10,7 @@ export const formsCopy = {
   saved: "[Saved.]",
   summary: "[Please check these answers]",
   stateLabel: "Section status",
+  progress: (done: number, total: number) => `[${done} of ${total} required sections complete]`,
   states: {
     not_started: "Not started",
     in_progress: "In progress",

@@ -38,7 +38,7 @@ export const panelOf = (page: ParentNode, title: string) =>
 
 // The colour family of each status badge, in the page's order.
 export const tones = (page: ParentNode) =>
-  [...page.querySelectorAll("span.rounded-pill")].map(
+  [...page.querySelectorAll("span.rounded-pill:not([aria-hidden])")].map(
     (badge) => /bg-status-(\w+)/.exec(badge.className)?.[1],
   );
 

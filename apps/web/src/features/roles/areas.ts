@@ -2,7 +2,9 @@
 // "Adding a role"). A new role fails the build until it has one.
 import type { Role } from "@travelkind/core";
 import { adminCopy } from "@/features/admin/copy";
+import { hostCopy } from "@/features/host/copy";
 import { routes } from "@/features/site/routes";
+import { volunteerCopy } from "@/features/volunteer/copy";
 import { rolesCopy } from "./copy";
 
 type Area = Readonly<{
@@ -18,7 +20,7 @@ type Area = Readonly<{
 const { volunteer, host_member, admin } = rolesCopy.areas;
 
 export const AREAS: Readonly<Record<Role, Area>> = {
-  volunteer: { home: routes.volunteer, ...volunteer, heading: volunteer.title },
-  host_member: { home: routes.host, ...host_member, heading: host_member.title },
+  volunteer: { home: routes.volunteer, ...volunteer, heading: volunteerCopy.heading },
+  host_member: { home: routes.host, ...host_member, heading: hostCopy.heading },
   admin: { home: routes.admin, ...admin, heading: adminCopy.title },
 };

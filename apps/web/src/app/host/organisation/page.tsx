@@ -1,15 +1,20 @@
-import { sectionState } from "@travelkind/core";
+import { sectionState, signingProgress } from "@travelkind/core";
 import type { Metadata } from "next";
 import { formsCopy } from "@/features/forms/copy";
 import { SectionForm } from "@/features/forms/section-form";
+import { SectionStatus } from "@/features/forms/section-status";
+import { HostJourney } from "@/features/host/journey";
 import { hostCopy, organisationCopy } from "@/features/host/copy";
 import { accountCopy } from "@/features/account/copy";
 import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
-import { Eyebrow } from "@/ui/eyebrow";
-import { PageLink } from "@/ui/page-link";
-import { SectionHeading } from "@/ui/section-heading";
+import { ActionLink } from "@/ui/action-link";
+import { BackLink } from "@/ui/back-link";
+import { Card, PADDED_PANEL } from "@/ui/workspace/card";
+import { Disclosure } from "@/ui/workspace/disclosure";
+import { PageHeader } from "@/ui/workspace/page-header";
+import { Progress } from "@/ui/workspace/progress";
 import { notFound } from "next/navigation";
 import { saveOrganisationSection } from "./actions";
 
@@ -28,44 +33,52 @@ export default async function Organisation() {
   const form = await getServices().wording.form("organisation_details");
   const answers = organisation?.details ?? {};
   const states = form.sections.map((section) => sectionState(section, answers));
-  // Where to carry on: the first section that is not complete.
-  const next = states.findIndex((state) => state !== "complete");
+  const { done, total } = signingProgress(form, answers);
+  // Where to carry on: the first section with questions that is not complete.
+  const next = form.sections.findIndex(
+    ({ fields }, at) => fields.length > 0 && states[at] !== "complete",
+  );
   return (
-    <section className="page-column max-w-195 py-12 wrap-anywhere wide:py-16">
-      <PageLink href={routes.host} className="tap-target mb-6 text-note text-link">
-        {organisationCopy.back}
-      </PageLink>
-      <Eyebrow>{organisationCopy.eyebrow}</Eyebrow>
-      <SectionHeading level={1}>{organisationCopy.title}</SectionHeading>
-      <p className="mb-8 max-w-152.5">{organisationCopy.intro}</p>
-      {form.sections.map((section, at) => (
-        <details
-          key={section.key}
-          open={at === next}
-          className="mb-4 rounded-card border border-line bg-raised p-5"
-        >
-          <summary className="tap-target flex flex-wrap items-center justify-between gap-3 font-semibold">
-            <span>{organisationCopy.section(at + 1, section.wording.label)}</span>
-            <span className="text-note font-normal">
-              <span className="sr-only">{formsCopy.stateLabel}: </span>
-              {formsCopy.states[states[at]]}
-            </span>
-          </summary>
-          <SectionForm
-            section={section}
-            answers={answers}
-            formVersion={form.version}
-            recordVersion={organisation?.version}
-            action={saveOrganisationSection}
-            sendingLabel={accountCopy.sending}
-          />
-        </details>
-      ))}
-      {organisation && (
-        <PageLink href={routes.hostReview} className="tap-target text-link underline">
-          {hostCopy.actions.ready_to_sign.link}
-        </PageLink>
-      )}
-    </section>
+    <div className="page-column grid gap-8 py-6 wrap-anywhere wide:py-10 roomy:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="min-w-0">
+        <BackLink href={routes.host}>{organisationCopy.back}</BackLink>
+        <PageHeader
+          eyebrow={organisationCopy.eyebrow}
+          title={organisationCopy.title}
+          intro={organisationCopy.intro}
+        />
+        <Progress label={formsCopy.progress(done, total)} done={done} total={total} />
+        {form.sections.map((section, at) => (
+          <Disclosure
+            key={section.key}
+            open={at === next}
+            summary={organisationCopy.section(at + 1, section.wording.label)}
+            aside={<SectionStatus state={states[at]} />}
+          >
+            <div className={PADDED_PANEL}>
+              <SectionForm
+                section={section}
+                answers={answers}
+                formVersion={form.version}
+                recordVersion={organisation?.version}
+                action={saveOrganisationSection}
+                sendingLabel={accountCopy.sending}
+              />
+            </div>
+          </Disclosure>
+        ))}
+        {organisation && (
+          <div className="mt-6">
+            <ActionLink href={routes.hostReview}>{hostCopy.actions.ready_to_sign.link}</ActionLink>
+          </div>
+        )}
+      </div>
+      <aside>
+        <Card title={organisationCopy.journey}>
+          <HostJourney active={organisation?.status === "active"} />
+          <p className="mt-5 text-caption">{hostCopy.journey.note}</p>
+        </Card>
+      </aside>
+    </div>
   );
 }

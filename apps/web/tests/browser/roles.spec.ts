@@ -65,7 +65,7 @@ test.describe("someone not signed in", () => {
     await page.getByRole("button", { name: copy.signIn.submit }).click();
     await person.enter(await mail.nextCode(email));
     await expect(page).toHaveURL(/\/volunteer\?from=mail$/);
-    await expect(heading(page)).toHaveText(AREAS.volunteer.title);
+    await expect(heading(page)).toHaveText(AREAS.volunteer.heading);
   });
 
   test("signs in all the same from an address too long to remember", async ({

@@ -7,6 +7,7 @@ import { adminCopy } from "@/features/admin/copy";
 import { ADMIN_LINKS, SETTINGS_LINKS } from "@/features/admin/links";
 import { AdminOverview, NEWEST_SHOWN } from "@/features/admin/overview";
 import { directoryCopy } from "@/features/directory/copy";
+import { recordCopy } from "@/features/organisation/copy";
 import { AREAS } from "@/features/roles/areas";
 import { hrefs, render, texts, tones } from "../site/render";
 
@@ -20,7 +21,7 @@ vi.mock("next/link", async (actual) => ({
   useLinkStatus: linkStatus,
 }));
 
-const { statuses } = directoryCopy.organisations;
+const { statuses } = recordCopy;
 
 const organisation = (id: string, changes: Partial<Organisation> = {}): Organisation => ({
   id,

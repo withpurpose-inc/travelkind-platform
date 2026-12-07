@@ -1,17 +1,31 @@
+"use client";
+
 // A part of a page that opens and closes, with a mark that shows which it is.
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { PANEL } from "./card";
 
-export function Disclosure({
-  summary,
-  children,
-}: Readonly<{ summary: string; children: ReactNode }>) {
+type Props = Readonly<{
+  summary: string;
+  // Shown beside the summary, such as how far the part is filled in.
+  aside?: ReactNode;
+  // Opens the part, at first or when it later turns true. It never closes it:
+  // that is the reader's to do.
+  open?: boolean;
+  children: ReactNode;
+}>;
+
+export function Disclosure({ summary, aside, open = false, children }: Props) {
+  // Once asked open it stays asked: a page drawn again must not close a part
+  // that is being read, such as a section just saved.
+  const [asked, setAsked] = useState(open);
+  if (open && !asked) setAsked(true);
   return (
-    <details className="group mb-3">
+    <details open={asked} className="group mb-3">
       <summary
-        className={`tap-target flex w-full cursor-pointer justify-between gap-4 px-5 py-3 text-small font-semibold hover:bg-sunken ${PANEL}`}
+        className={`tap-target flex w-full cursor-pointer flex-wrap justify-between gap-3 px-5 py-3 text-small font-semibold hover:bg-sunken ${PANEL}`}
       >
-        <span>{summary}</span>
+        <span className="mr-auto min-w-0">{summary}</span>
+        {aside}
         <span
           aria-hidden="true"
           className="text-link group-open:rotate-90 motion-safe:transition-transform"

@@ -1,7 +1,7 @@
 // Where an organisation stands, as every view of it shows it.
 import type { OrganisationStatus } from "@travelkind/core";
 import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
-import { directoryCopy } from "./copy";
+import { recordCopy } from "./copy";
 
 const TONES: Readonly<Record<OrganisationStatus, Tone>> = {
   draft: "neutral",
@@ -10,5 +10,5 @@ const TONES: Readonly<Record<OrganisationStatus, Tone>> = {
 };
 
 export const OrganisationStatusBadge = ({ status }: Readonly<{ status: OrganisationStatus }>) => (
-  <StatusBadge tone={TONES[status]}>{directoryCopy.organisations.statuses[status]}</StatusBadge>
+  <StatusBadge tone={TONES[status]}>{recordCopy.statuses[status]}</StatusBadge>
 );

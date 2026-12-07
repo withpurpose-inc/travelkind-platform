@@ -9,7 +9,7 @@ import { adminCopy } from "../../src/features/admin/copy";
 import { ADMIN_LINKS } from "../../src/features/admin/links";
 import { AREAS, button, emailField, expect, test } from "./account";
 import { enrolledAdmin } from "./admin";
-import { heading, shown, sideways, tooSmall, unstyled, violations } from "./fixtures";
+import { drawnWell, heading, shown, tooSmall } from "./fixtures";
 import { database } from "./shared-state";
 
 const workspace = (page: Page) =>
@@ -18,34 +18,13 @@ const workspace = (page: Page) =>
 const movement = (page: Page) =>
   shown(page, "main header").evaluate((element) => getComputedStyle(element).animationName);
 
-// Pixels by which the page is too wide for a small phone whose reader has text
-// twice the size. The screen and the text are then put back.
-async function sidewaysWithLargeText(page: Page) {
-  const was = page.viewportSize()!;
-  const textSize = (size: string) =>
-    page.evaluate((to) => (document.documentElement.style.fontSize = to), size);
-  await page.setViewportSize({ width: 320, height: was.height });
-  await textSize("200%");
-  const over = await sideways(page);
-  await textSize("");
-  await page.setViewportSize(was);
-  return over;
-}
-
-// What a page must be, whatever is on it.
-async function drawnWell(page: Page) {
-  await expect(heading(page)).toBeVisible();
-  expect(await violations(page)).toEqual([]);
-  expect(await unstyled(page)).toEqual([]);
-  expect(await sideways(page)).toBeLessThanOrEqual(0);
-  expect(await sidewaysWithLargeText(page)).toBeLessThanOrEqual(0);
-}
-
 test("each page of it is reached by its links, drawn whole and marked as open", async ({
   page,
   mail,
   person,
 }) => {
+  // Each page is checked whole, which takes longer than a test's usual time.
+  test.slow();
   await enrolledAdmin(page, { person, mail });
   await expect(heading(page)).toHaveText(adminCopy.title);
   expect(await tooSmall(workspace(page).getByRole("link"))).toEqual([]);
@@ -58,6 +37,7 @@ test("each page of it is reached by its links, drawn whole and marked as open", 
 });
 
 test("its pages are drawn well with records in them", async ({ page, mail, person }) => {
+  test.slow();
   await enrolledAdmin(page, { person, mail });
   const id = randomUUID();
   await query(

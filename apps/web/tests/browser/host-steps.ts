@@ -38,17 +38,17 @@ const sectionOf = (page: Page, summary: string) =>
 const labelOf = (key: number) =>
   organisationCopy.section(key + 1, form.sections[key].wording.label);
 
-// Fills in and saves every section of the organisation form, as far as signing
-// needs.
+// Fills in and saves every section of the organisation form that asks anything,
+// as far as signing needs, and any box there is to tick.
 export async function completeDetails(page: Page) {
   await page.goto("/host/organisation");
   for (const [at, section] of form.sections.entries()) {
+    if (section.fields.length === 0) continue;
     const label = labelOf(at);
     await fillRequired(page, label);
     await saveSection(page, label);
-    // A section that nothing in it is needed for stays as it was.
-    const needed = section.fields.some(({ requiredFor }) => requiredFor === "signing");
-    const state = needed ? formsCopy.states.complete : formsCopy.states.not_started;
-    await expect(sectionOf(page, label).locator("summary")).toContainText(state);
+    await expect(sectionOf(page, label).locator("summary")).toContainText(
+      formsCopy.states.complete,
+    );
   }
 }

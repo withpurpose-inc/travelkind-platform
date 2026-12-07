@@ -6,6 +6,7 @@ import Notifications from "@/app/admin/notifications/page";
 import OrganisationDetail from "@/app/admin/organisations/[id]/page";
 import Organisations from "@/app/admin/organisations/page";
 import { directoryCopy } from "@/features/directory/copy";
+import { recordCopy } from "@/features/organisation/copy";
 import { hrefs, panelOf, render, texts, tones } from "../site/render";
 
 const services = vi.hoisted(() => ({ list: vi.fn(), detail: vi.fn(), log: vi.fn() }));
@@ -60,9 +61,9 @@ describe("the directory of organisations", () => {
     expect(tones(page)).toEqual(["positive", "neutral"]);
     expect(texts(page, "tbody td")).toEqual([
       "Elsewhere",
-      words.statuses.active,
+      recordCopy.statuses.active,
       "—",
-      words.statuses.draft,
+      recordCopy.statuses.draft,
     ]);
     expect(hrefs(page, "tbody a")).toEqual(["/admin/organisations/o1", "/admin/organisations/o2"]);
     // Names and countries are a Host's own words, which may take several lines.
@@ -155,7 +156,9 @@ describe("one organisation", () => {
   it("shows its status, each answer as the form draws it, and no way to change any", async () => {
     found();
     const page = await render(await OrganisationDetail(asked() as never));
-    expect(texts(page, "header p")).toContain(`${detail.status}: ${words.statuses.active}`);
+    expect(texts(page, "header p")).toContain(
+      `${recordCopy.status}: ${recordCopy.statuses.active}`,
+    );
     expect(texts(page, "dd")).toContain("Trust");
     expect(texts(page, "dt")).toContain(form.sections[0].fields[0].wording.label);
     expect(page.querySelector("form")).toBeNull();
@@ -172,7 +175,7 @@ describe("one organisation", () => {
 
   it("heads each part of the answers a level under the answers themselves", async () => {
     const page = await withRetired();
-    expect(texts(page, "h2")).toEqual([detail.agreement, detail.answers]);
+    expect(texts(page, "h2")).toEqual([recordCopy.agreement.title, detail.answers]);
     expect(texts(page, "h3")).toEqual([
       ...form.sections.map(({ wording }) => wording.label),
       detail.retired,
@@ -194,7 +197,7 @@ describe("one organisation", () => {
       },
     });
     const signed = await render(await OrganisationDetail(asked() as never));
-    expect(texts(panelOf(signed, detail.agreement)!, "dd")).toEqual([
+    expect(texts(panelOf(signed, recordCopy.agreement.title)!, "dd")).toEqual([
       "2030 v1",
       "A. Person",
       "2 Jan 2030",

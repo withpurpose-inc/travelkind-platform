@@ -6,8 +6,11 @@ import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
 import { ActionLink } from "@/ui/action-link";
+import { SECONDARY_STYLE } from "@/ui/action-style";
+import { BackLink } from "@/ui/back-link";
 import { PageLink } from "@/ui/page-link";
-import { SectionHeading } from "@/ui/section-heading";
+import { NarrowPage } from "@/ui/workspace/narrow-page";
+import { PageHeader } from "@/ui/workspace/page-header";
 
 const { review } = organisationCopy;
 
@@ -25,18 +28,18 @@ export default async function ReviewOrganisation() {
   if (own.outcome !== "found") notFound();
   const form = await getServices().wording.form("organisation_details");
   return (
-    <section className="page-column max-w-195 py-12 wrap-anywhere wide:py-16">
-      <PageLink href={routes.host} className="tap-target mb-6 text-note text-link">
-        {organisationCopy.back}
-      </PageLink>
-      <SectionHeading level={1}>{review.title}</SectionHeading>
+    <NarrowPage>
+      <BackLink href={routes.host}>{organisationCopy.back}</BackLink>
+      <PageHeader eyebrow={organisationCopy.eyebrow} title={review.title} />
       <FormReview form={form} answers={own.organisation.details} />
-      <div className="flex flex-col gap-4">
-        <ActionLink href={routes.hostOrganisation}>{review.edit}</ActionLink>
+      <div className="mt-6 flex flex-wrap items-center gap-4">
         {own.organisation.status === "ready_to_sign" && (
           <ActionLink href={routes.hostSign}>{organisationCopy.sign}</ActionLink>
         )}
+        <PageLink href={routes.hostOrganisation} className={SECONDARY_STYLE}>
+          {review.edit}
+        </PageLink>
       </div>
-    </section>
+    </NarrowPage>
   );
 }

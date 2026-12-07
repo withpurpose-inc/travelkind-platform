@@ -59,6 +59,7 @@ vi.mock("@/server/services", () => ({
   }),
 }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
   redirect: (to: string) => {
     throw new Error(`redirected to ${to}`);
   },
@@ -67,13 +68,15 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-// What a page that is not the start of its area is titled.
 // Pages whose heading is of what they show, and not their title.
 const HEADINGS: Readonly<Record<string, string>> = {
   [routes.admin]: AREAS.admin.heading,
+  [routes.host]: AREAS.host_member.heading,
+  [routes.volunteer]: AREAS.volunteer.heading,
   [routes.adminOrganisation]: "Named Trust",
 };
 
+// What a page that is not the start of its area is titled.
 const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.adminUsers]: invitationsCopy.title,
   [routes.hostOrganisation]: organisationCopy.title,

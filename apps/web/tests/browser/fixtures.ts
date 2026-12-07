@@ -184,6 +184,29 @@ export async function violations(page: Page) {
   return found.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`);
 }
 
+// Pixels by which the page is too wide for a small phone whose reader has text
+// twice the size. The screen and the text are then put back.
+async function sidewaysWithLargeText(page: Page) {
+  const was = page.viewportSize()!;
+  const textSize = (size: string) =>
+    page.evaluate((to) => (document.documentElement.style.fontSize = to), size);
+  await page.setViewportSize({ width: 320, height: was.height });
+  await textSize("200%");
+  const over = await sideways(page);
+  await textSize("");
+  await page.setViewportSize(was);
+  return over;
+}
+
+// What a page must be, whatever is on it.
+export async function drawnWell(page: Page) {
+  await expect(heading(page)).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  expect(await unstyled(page)).toEqual([]);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(await sidewaysWithLargeText(page)).toBeLessThanOrEqual(0);
+}
+
 // Makes the app's header fail the first time it asks about the screen's width, as
 // a fault in the app would. `mark` is the error's message.
 export const breakTheHeaderOnce = (page: Page, mark: string) =>

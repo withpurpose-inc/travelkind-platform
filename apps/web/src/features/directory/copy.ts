@@ -1,6 +1,6 @@
 // The wording of Admin's views of the organisations and the messages. Bracketed
 // text is a placeholder: TravelKind writes the words.
-import type { NotificationStatus, OrganisationStatus } from "@travelkind/core";
+import type { NotificationStatus } from "@travelkind/core";
 
 const pager = {
   previous: "[Previous page]",
@@ -18,22 +18,12 @@ export const directoryCopy = {
     status: "Status",
     unnamed: "[Not named yet]",
     pager: { label: "[Pages of organisations]", ...pager },
-    statuses: {
-      draft: "Details not complete",
-      ready_to_sign: "Ready to sign",
-      active: "Active",
-    } satisfies Record<OrganisationStatus, string>,
   },
   detail: {
     back: "Organisations",
-    status: "Status",
     answers: "Answers",
     retired: "[Answers to questions that are no longer asked]",
-    agreement: "Agreement record",
     notSigned: "[Not signed yet.]",
-    version: "Conditions version",
-    signatory: "Signed by",
-    signedOn: "Signed on",
   },
   notifications: {
     title: "Notification log",

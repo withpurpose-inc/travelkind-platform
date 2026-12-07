@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
-// The Host's dashboard, organisation form and review.
-import { currentForm } from "@travelkind/core";
+// The Host's organisation form, review and signing.
+import { currentForm, signingProgress } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import HostDashboard from "@/app/host/page";
 import Organisation from "@/app/host/organisation/page";
 import ReviewOrganisation from "@/app/host/organisation/review/page";
 import { formsCopy } from "@/features/forms/copy";
 import SignConditions from "@/app/host/organisation/sign/page";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { hostCopy, organisationCopy } from "@/features/host/copy";
-import { hrefs, render, texts } from "../site/render";
+import { hrefs, render, texts, tones } from "../site/render";
+import { COMPLETE, held } from "./organisation";
 
-const services = vi.hoisted(() => ({ own: vi.fn(), signature: vi.fn(), toSign: vi.fn() }));
+const services = vi.hoisted(() => ({ own: vi.fn(), toSign: vi.fn() }));
 vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);
 vi.mock("@/server/services", () => ({
   getServices: () => ({ organisations: services, wording: { form: async () => form } }),
@@ -25,81 +25,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 const form = currentForm("organisation_details");
-// An answer that each type accepts.
-const GOOD = {
-  short_text: "Something",
-  long_text: "Something longer",
-  email_address: "host@example.test",
-  web_address: "https://example.test",
-  tick_box: true,
-} as const;
-const COMPLETE = Object.fromEntries(
-  form.sections
-    .flatMap(({ fields }) => fields)
-    .filter(({ requiredFor }) => requiredFor === "signing")
-    .map(({ key, type }) => [key, GOOD[type]]),
-);
-
 const found = (status: "draft" | "ready_to_sign" | "active", details: object = {}) =>
-  services.own.mockResolvedValue({
-    outcome: "found",
-    organisation: { id: "o1", version: 4, status, details, detailsFormVersion: 1, memberIds: [] },
-  });
+  services.own.mockResolvedValue({ outcome: "found", organisation: held(status, details) });
 
 beforeEach(() => vi.resetAllMocks());
-
-describe("the Host dashboard", () => {
-  it("says there is nothing yet, and leads to starting", async () => {
-    services.own.mockResolvedValue({ outcome: "none" });
-    const page = await render(await HostDashboard());
-    expect(page.textContent).toContain(hostCopy.notStarted);
-    expect(texts(page, "h2")).toEqual([hostCopy.actions.none.title, hostCopy.placements.title]);
-    expect(hrefs(page, "a")).toEqual(["/host/organisation"]);
-    expect(page.querySelector("dl")).toBeNull();
-  });
-
-  it.each([
-    ["draft", "/host/organisation"],
-    ["ready_to_sign", "/host/organisation/review"],
-    ["active", "/host/organisation/review"],
-  ] as const)("leads on, for an organisation that is %s, to its next step", async (status, to) => {
-    found(status, {
-      ...COMPLETE,
-      organisation_name: "Made-up Trust",
-      country_or_region: "Elsewhere",
-    });
-    const page = await render(await HostDashboard());
-    expect(page.textContent).toContain(hostCopy.statuses[status]);
-    expect(texts(page, "h2")).toContain(hostCopy.actions[status].title);
-    expect(hrefs(page, "a")).toEqual([to]);
-    expect(texts(page, "dd")).toEqual(["Made-up Trust", "Elsewhere"]);
-  });
-
-  it("shows a dash for what is not answered yet", async () => {
-    found("draft");
-    expect(texts(await render(await HostDashboard()), "dd")).toEqual(["—", "—"]);
-  });
-
-  it("asks an active Host for what the form has come to require, and nobody else", async () => {
-    found("active", {});
-    const asked = await render(await HostDashboard());
-    expect(texts(asked, "h2")).toContain(hostCopy.newlyRequired.title);
-    expect(hrefs(asked, "a")).toContain("/host/organisation");
-    found("active", COMPLETE);
-    expect(texts(await render(await HostDashboard()), "h2")).not.toContain(
-      hostCopy.newlyRequired.title,
-    );
-    found("draft", {});
-    expect(texts(await render(await HostDashboard()), "h2")).not.toContain(
-      hostCopy.newlyRequired.title,
-    );
-  });
-
-  it("is no page to someone who may not have an organisation", async () => {
-    services.own.mockResolvedValue({ outcome: "denied" });
-    await expect(HostDashboard()).rejects.toThrow("no such page");
-  });
-});
 
 describe("the organisation form", () => {
   it("has a section for each of the form's, each with its state, the first not complete open", async () => {
@@ -110,9 +39,30 @@ describe("the organisation form", () => {
     expect(texts(page, "summary span:first-child")[0]).toBe(
       organisationCopy.section(1, form.sections[0].wording.label),
     );
-    expect(texts(page, "summary")[0]).toContain(formsCopy.states.in_progress);
+    expect(texts(page, "summary")[0]).toContain(
+      `${formsCopy.stateLabel}: ${formsCopy.states.in_progress}`,
+    );
     expect(texts(page, "summary")[1]).toContain(formsCopy.states.not_started);
+    expect(tones(page).slice(0, 2)).toEqual(["progress", "neutral"]);
     expect(sections.map((one) => one.open)).toEqual(sections.map((_, at) => at === 0));
+  });
+
+  it("says how far it is and where the Host stands, beside it", async () => {
+    found("draft", { organisation_name: "Trust" });
+    const page = await render(await Organisation());
+    const { total } = signingProgress(form, {});
+    expect(page.querySelector("progress")).toMatchObject({ value: 0, max: total });
+    expect(texts(page, "aside h2")).toEqual([organisationCopy.journey]);
+    expect(texts(page, "aside li[aria-current=step] > span:last-child")).toEqual([
+      hostCopy.journey.stages[1],
+    ]);
+    expect(page.querySelector("aside")?.textContent).toContain(hostCopy.journey.note);
+    found("active", COMPLETE);
+    const active = await render(await Organisation());
+    expect(active.querySelector("progress")).toMatchObject({ value: total, max: total });
+    expect(texts(active, "aside li[aria-current=step] > span:last-child")).toEqual([
+      hostCopy.journey.stages[2],
+    ]);
   });
 
   it("opens the first section that is not complete, and leads on to the review once saved", async () => {
@@ -120,12 +70,20 @@ describe("the organisation form", () => {
     const page = await render(await Organisation());
     expect(hrefs(page, "a")).toContain("/host/organisation/review");
     const states = texts(page, "summary");
-    expect(
-      states.every(
-        (text) =>
-          text.includes(formsCopy.states.complete) || text.includes(formsCopy.states.not_started),
-      ),
-    ).toBe(true);
+    // Signing needs nothing of one section, which is left not started.
+    const left = states.findIndex((text) => text.includes(formsCopy.states.not_started));
+    expect(left).toBeGreaterThan(0);
+    expect([...page.querySelectorAll("details")].map((one) => one.open)).toEqual(
+      states.map((_, at) => at === left),
+    );
+  });
+
+  it("opens none once only a section that asks nothing is left", async () => {
+    const asksNothing = form.sections.filter(({ fields }) => fields.length === 0);
+    expect(asksNothing).not.toHaveLength(0);
+    found("ready_to_sign", { ...COMPLETE, has_registration: true });
+    const sections = [...(await render(await Organisation())).querySelectorAll("details")];
+    expect(sections.filter((one) => one.open)).toEqual([]);
   });
 
   it("is shown before anything is saved, with no review to go to", async () => {
@@ -148,7 +106,7 @@ describe("the review", () => {
     const page = await render(await ReviewOrganisation());
     expect(texts(page, "h1")).toEqual([organisationCopy.review.title]);
     expect(texts(page, "dd")[0]).toBe("Trust");
-    expect(hrefs(page, "a").filter((href) => href === "/host/organisation")).toHaveLength(1);
+    expect(hrefs(page, "a")).toEqual(["/host", "/host/organisation"]);
   });
 
   it.each([["none"], ["denied"]])("is no page when the organisation is %s", async (outcome) => {
@@ -157,36 +115,23 @@ describe("the review", () => {
   });
 });
 
-describe("the agreement record and the placements on the dashboard", () => {
-  it("shows what was signed, by whom and when, once there is a signature", async () => {
-    found("active", COMPLETE);
-    services.signature.mockResolvedValue({
-      conditionsLabel: "2030 v1",
-      signatoryName: "A. Person",
-      signedAt: new Date("2030-01-02T10:00:00Z"),
-    });
-    const page = await render(await HostDashboard());
-    expect(texts(page, "h2")).toContain(hostCopy.agreement.title);
-    expect(texts(page, "dd")).toEqual(
-      expect.arrayContaining(["2030 v1", "A. Person", "2 Jan 2030"]),
-    );
-  });
-
-  it("shows no agreement before one is signed, and no look for one with no organisation", async () => {
-    found("ready_to_sign", COMPLETE);
-    expect(texts(await render(await HostDashboard()), "h2")).not.toContain(
-      hostCopy.agreement.title,
-    );
-    services.own.mockResolvedValue({ outcome: "none" });
-    await render(await HostDashboard());
-    expect(services.signature).toHaveBeenCalledTimes(1);
-  });
-
-  it("holds Create placement back until the organisation is active", async () => {
-    found("ready_to_sign", COMPLETE);
-    expect((await render(await HostDashboard())).textContent).toContain(hostCopy.placements.locked);
-    found("active", COMPLETE);
-    expect((await render(await HostDashboard())).textContent).toContain(hostCopy.placements.active);
+describe("the ways back", () => {
+  it.each([
+    ["the form", Organisation, "draft", "/host", organisationCopy.back],
+    ["the review", ReviewOrganisation, "draft", "/host", organisationCopy.back],
+    [
+      "signing",
+      SignConditions,
+      "ready_to_sign",
+      "/host/organisation/review",
+      conditionsCopy.sign.back,
+    ],
+  ] as const)("of %s name where they lead, with an arrow read out to nobody", async (...given) => {
+    const [, Page, status, href, name] = given;
+    found(status, COMPLETE);
+    const back = (await render(await Page())).querySelector(`a[href="${href}"]`)!;
+    expect(back.textContent).toBe(`←${name}`);
+    expect(back.querySelector("[aria-hidden=true]")?.textContent).toBe("←");
   });
 });
 
@@ -213,6 +158,7 @@ describe("the page that signs", () => {
     expect(texts(page, "h1")).toEqual([conditionsCopy.sign.title]);
     expect(page.textContent).toContain("First <b>words</b>.");
     expect(page.querySelector("b")).toBeNull();
+    expect(texts(page, "h2")).toEqual([`${conditionsCopy.sign.version}: 2030 v1`]);
     expect(texts(page, "p.whitespace-pre-wrap")).toEqual(["First <b>words</b>.", "Second words."]);
     expect(page.querySelector<HTMLInputElement>('input[name="version"]')?.value).toBe("c9");
     expect(page.querySelector('input[name="signatory"]')).not.toBeNull();

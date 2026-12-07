@@ -35,7 +35,7 @@ export {
   type ContentBlock,
 } from "./model";
 export { publicationOf, type Publication } from "./publication";
-export { SECTION_STATES, sectionState, type SectionState } from "./sections";
+export { SECTION_STATES, sectionState, signingProgress, type SectionState } from "./sections";
 export { FormPublicationError, publishForms } from "./publish-forms";
 export type { ContentRepository, FormRepository } from "./repository";
 export { saveSections, type FilledForm, type SaveResult, type Submission } from "./save";

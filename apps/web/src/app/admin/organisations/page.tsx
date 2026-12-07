@@ -1,8 +1,8 @@
 import { pageNumberOf, type Organisation } from "@travelkind/core";
 import type { Metadata } from "next";
 import { directoryCopy } from "@/features/directory/copy";
-import { OrganisationStatusBadge } from "@/features/directory/status";
-import { textOf } from "@/features/directory/text";
+import { OrganisationStatusBadge } from "@/features/organisation/status-badge";
+import { textOf } from "@/features/organisation/answer-text";
 import { ListPage } from "@/features/directory/list-page";
 import { organisationAt, routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";

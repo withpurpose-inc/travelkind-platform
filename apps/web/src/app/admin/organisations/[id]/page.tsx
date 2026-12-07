@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { directoryCopy } from "@/features/directory/copy";
-import { OrganisationStatusBadge } from "@/features/directory/status";
-import { textOf } from "@/features/directory/text";
+import { OrganisationStatusBadge } from "@/features/organisation/status-badge";
+import { textOf } from "@/features/organisation/answer-text";
 import { FormReview } from "@/features/forms/form-review";
 import { FIELD_DISPLAYS } from "@/features/forms/inputs";
 import { AREAS } from "@/features/roles/areas";
 import { organisationAt, routes } from "@/features/site/routes";
-import { formatDay } from "@/ui/day";
+import { AgreementDetails } from "@/features/organisation/agreement-details";
+import { recordCopy } from "@/features/organisation/copy";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
 import { BackLink } from "@/ui/back-link";
 import { DetailsList } from "@/ui/details-list";
+import { LabelledStatus } from "@/ui/labelled-status";
 import { Card } from "@/ui/workspace/card";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { RecordSection } from "@/ui/workspace/record-section";
@@ -42,20 +44,15 @@ export default async function OrganisationDetail({
         title={textOf(organisation.details.organisation_name) ?? organisations.unnamed}
         aside={
           <p>
-            <span className="sr-only">{detail.status}: </span>
-            <OrganisationStatusBadge status={organisation.status} />
+            <LabelledStatus label={recordCopy.status}>
+              <OrganisationStatusBadge status={organisation.status} />
+            </LabelledStatus>
           </p>
         }
       />
-      <Card title={detail.agreement}>
+      <Card title={recordCopy.agreement.title}>
         {agreement ? (
-          <DetailsList
-            details={[
-              { term: detail.version, value: agreement.conditionsLabel },
-              { term: detail.signatory, value: agreement.signatoryName },
-              { term: detail.signedOn, value: formatDay(agreement.signedAt) },
-            ]}
-          />
+          <AgreementDetails agreement={agreement} />
         ) : (
           <p className="text-small">{detail.notSigned}</p>
         )}

@@ -28,7 +28,7 @@ export const conditionsCopy = {
   },
   sign: {
     title: "[Sign the Host conditions]",
-    back: "← Review organisation details",
+    back: "Review organisation details",
     version: "[Version]",
     none: "[There are no conditions to sign yet. Try again later.]",
     name: "[Signatory name and role]",

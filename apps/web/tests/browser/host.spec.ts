@@ -2,6 +2,7 @@
 import type { Page } from "@playwright/test";
 import { formsCopy } from "../../src/features/forms/copy";
 import { hostCopy, organisationCopy } from "../../src/features/host/copy";
+import { recordCopy } from "../../src/features/organisation/copy";
 import { expect, test } from "./account";
 import { takenOver, violations } from "./fixtures";
 import { completeDetails } from "./host-steps";
@@ -37,6 +38,8 @@ test.describe("the organisation form", () => {
     await first.getByRole("textbox", { name: "Contact email" }).fill("lead@example.test");
     await first.getByRole("button", { name: formsCopy.save }).click();
     await expect(first.locator("summary")).toContainText(formsCopy.states.complete);
+    // Completing it does not close it: the answer to the save stays in view.
+    await expect(first.getByText(formsCopy.saved)).toBeVisible();
     await page.reload();
     // The first section that is not complete is the one that is open.
     await page.locator("details").first().locator("summary").click();
@@ -49,8 +52,8 @@ test.describe("the organisation form", () => {
       contentType: "image/png",
     });
     await page.goto("/host");
-    await expect(page.getByText(hostCopy.statuses.draft)).toBeVisible();
-    await expect(page.getByText("Made-up Trust")).toBeVisible();
+    await expect(page.getByText(recordCopy.statuses.draft)).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: "Made-up Trust" })).toBeVisible();
   });
 
   test("is shown again, with what was typed, when another page saved first", async ({
@@ -124,7 +127,7 @@ test.describe("completing the details", () => {
     const email = await join({ person, mail }, "host_member");
     await person.open("/host/organisation");
     await completeDetails(page);
-    await expect(page.getByText(formsCopy.states.complete).first()).toBeVisible();
+    await expect(page.getByText(formsCopy.states.complete, { exact: true }).first()).toBeVisible();
     const text = await mail.nextText(email);
     expect(text).toContain("/host/organisation/review");
     await page.goto("/host/organisation/review");
@@ -136,7 +139,7 @@ test.describe("completing the details", () => {
       contentType: "image/png",
     });
     await page.goto("/host");
-    await expect(page.getByText(hostCopy.statuses.ready_to_sign)).toBeVisible();
+    await expect(page.getByText(recordCopy.statuses.ready_to_sign)).toBeVisible();
   });
 });
 

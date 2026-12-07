@@ -2,9 +2,10 @@
 // active (docs/03 §1).
 import { conditionsCopy } from "../../src/features/conditions/copy";
 import { hostCopy, organisationCopy } from "../../src/features/host/copy";
+import { recordCopy } from "../../src/features/organisation/copy";
 import { query } from "../../../../tools/test-database";
-import { alert, button, expect, test } from "./account";
-import { enrolledAdmin, field } from "./admin";
+import { alert, expect, test } from "./account";
+import { enrolledAdmin } from "./admin";
 import { completeDetails } from "./host-steps";
 import { violations } from "./fixtures";
 import { join } from "./people";
@@ -76,9 +77,9 @@ test.describe("signing the conditions", () => {
     await page.getByRole("button", { name: sign.submit }).click();
     await expect(page).toHaveURL(/\/host$/);
     await expect(page.locator("p", { hasText: hostCopy.statusLabel })).toContainText(
-      hostCopy.statuses.active,
+      recordCopy.statuses.active,
     );
-    await expect(page.getByRole("heading", { name: hostCopy.agreement.title })).toBeVisible();
+    await expect(page.getByRole("heading", { name: recordCopy.agreement.title })).toBeVisible();
     await expect(page.getByText("A. Person, lead")).toBeVisible();
     await expect(page.getByText("Sign v1", { exact: true })).toBeVisible();
     await expect(page.getByText(hostCopy.placements.active)).toBeVisible();
@@ -88,8 +89,6 @@ test.describe("signing the conditions", () => {
     // Nothing to sign any more.
     await page.goto("/host/organisation/sign");
     await expect(page.getByRole("heading", { name: "[Page not found]" })).toBeVisible();
-    void button;
-    void field;
   });
 
   test("asks again, with the new words, when the version shown is no longer current", async ({

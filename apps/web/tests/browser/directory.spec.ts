@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { query } from "../../../../tools/test-database";
 import { directoryCopy } from "../../src/features/directory/copy";
+import { recordCopy } from "../../src/features/organisation/copy";
 import { expect, test } from "./account";
 import { enrolledAdmin } from "./admin";
 import { violations } from "./fixtures";
@@ -37,7 +38,7 @@ test.describe("the organisations", () => {
     const link = page.getByRole("link", { name });
     await expect(link).toBeVisible();
     await expect(page.getByRole("row", { name: new RegExp(id.slice(0, 8)) })).toContainText(
-      words.statuses.draft,
+      recordCopy.statuses.draft,
     );
     expect(await violations(page)).toEqual([]);
     await link.click();
@@ -102,7 +103,7 @@ test.describe("the organisations", () => {
       await page.goto(`/admin/organisations/${id}`);
       // Told after the page has begun to be sent, so by its words and not its status.
       await expect(page.getByRole("heading", { name: "[Page not found]" })).toBeVisible();
-      await expect(page.getByText(detail.agreement)).toHaveCount(0);
+      await expect(page.getByText(recordCopy.agreement.title)).toHaveCount(0);
     }
   });
 });

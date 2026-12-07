@@ -1,8 +1,8 @@
 // The newest organisations, and how far each has come.
 import type { Organisation } from "@travelkind/core";
 import { directoryCopy } from "@/features/directory/copy";
-import { OrganisationStatusBadge } from "@/features/directory/status";
-import { textOf } from "@/features/directory/text";
+import { OrganisationStatusBadge } from "@/features/organisation/status-badge";
+import { textOf } from "@/features/organisation/answer-text";
 import { organisationAt, routes } from "@/features/site/routes";
 import { PageLink } from "@/ui/page-link";
 import { EmptyState } from "@/ui/workspace/empty-state";
