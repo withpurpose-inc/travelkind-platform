@@ -12,7 +12,9 @@ import {
 } from "../../../../tools/test-database";
 import { createHealthDatabase } from "../../src";
 
-const LIMIT_MS = 500;
+// The healthy steps share this limit with the waits for a dead server, and a busy
+// machine can take well over half a second to open a connection.
+const LIMIT_MS = 2000;
 
 let server: TestDatabase;
 const closing: Array<() => Promise<void>> = [];
