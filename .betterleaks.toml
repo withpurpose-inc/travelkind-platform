@@ -9,9 +9,11 @@ let made_up = {
   "compose.yaml": ["travelkind", "travelkind_app"],
   ".env.example": ["password", "travelkind"],
   "apps/web/tests/integration/health.test.ts": ["app"],
+  "apps/web/tests/stack/account.ts": ["travelkind"],
   "docker/compose.yaml": ["travelkind", "travelkind_app"],
   "packages/core/src/privacy/scrub.ts": ["word"],
   "packages/core/tests/privacy/scrub.test.ts": ["s3cret"],
+  "packages/db/tests/integration/account.test.ts": ["made-up'; --password"],
   "packages/db/tests/integration/connection.test.ts": ["wrong"],
   "packages/db/tests/integration/health.test.ts": ["none"],
   "packages/infra/tests/config/accepted.test.ts": ["b", "p%40ss", "smtp-pass"],
@@ -19,7 +21,9 @@ let made_up = {
   "packages/infra/tests/config/settings.ts": ["db-pass", "smtp-pass"],
   "packages/infra/tests/integration/email/smtp.test.ts": ["smtp-pass", "wrong"],
   "packages/infra/tests/integration/operator.test.ts": ["secret"],
+  "packages/infra/tests/integration/release/app-account.test.ts": ["made-up-password"],
   "packages/infra/tests/integration/seed.test.ts": ["smtp-pass"],
+  "packages/infra/tests/stack/coolify.test.ts": ["made-up", "made-up-password"],
   "tools/authenticator.test.mjs": ["GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],
   "tools/failing-database.ts": ["none"]
 };
