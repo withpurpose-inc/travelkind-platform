@@ -106,3 +106,45 @@ test("it moves only for a reader who has not asked for less", async ({ page, mai
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await movement(page)).toBe("none");
 });
+
+test.describe("the links down the side of a long page", () => {
+  // The page's own column made far longer than any screen, then scrolled to its
+  // end.
+  const toTheEndOfALongPage = async (page: Page) => {
+    await shown(page, "main aside + div").evaluate((column) => {
+      column.appendChild(document.createElement("div")).style.height = "3000px";
+    });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  };
+
+  test.beforeEach(async ({ page, mail, person }) => {
+    await enrolledAdmin(page, { person, mail });
+    await expect(heading(page)).toHaveText(adminCopy.title);
+  });
+
+  test("stay in view on a wide screen", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await toTheEndOfALongPage(page);
+    for (const link of await workspace(page).getByRole("link").all()) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+  });
+
+  test("scroll by themselves where the screen is too short for them", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 260 });
+    await toTheEndOfALongPage(page);
+    const last = workspace(page).getByRole("link").last();
+    await expect(last).not.toBeInViewport();
+    const scrolled = await page.evaluate(() => window.scrollY);
+    // As a keyboard reaches it: the links move, the page does not.
+    await last.focus();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  });
+
+  test("scroll away with the page on a narrow screen", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await toTheEndOfALongPage(page);
+    await expect(workspace(page).getByRole("link").first()).not.toBeInViewport();
+  });
+});
