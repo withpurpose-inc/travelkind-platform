@@ -8,7 +8,7 @@ import { EmptyState } from "@/ui/workspace/empty-state";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { RecordSection } from "@/ui/workspace/record-section";
 import { StatusBadge } from "@/ui/workspace/status-badge";
-import { Steps, type Step } from "@/ui/workspace/steps";
+import { Steps, type Step } from "@/ui/steps";
 import { Workspace } from "@/ui/workspace/workspace";
 import { WorkspaceNav } from "@/ui/workspace/workspace-nav";
 import { volunteerCopy } from "./copy";

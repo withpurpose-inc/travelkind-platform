@@ -1,6 +1,7 @@
 // The account pages in each of their states, checked by axe against WCAG 2.2 AA.
 // The pages as first opened are among those of accessibility.spec.ts.
 import { alert, button, copy, expect, test } from "./account";
+import { newAdmin } from "./admin";
 import { violations } from "./fixtures";
 
 test("the forms that say what is wrong", async ({ page, person }) => {
@@ -28,6 +29,12 @@ test("entering a code, being refused, asking again and being signed in", async (
   await person.enter(await mail.nextCode(email));
   await person.signedIn();
   expect(await violations(page)).toEqual([]);
+});
+
+test("being signed in with the second step still to set up", async ({ page, mail, person }) => {
+  await newAdmin({ person, mail });
+  // Signed in before leaving, or the sign-in is cut short.
+  await expect(page).toHaveURL(/\/second-step$/);
   await person.open("/sign-in");
   await expect(page.getByRole("heading", { name: copy.signedIn.title })).toBeVisible();
   expect(await violations(page)).toEqual([]);

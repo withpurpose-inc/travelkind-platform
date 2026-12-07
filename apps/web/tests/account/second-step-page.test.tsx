@@ -51,6 +51,43 @@ describe("the second step page", () => {
     expect(Object.fromEntries(sent)).toEqual({ kind: "backup", code: "abc-123" });
   });
 
+  it("sets the backup code aside until it is wanted", async () => {
+    const page = await waiting();
+    const aside = page.querySelector("details")!;
+    expect(texts(page, "summary span")[0]).toBe(secondStep.enter.backupSummary);
+    expect(aside.open).toBe(false);
+    expect(aside.querySelector('input[value="backup"]')).not.toBeNull();
+    expect(aside.querySelector('input[value="authenticator"]')).toBeNull();
+  });
+
+  it.each([
+    [1, true],
+    [0, false],
+  ])("opens it only for what its own form is told: button %i", async (button, open) => {
+    actions.passSecondStep.mockResolvedValue({ error: "secondStep" });
+    const page = await waiting();
+    await sendCode(page, button, "1");
+    expect(page.querySelector("details")!.open).toBe(open);
+  });
+
+  it("shows the second step as the last of three stages", async () => {
+    const page = await waiting();
+    const stages = [...page.querySelectorAll("ol li")];
+    expect(stages.map((stage) => stage.getAttribute("aria-current"))).toEqual([null, null, "step"]);
+    expect(stages[2].lastElementChild?.textContent).toBe(secondStep.title);
+  });
+
+  it("takes a code typed from elsewhere, digits first for the app's", async () => {
+    const page = await waiting();
+    const boxes = [...page.querySelectorAll<HTMLInputElement>('input[name="code"]')];
+    expect(boxes.map((box) => box.getAttribute("autocomplete"))).toEqual([
+      "one-time-code",
+      "one-time-code",
+    ]);
+    expect(boxes.map((box) => box.getAttribute("inputmode"))).toEqual(["numeric", null]);
+    expect(boxes.every((box) => box.required)).toBe(true);
+  });
+
   it.each([
     ["authenticator", 0, "secondStep"],
     ["backup", 1, "secondStep"],

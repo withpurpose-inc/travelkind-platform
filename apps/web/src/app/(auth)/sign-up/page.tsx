@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { accountCopy } from "@/features/account/copy";
+import { SignInStages } from "@/features/account/stages";
 import { AccountEntry } from "../_components/account-entry";
 import { FormIntro } from "../_components/form-intro";
 import { ModeSwitch } from "../_components/mode-switch";
@@ -19,6 +20,7 @@ export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
       {signedIn ?? (
         <>
           <ModeSwitch current="signUp" />
+          <SignInStages at="email" />
           <FormIntro {...accountCopy.register} />
           {/* Links that say "?role=host" open with the Host role chosen. */}
           <RegisterForm chosen={role === "host" ? "host_member" : "volunteer"} />

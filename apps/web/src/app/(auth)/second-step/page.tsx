@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { accountCopy } from "@/features/account/copy";
+import { SignInStages } from "@/features/account/stages";
 import { routes } from "@/features/site/routes";
 import { readPending } from "@/server/pending-sign-in";
 import { currentVisitor } from "@/server/visitor";
@@ -19,7 +20,12 @@ async function offer() {
   const visitor = await currentVisitor();
   if (visitor.status === "second-step-setup") return <SecondStepSetup />;
   if (visitor.status === "signed-out" && (await readPending())?.secondStep) {
-    return <SecondStepProof />;
+    return (
+      <>
+        <SignInStages at="secondStep" />
+        <SecondStepProof />
+      </>
+    );
   }
   return null;
 }

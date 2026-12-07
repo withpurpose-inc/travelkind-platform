@@ -12,11 +12,13 @@ type Props = Readonly<{
   steps: ReadonlyArray<Step>;
   // Read out after a stage that is behind, which sight is shown by its mark.
   done: string;
+  // Side by side, for a short way over a form.
+  across?: boolean;
 }>;
 
-export function Steps({ steps, done }: Props) {
+export function Steps({ steps, done, across = false }: Props) {
   return (
-    <ol className="grid gap-4">
+    <ol className={across ? "flex flex-wrap gap-x-5 gap-y-3" : "grid gap-4"}>
       {steps.map(({ title, state }, at) => (
         <li
           key={title}

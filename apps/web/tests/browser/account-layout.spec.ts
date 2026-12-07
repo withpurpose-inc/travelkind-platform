@@ -2,7 +2,8 @@
 // controls' sizes, and a keyboard's way through registering (docs/06).
 import type { Page } from "@playwright/test";
 import { DESKTOP, PHONE } from "../../playwright.config";
-import { copy, emailField, expect, newAddress, test } from "./account";
+import { codeField, copy, emailField, expect, newAddress, test } from "./account";
+import { newAdmin } from "./admin";
 import { focused, sideways, tooSmall } from "./fixtures";
 
 const NARROWEST = { width: 280, height: 800 };
@@ -57,16 +58,40 @@ test("the later states fit narrow screens, with controls large enough", async ({
   const email = mail.address(LONG());
   await person.askToRegister(email);
   await person.atCodeEntry(email);
+  await expect(codeField(page)).toHaveCSS("text-align", "center");
   await fits(page);
   // Back, the code, its button, another code and registering.
   await sized(page, 5);
   await person.enter(await mail.nextCode(email));
   await person.signedIn();
   await fits(page);
+});
+
+test("someone signed in who is not sent on is offered what there is, large enough", async ({
+  page,
+  mail,
+  person,
+}) => {
+  await newAdmin({ person, mail });
+  // Signed in before leaving, or the sign-in is cut short.
+  await expect(page).toHaveURL(/\/second-step$/);
   await person.open("/sign-in");
+  await expect(page.getByRole("link", { name: copy.signedIn.setUpLink })).toBeVisible();
   await fits(page);
-  // Back, the area and the way out.
+  // Back, setting up and the way out.
   await sized(page, 3);
+});
+
+test("the stages of signing in stand side by side over the form", async ({ page, person }) => {
+  await person.open("/sign-in");
+  await page.setViewportSize(DESKTOP);
+  const stages = page.getByRole("main").locator("ol > li");
+  await expect(stages).toHaveCount(2);
+  const [first, second] = await Promise.all(
+    [stages.nth(0), stages.nth(1)].map((l) => l.boundingBox()),
+  );
+  expect(second!.y).toBe(first!.y);
+  expect(second!.x).toBeGreaterThan(first!.x + first!.width);
 });
 
 test("a keyboard alone registers, seeing where it is", async ({ page, mail, person }) => {

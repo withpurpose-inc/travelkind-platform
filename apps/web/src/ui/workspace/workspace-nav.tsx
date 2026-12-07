@@ -8,7 +8,7 @@ import { EYEBROW_LOOK } from "../eyebrow";
 import { PageLink, useLinkStatus } from "../page-link";
 import { Spinner } from "../spinner";
 
-export type WorkspaceLink = Readonly<{ href: string; label: string }>;
+type WorkspaceLink = Readonly<{ href: string; label: string }>;
 
 type Props = Readonly<{
   label: string;

@@ -2,7 +2,7 @@
 // on its line and scrolls sideways, in a region the keyboard can reach and scroll,
 // with a shadow at the side that has more.
 import type { ReactNode } from "react";
-import { PANEL } from "./card";
+import { PANEL } from "../surface";
 
 export type Column<Row> = Readonly<{
   heading: string;

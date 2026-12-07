@@ -11,7 +11,7 @@ type Props = ComponentProps<"input"> &
   // `fault` names the message that says what is wrong with this field.
   Readonly<{ name: string; label: string; fault?: string; hint?: string }>;
 
-export function TextField({ id: given, name, label, fault, hint, ...input }: Props) {
+export function TextField({ id: given, name, label, fault, hint, className, ...input }: Props) {
   const made = useId();
   const id = given ?? made;
   return (
@@ -21,7 +21,7 @@ export function TextField({ id: given, name, label, fault, hint, ...input }: Pro
         {...faulty(fault, hint && hintId(id))}
         id={id}
         name={name}
-        className={`min-h-12 ${CONTROL}`}
+        className={`min-h-12 ${CONTROL} ${className ?? ""}`}
       />
     </Labelled>
   );

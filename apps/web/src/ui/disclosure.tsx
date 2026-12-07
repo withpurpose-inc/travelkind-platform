@@ -2,7 +2,7 @@
 
 // A part of a page that opens and closes, with a mark that shows which it is.
 import { useState, type ReactNode } from "react";
-import { PANEL } from "./card";
+import { PANEL } from "./surface";
 
 type Props = Readonly<{
   summary: string;

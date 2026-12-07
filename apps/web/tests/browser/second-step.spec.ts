@@ -23,6 +23,13 @@ async function signInAgain(
   await expect(field(page, enter.label)).toBeVisible();
 }
 
+// Opens the part set aside for a backup code, and sends the code.
+async function useBackup(page: Page, code: string) {
+  await page.getByText(enter.backupSummary).click();
+  await field(page, enter.backupLabel).fill(code);
+  await button(page, enter.backupSubmit).click();
+}
+
 for (const scripts of [true, false]) {
   test.describe(`with scripts ${scripts ? "on" : "off"}, an Admin with no second step`, () => {
     test.use({ javaScriptEnabled: scripts });
@@ -36,9 +43,36 @@ for (const scripts of [true, false]) {
       await expect(button(page, setUp.start)).toBeVisible();
       await page.goto(AREAS.admin.home);
       await expect(page).toHaveURL(/\/second-step$/);
+      // Where the account begins, they are offered that or the way out.
+      await person.open("/sign-in");
+      await page.getByRole("main").getByRole("link", { name: copy.signedIn.setUpLink }).click();
+      await expect(button(page, setUp.start)).toBeVisible();
+      await person.open("/sign-in");
+      await page.getByRole("main").getByRole("button", { name: copy.signedIn.leave }).click();
+      await person.signedOut();
     });
   });
 }
+
+test.describe("with scripts off, a backup code that is refused", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("is told so in the part it was typed into, which stays open", async ({
+    page,
+    mail,
+    person,
+  }) => {
+    const email = await newAdmin({ person, mail });
+    await setUpSecondStep(page);
+    await person.signedIn("admin");
+    await person.signOut();
+    await person.signedOut();
+    await signInAgain(page, { person, mail }, email);
+    await useBackup(page, "not-a-code");
+    await expect(alert(page)).toHaveText(copy.errors.secondStep);
+    await expect(field(page, enter.backupLabel)).toBeVisible();
+  });
+});
 
 test.describe("setting up the second step", () => {
   test("shows the key and the backup codes, and opens the Admin area once confirmed", async ({
@@ -134,15 +168,14 @@ test.describe("an Admin who has set it up", () => {
     const { email, backupCodes } = await enrolled(page, { person, mail });
     const [first, second] = backupCodes;
     await signInAgain(page, { person, mail }, email);
-    await field(page, enter.backupLabel).fill(first);
-    await button(page, enter.backupSubmit).click();
+    await useBackup(page, first);
     await person.signedIn("admin");
     await person.signOut();
     await person.signedOut();
     await signInAgain(page, { person, mail }, email);
-    await field(page, enter.backupLabel).fill(first);
-    await button(page, enter.backupSubmit).click();
+    await useBackup(page, first);
     await expect(alert(page).first()).toHaveText(copy.errors.secondStep);
+    // It stays open, for the next try.
     await field(page, enter.backupLabel).fill(second);
     await button(page, enter.backupSubmit).click();
     await person.signedIn("admin");

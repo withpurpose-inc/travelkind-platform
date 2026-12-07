@@ -2,7 +2,7 @@
 import { ACTION_STYLE } from "../action-style";
 import { EYEBROW_LOOK } from "../eyebrow";
 import { PageLink } from "../page-link";
-import { PANEL } from "./card";
+import { PANEL } from "../surface";
 
 type Props = Readonly<{
   eyebrow: string;

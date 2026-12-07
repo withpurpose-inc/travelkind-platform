@@ -7,9 +7,9 @@ import { DetailsList } from "@/ui/details-list";
 import { DoneMessage } from "@/ui/form/done";
 import { Pager } from "@/ui/pager";
 import { DataTable } from "@/ui/workspace/data-table";
-import { Disclosure } from "@/ui/workspace/disclosure";
+import { Disclosure } from "@/ui/disclosure";
 import { Progress } from "@/ui/workspace/progress";
-import { Steps } from "@/ui/workspace/steps";
+import { Steps } from "@/ui/steps";
 import { click, render, texts } from "../site/render";
 
 describe("a table of records", () => {

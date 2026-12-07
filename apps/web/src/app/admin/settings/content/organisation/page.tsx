@@ -5,7 +5,7 @@ import { wordingCopy } from "@/features/wording/copy";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
 import { WordingForm } from "./_components/wording-form";
-import { Disclosure } from "@/ui/workspace/disclosure";
+import { Disclosure } from "@/ui/disclosure";
 import { PageHeader } from "@/ui/workspace/page-header";
 
 // The title too is only for an Admin: a refused visitor is otherwise sent it.

@@ -1,9 +1,10 @@
 // A set of places to go, each a card.
-import { PageLink } from "../page-link";
-import { SURFACE } from "./card";
-import type { WorkspaceLink } from "./workspace-nav";
+import { PageLink } from "./page-link";
+import { SURFACE } from "./surface";
 
-export function LinkCards({ links }: Readonly<{ links: ReadonlyArray<WorkspaceLink> }>) {
+type Link = Readonly<{ href: string; label: string }>;
+
+export function LinkCards({ links }: Readonly<{ links: ReadonlyArray<Link> }>) {
   return (
     <ul className="grid gap-3 roomy:grid-cols-2">
       {links.map(({ href, label }) => (

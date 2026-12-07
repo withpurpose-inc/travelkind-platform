@@ -1,4 +1,5 @@
-// What is answered for a role's area before any page of it is made.
+// What is answered for a role's area, or a page that signs in, before any of it
+// is made.
 import { ROLES, type Role } from "@travelkind/core";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,13 +28,20 @@ const signedOut = (cookies: object[] = []) =>
 beforeEach(() => vi.resetAllMocks());
 
 describe("a request outside the role areas", () => {
-  it.each(["/", "/sign-in", "/hosting", "/volunteers", "/administrator", "/api/health"])(
-    "is let be, without asking who sent it: %s",
-    async (path) => {
-      await expect(ask(path)).resolves.toBeUndefined();
-      expect(session).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    "/",
+    "/enter-code",
+    "/second-step",
+    "/accept-invite",
+    "/sign-in/more",
+    "/hosting",
+    "/volunteers",
+    "/administrator",
+    "/api/health",
+  ])("is let be, without asking who sent it: %s", async (path) => {
+    await expect(ask(path)).resolves.toBeUndefined();
+    expect(session).not.toHaveBeenCalled();
+  });
 });
 
 describe.each(ROLES)("a request for the %s area", (role) => {
@@ -64,6 +72,59 @@ describe.each(ROLES)("a request for the %s area", (role) => {
     session.mockResolvedValue({ status: "second-step-setup", userId: "one" });
     const answer = await ask(home);
     expect(answer?.headers.get("location")).toBe(`${APP}/second-step`);
+  });
+});
+
+describe.each(["/sign-in", "/sign-up"])("a request for %s", (page) => {
+  const sentFrom = async (path: string) => {
+    const answer = await ask(path);
+    expect(answer?.status).toBe(307);
+    return answer?.headers.get("location");
+  };
+
+  it("sends someone signed in to the area that answers for most", async () => {
+    signedIn("volunteer", "admin");
+    await expect(sentFrom(page)).resolves.toBe(`${APP}/admin`);
+    expect(session).toHaveBeenCalledWith({ session: "held" });
+  });
+
+  it("sends them on to the page asked for, in an area of theirs", async () => {
+    signedIn("volunteer", "admin");
+    const next = new URLSearchParams({ next: "/volunteer?from=mail" });
+    await expect(sentFrom(`${page}?${next}`)).resolves.toBe(`${APP}/volunteer?from=mail`);
+  });
+
+  it.each(["/admin", "https://elsewhere.example.test/volunteer", "//elsewhere.example.test"])(
+    "sends them to their own area when asked for another place: %s",
+    async (asked) => {
+      signedIn("volunteer");
+      const next = new URLSearchParams({ next: asked });
+      await expect(sentFrom(`${page}?${next}`)).resolves.toBe(`${APP}/volunteer`);
+    },
+  );
+
+  it("keeps that answer for nobody", async () => {
+    signedIn("volunteer");
+    expect((await ask(page))?.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it.each([
+    ["someone signed out", () => signedOut()],
+    ["someone with no role", () => signedIn()],
+    [
+      "an Admin who owes a second step",
+      () => session.mockResolvedValue({ status: "second-step-setup" }),
+    ],
+  ])("lets the page answer %s", async (_, arrive) => {
+    arrive();
+    await expect(ask(page)).resolves.toBeUndefined();
+    expect(session).toHaveBeenCalledOnce();
+  });
+
+  it("leaves its form's action to answer for itself", async () => {
+    signedIn("volunteer");
+    await expect(ask(page, "POST")).resolves.toBeUndefined();
+    expect(session).not.toHaveBeenCalled();
   });
 });
 

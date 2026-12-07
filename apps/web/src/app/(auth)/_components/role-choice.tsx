@@ -13,7 +13,7 @@ export function RoleChoice({ chosen, fault }: Props) {
       {REGISTRATION_ROLES.map((role) => (
         <label
           key={role}
-          className="mb-2.5 flex cursor-pointer items-start gap-3 rounded-control border border-field p-3.5 has-checked:border-link has-checked:bg-accent"
+          className="mb-2.5 flex cursor-pointer items-start gap-3 rounded-control border border-field p-3.5 hover:bg-sunken has-checked:border-link has-checked:bg-accent motion-safe:transition-colors"
         >
           <input
             type="radio"

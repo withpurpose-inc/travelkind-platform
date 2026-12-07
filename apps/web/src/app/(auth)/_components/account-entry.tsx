@@ -3,10 +3,11 @@
 import type { ReactNode } from "react";
 import { accountCopy } from "@/features/account/copy";
 import { routes } from "@/features/site/routes";
+import { BackLink } from "@/ui/back-link";
 import { Eyebrow } from "@/ui/eyebrow";
 import { FreshOnReturn } from "@/ui/fresh-on-return";
-import { PageLink } from "@/ui/page-link";
 import { StackedLines } from "@/ui/stacked-lines";
+import { PANEL } from "@/ui/surface";
 import { PlatformRoles } from "./platform-roles";
 
 export function AccountEntry({ children }: Readonly<{ children: ReactNode }>) {
@@ -16,9 +17,7 @@ export function AccountEntry({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <div className="page-column grid grid-cols-1 items-start gap-7 py-7 wrap-anywhere wide:grid-cols-2 wide:gap-20 wide:pt-13 wide:pb-18">
       <div>
-        <PageLink href={routes.home} className="tap-target mb-6 text-note text-link wide:mb-10">
-          {back}
-        </PageLink>
+        <BackLink href={routes.home}>{back}</BackLink>
         <Eyebrow>{eyebrow}</Eyebrow>
         <h1 className="mb-6 text-page-title-narrow font-medium leading-heading tracking-heading wide:text-page-title">
           <StackedLines lines={titleLines} />
@@ -30,7 +29,7 @@ export function AccountEntry({ children }: Readonly<{ children: ReactNode }>) {
           <p className="max-w-102.5 text-caption">{noteSmall}</p>
         </div>
       </div>
-      <div className="rounded-card border border-line bg-raised p-6 wide:p-8">
+      <div className={`rise-in p-6 wide:p-8 ${PANEL}`}>
         <FreshOnReturn>{children}</FreshOnReturn>
         <PlatformRoles />
       </div>

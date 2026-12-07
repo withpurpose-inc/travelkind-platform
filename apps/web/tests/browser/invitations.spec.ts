@@ -1,8 +1,9 @@
 // Inviting an Admin, and taking the invitation up (docs/02, ADR-03).
-import { copy as account, alert, button, emailField, expect, test } from "./account";
+import { copy as account, alert, AREAS, button, emailField, expect, test } from "./account";
 import { enrolledAdmin } from "./admin";
 import { invitationsCopy } from "../../src/features/invitations/copy";
-import { join } from "./people";
+import { rolesCopy } from "../../src/features/roles/copy";
+import { grant, join } from "./people";
 
 const { invite, errors, list } = invitationsCopy;
 const { setUp } = account.secondStep;
@@ -53,6 +54,28 @@ test.describe("inviting an Admin", () => {
     await expect(page).toHaveURL(/\/second-step$/);
     await button(page, setUp.start).click();
     await expect(page.getByRole("definition")).toBeVisible();
+  });
+
+  test("tells someone signed in already to sign out first", async ({ page, mail, person }) => {
+    const email = await join({ person, mail });
+    await grant({ person, mail }, email, "host_member");
+    await person.signedIn("host_member");
+    // The public link to sign in is loaded ahead and sent on to the first area,
+    // so only the second tells whether the page's own links are.
+    const ahead: string[] = [];
+    page.on("request", (request) => {
+      if ("next-router-prefetch" in request.headers()) ahead.push(new URL(request.url()).pathname);
+    });
+    await person.open("/accept-invite");
+    const main = page.getByRole("main");
+    await expect(
+      main.getByRole("link", { name: rolesCopy.open(AREAS.volunteer.title) }),
+    ).toBeVisible();
+    await expect(main.getByRole("link", { name: invitationsCopy.accept.next })).toBeHidden();
+    await page.waitForLoadState("networkidle");
+    expect(ahead).not.toContain(AREAS.volunteer.home);
+    await main.getByRole("button", { name: account.signedIn.leave }).click();
+    await person.signedOut();
   });
 
   test("is refused for an address invited already, for an Admin, and for no address", async ({

@@ -32,7 +32,7 @@ describe("the account wording", () => {
   });
 
   it("marks what the wireframe doesn't say as a placeholder", () => {
-    const { code, errors, signedIn, stale, secondStep } = accountCopy;
+    const { code, errors, signedIn, stale, secondStep, stages } = accountCopy;
     const added = [
       ...[code.sentTo("a@example.test"), code.sentAgain, code.noCode, code.none],
       ...Object.values(errors),
@@ -40,6 +40,7 @@ describe("the account wording", () => {
       ...Object.values(secondStep.enter),
       ...Object.values(secondStep.setUp),
       secondStep.none,
+      ...Object.values(stages),
       ...[stale.title, stale.body],
     ];
     expect(added.filter((words) => !/^\[.*\]$/.test(words))).toEqual([]);

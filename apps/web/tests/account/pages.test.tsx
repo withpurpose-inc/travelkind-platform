@@ -3,7 +3,6 @@
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import EnterCode, * as enterCode from "@/app/(auth)/enter-code/page";
-import AccountFailure from "@/app/(auth)/error";
 import SignIn, * as signIn from "@/app/(auth)/sign-in/page";
 import SignUp, * as signUp from "@/app/(auth)/sign-up/page";
 import { accountCopy } from "@/features/account/copy";
@@ -18,8 +17,6 @@ const actions = vi.hoisted(() => ({
   sendNewCode: vi.fn(),
   leave: vi.fn(),
 }));
-const stale = vi.hoisted(() => ({ is: false }));
-const report = vi.hoisted(() => vi.fn());
 const server = vi.hoisted(() => ({ currentVisitor: vi.fn(), pendingAddress: vi.fn() }));
 
 vi.mock("@/server/visitor", () => server);
@@ -27,16 +24,9 @@ vi.mock("@/server/pending-sign-in", () => server);
 
 vi.mock("@/app/(auth)/actions", () => actions);
 vi.mock("@/features/account/actions", () => actions);
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/sign-in",
-  unstable_isUnrecognizedActionError: () => stale.is,
-}));
-vi.mock("@/features/error-reporting/browser", () => ({ reportBrowserError: report }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/sign-in" }));
 
-beforeEach(() => {
-  vi.resetAllMocks();
-  stale.is = false;
-});
+beforeEach(() => vi.resetAllMocks());
 
 const open = openAccount(server);
 
@@ -51,6 +41,39 @@ describe("the page that asked for a sign-in", () => {
   it("is carried by no form where none asked", async () => {
     const shown = await open.signIn();
     expect(shown.querySelector('input[name="next"]')).toBeNull();
+  });
+});
+
+// Each stage's title, with what marks the one that is now.
+const stages = (page: ParentNode) =>
+  [...page.querySelectorAll("ol li")].map((stage) => [
+    stage.lastElementChild?.textContent,
+    stage.getAttribute("aria-current"),
+  ]);
+
+describe("the stages of signing in", () => {
+  const { email, code, done } = accountCopy.stages;
+
+  it.each([
+    ["sign-in", () => open.signIn()],
+    ["sign-up", () => open.signUp("volunteer")],
+  ])("begin with the address on %s, and name no second step", async (_, show) => {
+    expect(stages(await show())).toEqual([
+      [email, "step"],
+      [code, null],
+    ]);
+  });
+
+  it("are at the code once one was asked for, the address behind", async () => {
+    expect(stages(await open.enterCode())).toEqual([
+      [`${email} ${done}`, null],
+      [code, "step"],
+    ]);
+  });
+
+  it("are not shown to someone who has asked for no code", async () => {
+    server.pendingAddress.mockResolvedValue(undefined);
+    expect(stages(await render(await EnterCode()))).toEqual([]);
   });
 });
 
@@ -225,8 +248,8 @@ describe("the account pages", () => {
       server.currentVisitor.mockResolvedValue({ status: "signed-in", actor });
       const shown = await render(await page());
       // The one that answers for most comes first.
-      expect(hrefs(shown, "h2 ~ ul a")).toEqual(["/admin", "/volunteer"]);
-      expect(texts(shown, "h2 ~ ul a")[0]).toContain("Open TravelKind Admin dashboard");
+      expect(hrefs(shown, "h2 ~ div ul a")).toEqual(["/admin", "/volunteer"]);
+      expect(texts(shown, "h2 ~ div ul a")[0]).toContain("Open TravelKind Admin dashboard");
       expect(shown.textContent).not.toContain(accountCopy.signedIn.setUp);
       expect(shown.querySelectorAll("input, nav a")).toHaveLength(0);
       await send(shown);
@@ -239,32 +262,10 @@ describe("the account pages", () => {
       expect(shown.textContent).toContain(accountCopy.signedIn.setUp);
       expect(texts(shown, "a")).toContain(`${accountCopy.signedIn.setUpLink}→`);
       expect(hrefs(shown, "a")).toContain("/second-step");
-      expect(hrefs(shown, "h2 ~ ul a")).toEqual([]);
+      expect(hrefs(shown, "h2 ~ div ul a")).toEqual([]);
       await send(shown);
       expect(actions.leave).toHaveBeenCalledOnce();
     });
-  });
-});
-
-describe("a failed account page", () => {
-  const failure = (error: Error) => <AccountFailure error={error} />;
-
-  it("asks to be loaded again when its form is out of date, and reports nothing", async () => {
-    stale.is = true;
-    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
-    const page = await render(failure(new Error("Server Action was not found")));
-    expect(texts(page, "h1")).toEqual([accountCopy.stale.title]);
-    expect(reload).not.toHaveBeenCalled();
-    await send(page);
-    expect(reload).toHaveBeenCalledOnce();
-    expect(report).not.toHaveBeenCalled();
-  });
-
-  it("is a failed page like any other otherwise", async () => {
-    const error = new Error("something else");
-    const page = await render(failure(error));
-    expect(texts(page, "h1")).toEqual(["[Something went wrong]"]);
-    expect(report).toHaveBeenCalledExactlyOnceWith(error);
   });
 });
 

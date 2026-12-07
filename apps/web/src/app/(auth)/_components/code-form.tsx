@@ -4,12 +4,13 @@
 import { useActionState } from "react";
 import { accountCopy } from "@/features/account/copy";
 import { NOTHING_SENT } from "@/features/account/form-state";
+import { QUIET_STYLE } from "@/ui/action-style";
 import { enterCode, sendNewCode } from "../actions";
 import { useFormFault } from "@/ui/form/fault";
 import { ErrorMessage } from "./form-message";
 import { PendingButton } from "@/ui/form/pending-button";
 import { SubmitButton } from "./submit-button";
-import { TextField } from "@/ui/form/text-field";
+import { CodeField } from "@/ui/form/code-field";
 
 export function CodeForm() {
   const [entered, enter] = useActionState(enterCode, NOTHING_SENT);
@@ -20,23 +21,12 @@ export function CodeForm() {
   return (
     <>
       <form action={enter}>
-        {/* No length limit: a code is often pasted with spaces, which are taken out. */}
-        <TextField
-          name="code"
-          label={label}
-          required
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          fault={enterFault.of("code")}
-        />
+        <CodeField name="code" label={label} inputMode="numeric" fault={enterFault.of("code")} />
         <ErrorMessage id={enterFault.id} error={entered.error} />
         <SubmitButton>{submit}</SubmitButton>
       </form>
       <form action={ask} className="mt-4">
-        <PendingButton
-          pendingLabel={accountCopy.sending}
-          className="tap-target text-small text-link underline"
-        >
+        <PendingButton pendingLabel={accountCopy.sending} className={QUIET_STYLE}>
           {again}
         </PendingButton>
         {asked.sent && (

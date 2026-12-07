@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { accountCopy } from "@/features/account/copy";
+import { SignInStages } from "@/features/account/stages";
 import { AccountEntry } from "../_components/account-entry";
 import { FormIntro } from "../_components/form-intro";
 import { ModeSwitch } from "../_components/mode-switch";
@@ -20,6 +21,7 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
       {signedIn ?? (
         <>
           <ModeSwitch current="signIn" />
+          <SignInStages at="email" />
           <FormIntro {...accountCopy.signIn} />
           <SignInForm next={typeof next === "string" ? next : undefined} />
         </>

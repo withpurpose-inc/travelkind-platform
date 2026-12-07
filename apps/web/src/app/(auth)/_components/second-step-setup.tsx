@@ -10,7 +10,7 @@ import { setUpSecondStep } from "../actions";
 import { useFormFault } from "@/ui/form/fault";
 import { ErrorMessage } from "./form-message";
 import { SubmitButton } from "./submit-button";
-import { TextField } from "@/ui/form/text-field";
+import { CodeField } from "@/ui/form/code-field";
 
 const { setUp } = accountCopy.secondStep;
 const SUBHEADING = "mb-3 text-small font-semibold";
@@ -47,12 +47,10 @@ export function SecondStepSetup() {
       <h2 className={SUBHEADING}>{setUp.confirmTitle}</h2>
       <form action={send}>
         <input type="hidden" name="intent" value={SETUP_INTENT.confirm} />
-        <TextField
+        <CodeField
           name="code"
           label={setUp.confirmLabel}
-          required
           inputMode="numeric"
-          autoComplete="one-time-code"
           fault={fault.of("setupCode")}
         />
         <ErrorMessage id={fault.id} error={state.error} />

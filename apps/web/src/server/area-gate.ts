@@ -4,10 +4,14 @@
 // repeated by Next.js after they have signed in, and its "not found" is blank
 // without scripts. The pages check for themselves all the same (guard.ts): this
 // lets nobody in.
+//
+// It also sends someone who is signed in past the pages that sign in, to their
+// own area: from here that needs no scripts either.
 import "server-only";
-import { entryTo, ROLES } from "@travelkind/core";
+import { entryTo, ROLES, type CurrentSession, type Role } from "@travelkind/core";
 import { NextResponse, type NextRequest } from "next/server";
-import { inArea, sentTo } from "@/features/roles/landing";
+import { inArea, landingPath, sentTo } from "@/features/roles/landing";
+import { routes } from "@/features/site/routes";
 import { report } from "./error-reporting";
 import { getServices } from "./services";
 import { byName, putCookies } from "./session-cookies";
@@ -15,23 +19,40 @@ import { byName, putCookies } from "./session-cookies";
 const PAGE_REQUESTS = ["GET", "HEAD"];
 // Next.js's own address for the page shown where there is none.
 const NO_PAGE = "/_not-found";
+// The pages that sign someone in.
+const ENTRY_PAGES: ReadonlyArray<string> = [routes.signIn, routes.signUp];
+
+const redirect = (request: NextRequest, to: string) =>
+  NextResponse.redirect(new URL(to, request.url));
+
+function areaAnswer(request: NextRequest, role: Role, visitor: CurrentSession) {
+  const { pathname, search } = request.nextUrl;
+  const { to } = entryTo(role, visitor);
+  if (to === "open") return undefined;
+  // The page for no page answers 404 itself.
+  return to === "no-page"
+    ? NextResponse.rewrite(new URL(NO_PAGE, request.url))
+    : redirect(request, sentTo(to, `${pathname}${search}`));
+}
+
+// Without a role there is no area to go to: the page itself says what there is.
+function entryAnswer(request: NextRequest, visitor: CurrentSession) {
+  if (visitor.status !== "signed-in" || visitor.actor.roles.length === 0) return undefined;
+  const asked = request.nextUrl.searchParams.get("next") ?? undefined;
+  return redirect(request, landingPath(visitor.actor.roles, asked));
+}
 
 // The answer to give instead of the page, if there is one.
 export async function turnAway(request: NextRequest): Promise<NextResponse | undefined> {
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   // Only a request for a page: a form's action answers for itself.
   if (!PAGE_REQUESTS.includes(request.method)) return undefined;
   const role = ROLES.find((one) => inArea(pathname, one));
-  if (!role) return undefined;
+  if (!role && !ENTRY_PAGES.includes(pathname)) return undefined;
   try {
     const visitor = await getServices().account.currentSession(byName(request.cookies));
-    const { to } = entryTo(role, visitor);
-    if (to === "open") return undefined;
-    // The page for no page answers 404 itself.
-    const answer =
-      to === "no-page"
-        ? NextResponse.rewrite(new URL(NO_PAGE, request.url))
-        : NextResponse.redirect(new URL(sentTo(to, `${pathname}${search}`), request.url));
+    const answer = role ? areaAnswer(request, role, visitor) : entryAnswer(request, visitor);
+    if (!answer) return undefined;
     // For this visitor alone: another may be let in at the same address.
     answer.headers.set("Cache-Control", "private, no-store");
     // Those of a session just ended.

@@ -6,7 +6,7 @@ import { textOf } from "@/features/organisation/answer-text";
 import { organisationAt, routes } from "@/features/site/routes";
 import { PageLink } from "@/ui/page-link";
 import { EmptyState } from "@/ui/workspace/empty-state";
-import { PANEL } from "@/ui/workspace/card";
+import { PANEL } from "@/ui/surface";
 import { adminCopy } from "./copy";
 
 const { organisations: words } = directoryCopy;

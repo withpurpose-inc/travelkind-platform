@@ -1,7 +1,7 @@
 // Registering, signing in and signing out, as a person does it, with scripts and
 // without (docs/02, ADR-03).
 import type { Locator } from "@playwright/test";
-import { alert, AREAS, button, codeField, copy, emailField, expect, test } from "./account";
+import { alert, button, codeField, copy, emailField, expect, test } from "./account";
 import { footerLink, heading, HOME_HEADING } from "./fixtures";
 
 for (const scripts of [true, false]) {
@@ -102,7 +102,7 @@ for (const scripts of [true, false]) {
       await person.signedOut();
     });
 
-    test("someone signed in is told so wherever the account begins", async ({
+    test("someone signed in is sent on from where the account begins", async ({
       page,
       mail,
       person,
@@ -112,16 +112,15 @@ for (const scripts of [true, false]) {
       await person.enter(await mail.nextCode(email));
       await person.signedIn();
       for (const path of ["/sign-in", "/sign-up", "/sign-up?role=host"]) {
-        await person.open(path);
-        await expect(page.getByRole("heading", { name: copy.signedIn.title })).toBeVisible();
-        await expect(emailField(page)).toBeHidden();
+        await page.goto(path);
+        await person.signedIn();
       }
-      // From there to their area, or out.
-      await page.getByRole("link", { name: `Open ${AREAS.volunteer.title}` }).click();
+      await page.goto(`/sign-in?next=${encodeURIComponent("/volunteer?from=mail")}`);
+      await expect(page).toHaveURL(/\/volunteer\?from=mail$/);
+      // And by the link the public pages offer, followed inside the app.
+      await person.open("/");
+      await footerLink(page, copy.modes.signIn).click();
       await person.signedIn();
-      await person.open("/sign-in");
-      await page.getByRole("main").getByRole("button", { name: copy.signedIn.leave }).click();
-      await person.signedOut();
     });
   });
 }

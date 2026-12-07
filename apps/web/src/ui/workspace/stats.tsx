@@ -1,6 +1,6 @@
 // A few numbers at a glance, each leading to what it counts.
 import { PageLink } from "../page-link";
-import { SURFACE } from "./card";
+import { SURFACE } from "../surface";
 
 type Stat = Readonly<{ label: string; value: number; href: string }>;
 

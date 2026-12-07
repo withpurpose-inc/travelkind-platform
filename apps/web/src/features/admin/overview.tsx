@@ -4,7 +4,7 @@ import type { Organisation, OrganisationCounts } from "@travelkind/core";
 import { recordCopy } from "@/features/organisation/copy";
 import { routes } from "@/features/site/routes";
 import { ActionPanel } from "@/ui/workspace/action-panel";
-import { LinkCards } from "@/ui/workspace/link-cards";
+import { LinkCards } from "@/ui/link-cards";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { RecordSection } from "@/ui/workspace/record-section";
 import { Stats } from "@/ui/workspace/stats";

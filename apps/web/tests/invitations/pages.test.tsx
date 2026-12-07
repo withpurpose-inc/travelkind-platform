@@ -9,6 +9,9 @@ import { click, hrefs, render, texts, tones } from "../site/render";
 
 const actions = vi.hoisted(() => ({ inviteAnAdmin: vi.fn(), withdrawAnInvitation: vi.fn() }));
 const server = vi.hoisted(() => ({ requireRole: vi.fn(), hasRole: vi.fn(), list: vi.fn() }));
+const visitor = vi.hoisted(() => ({ currentVisitor: vi.fn() }));
+vi.mock("@/server/visitor", () => visitor);
+vi.mock("@/features/account/actions", () => ({ leave: vi.fn() }));
 vi.mock("@/app/admin/users/actions", () => actions);
 vi.mock("@/server/guard", () => ({ requireRole: server.requireRole, hasRole: server.hasRole }));
 vi.mock("@/server/services", () => ({
@@ -135,12 +138,25 @@ describe("the invitations that were made", () => {
 });
 
 describe("the page an invitation opens", () => {
+  const opened = async (status: "signed-out" | "signed-in") => {
+    const actor = { userId: "u1", roles: ["volunteer"], emailVerified: true };
+    visitor.currentVisitor.mockResolvedValue({ status, actor });
+    return render(await AcceptInvite());
+  };
+
   it("says what the invitation is for, and leads to signing in, taking nothing up itself", async () => {
-    const page = await render(<AcceptInvite />);
+    const page = await opened("signed-out");
     expect(texts(page, "h1")).toEqual([accept.title]);
     expect(page.textContent).toContain(accept.body);
     expect(hrefs(page, "a")).toEqual(["/", "/sign-in"]);
     expect(page.querySelector("form")).toBeNull();
+  });
+
+  it("offers someone signed in the way out first, in place of signing in", async () => {
+    const page = await opened("signed-in");
+    expect(page.textContent).toContain(accept.body);
+    expect(hrefs(page, "a")).toEqual(["/", "/volunteer"]);
+    expect(texts(page, "form button")).toEqual(["Sign out"]);
   });
 });
 

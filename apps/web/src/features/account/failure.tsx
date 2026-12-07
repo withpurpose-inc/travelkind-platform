@@ -6,16 +6,15 @@
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { PageFailure } from "@/features/site/page-failure";
 import { ACTION_STYLE } from "@/ui/action-style";
-import { SectionHeading } from "@/ui/section-heading";
+import { CentredPanel } from "@/ui/centred-panel";
 import { accountCopy } from "./copy";
 
 export function AccountFailure({ error }: Readonly<{ error: Error }>) {
   if (!unstable_isUnrecognizedActionError(error)) return <PageFailure error={error} />;
   const { title, body, reload } = accountCopy.stale;
   return (
-    <section className="page-column py-12 wide:py-16">
-      <SectionHeading level={1}>{title}</SectionHeading>
-      <p className="mb-6 max-w-152.5">{body}</p>
+    <CentredPanel title={title}>
+      <p className="mb-6">{body}</p>
       <button
         type="button"
         onClick={() => window.location.reload()}
@@ -23,6 +22,6 @@ export function AccountFailure({ error }: Readonly<{ error: Error }>) {
       >
         {reload}
       </button>
-    </section>
+    </CentredPanel>
   );
 }

@@ -1,5 +1,7 @@
-// What someone signed in is offered on the account pages: their areas, and the
-// way out.
+// What someone signed in is offered on the account pages in place of the way in:
+// their areas, and the way out. One with a role is sent past the pages that sign
+// in before they are made (server/area-gate.ts), so meets this on the page an
+// invitation opens.
 import { byRank, type Role } from "@travelkind/core";
 import { leave } from "@/features/account/actions";
 import { accountCopy } from "@/features/account/copy";
@@ -8,8 +10,10 @@ import { rolesCopy } from "@/features/roles/copy";
 import { routes } from "@/features/site/routes";
 import { currentVisitor } from "@/server/visitor";
 import { ActionLink } from "@/ui/action-link";
+import { SECONDARY_STYLE } from "@/ui/action-style";
+import { LinkCards } from "@/ui/link-cards";
 
-// What an account page offers in place of its form to anyone already signed in:
+// What an account page offers in place of the way in to anyone already signed in:
 // nothing for someone who is not.
 export async function signedInInstead() {
   const visitor = await currentVisitor();
@@ -22,31 +26,28 @@ type Props = Readonly<{ roles: ReadonlyArray<Role>; settingUp: boolean }>;
 
 function SignedIn({ roles, settingUp }: Props) {
   const { title, setUp, setUpLink, leave: label } = accountCopy.signedIn;
+  const areas = byRank(roles).map((role) => ({
+    href: AREAS[role].home,
+    label: rolesCopy.open(AREAS[role].title),
+  }));
   return (
-    <div className="mb-6">
+    <div>
       <h2 className="mb-6 text-heading-narrow font-medium leading-subheading">{title}</h2>
       {settingUp && (
         <>
-          <p className="mb-6 text-note">{setUp}</p>
-          <div className="mb-6">
+          <p className="mb-4 text-small">{setUp}</p>
+          <div className="mb-4">
             <ActionLink href={routes.secondStep}>{setUpLink}</ActionLink>
           </div>
         </>
       )}
-      <ul className="mb-6 flex flex-col gap-3">
-        {byRank(roles).map((role) => (
-          <li key={role}>
-            <ActionLink href={AREAS[role].home} prefetch={false}>
-              {rolesCopy.open(AREAS[role].title)}
-            </ActionLink>
-          </li>
-        ))}
-      </ul>
+      {areas.length > 0 && (
+        <div className="mb-4">
+          <LinkCards links={areas} />
+        </div>
+      )}
       <form action={leave}>
-        <button
-          type="submit"
-          className="tap-target w-full justify-center text-small text-link underline"
-        >
+        <button type="submit" className={`${SECONDARY_STYLE} w-full wide:w-auto`}>
           {label}
         </button>
       </form>

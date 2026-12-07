@@ -15,7 +15,7 @@ export const accountCopy = {
     secondStep: "Second step",
   },
   context: {
-    back: "← Back to homepage",
+    back: "Back to homepage",
     eyebrow: "Your TravelKind account",
     titleLines: ["Start with", "your purpose."],
     intro: "Find a placement that fits your expertise, or represent an organisation with a need.",
@@ -64,7 +64,7 @@ export const accountCopy = {
       "TravelKind Admin access is restricted to authorised staff. Admin accounts cannot be created here.",
   },
   code: {
-    back: "← Back to account entry",
+    back: "Back to account entry",
     title: "Enter your code",
     // Said to everyone alike, whether or not the address has an account.
     sentTo: (email: string) =>
@@ -88,6 +88,8 @@ export const accountCopy = {
     limited: `[Too many tries for now. Wait ${HOURS === 1 ? "an hour" : `${HOURS} hours`}, then try again.]`,
   },
   sending: "Sending…",
+  // Where a sign-in has got to, over its forms.
+  stages: { done: "[Done]", email: "[Your email]", code: "[Your code]" },
   signedIn: {
     title: "[You’re signed in]",
     setUp: "[Set up your second step to open your pages.]",
@@ -104,6 +106,7 @@ export const accountCopy = {
       backupLabel: "[Backup code]",
       backupSubmit: "[Use backup code]",
       again: "[Sign in again]",
+      backupSummary: "[Use a backup code instead]",
     },
     setUp: {
       body: "[Admins sign in with an authenticator app as well as a code. Set it up now: it takes a minute.]",

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { accountCopy } from "@/features/account/copy";
+import { SignInStages } from "@/features/account/stages";
 import { routes } from "@/features/site/routes";
 import { pendingAddress } from "@/server/pending-sign-in";
 import { ActionLink } from "@/ui/action-link";
@@ -28,7 +29,8 @@ export default async function EnterCode() {
   }
   return (
     <StepPanel title={title} back={way}>
-      <p className="mb-6 text-small break-words">{sentTo(email)}</p>
+      <SignInStages at="code" />
+      <p className="mb-6 text-small">{sentTo(email)}</p>
       <CodeForm />
       <p className="mt-5 border-t border-line pt-4 text-note">
         {noCode}{" "}
