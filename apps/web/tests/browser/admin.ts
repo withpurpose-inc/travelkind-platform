@@ -9,7 +9,8 @@ const { setUp } = copy.secondStep;
 
 export const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
 // The address an authenticator app is given for a key, as the library makes it.
-const addressFor = (secret: string) => `otpauth://totp/test?secret=${secret}&digits=6&period=30`;
+export const addressFor = (secret: string) =>
+  `otpauth://totp/test?secret=${secret}&digits=6&period=30`;
 // A code that is not the one given.
 export const otherThan = (code: string) => `${code.slice(0, -1)}${(Number(code.at(-1)) + 1) % 10}`;
 
@@ -25,6 +26,8 @@ export async function newAdmin({ person, mail }: Visitor) {
 export async function start(page: Page) {
   await expect(page).toHaveURL(/\/second-step$/);
   await button(page, setUp.start).click();
+  // The key to type is set aside under the code to scan.
+  await page.getByText(setUp.typeInstead).click();
   const key = page.getByRole("definition");
   await expect(key).toBeVisible();
   const backupCodes = await page.getByRole("main").getByRole("listitem").allTextContents();

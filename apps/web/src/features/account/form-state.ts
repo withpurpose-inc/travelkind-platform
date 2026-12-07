@@ -1,3 +1,4 @@
+import type { QrPicture } from "@/ui/qr-code";
 import type { SetupShown } from "./second-step-setup";
 
 // What a sign-in form is told after it has been sent.
@@ -13,6 +14,8 @@ export type FormState = Readonly<{
   sent?: boolean;
   // The second step being set up, which has to stay in view until it is confirmed.
   setup?: SetupShown;
+  // Its address as a code to scan.
+  qr?: QrPicture;
 }>;
 
 export const NOTHING_SENT: FormState = {};

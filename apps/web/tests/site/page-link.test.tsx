@@ -3,6 +3,7 @@
 import type Link from "next/link";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HandoffLink } from "@/ui/handoff-link";
 import { followLink, PageLink } from "@/ui/page-link";
 import { readSource, sources } from "../brand/css";
 import { click, render, visit } from "./render";
@@ -117,6 +118,20 @@ describe("any other link", () => {
   });
 });
 
+describe("HandoffLink", () => {
+  it.each(["otpauth://totp/x?secret=A", "data:text/plain,a"])("leads to %s", async (href) => {
+    const page = await render(<HandoffLink href={href}>Go</HandoffLink>);
+    expect(page.querySelector("a")?.getAttribute("href")).toBe(href);
+  });
+
+  it.each(["/sign-in", "https://example.test", "#about", "javascript:alert(1)"])(
+    "makes no link to %s",
+    (href) => {
+      expect(() => HandoffLink({ href })).toThrow("PageLink");
+    },
+  );
+});
+
 describe("PageLink", () => {
   it("applies the rules when clicked and keeps the caller's handler", async () => {
     visit(`${SITE}/#about`);
@@ -136,6 +151,7 @@ describe("PageLink", () => {
     const own = components.filter((file) =>
       /from ["']next\/link["']|<a[\s>]/.test(readSource(file)),
     );
-    expect(own).toEqual(["ui/page-link.tsx"]);
+    // The other makes only links that lead to no page, and refuses the rest.
+    expect(own.sort()).toEqual(["ui/handoff-link.tsx", "ui/page-link.tsx"]);
   });
 });

@@ -1,12 +1,7 @@
 // The stages of a journey, in order: which are behind, and which is now.
+import { StepMark, type MarkState } from "./step-mark";
 
-export type Step = Readonly<{ title: string; state: "done" | "current" | "upcoming" }>;
-
-const MARKS: Readonly<Record<Step["state"], string>> = {
-  done: "border-status-positive bg-status-positive text-status-positive-ink",
-  current: "border-action bg-action text-action-ink",
-  upcoming: "border-line-strong",
-};
+export type Step = Readonly<{ title: string; state: MarkState }>;
 
 type Props = Readonly<{
   steps: ReadonlyArray<Step>;
@@ -25,12 +20,7 @@ export function Steps({ steps, done, across = false }: Props) {
           aria-current={state === "current" ? "step" : undefined}
           className="flex gap-3"
         >
-          <span
-            aria-hidden="true"
-            className={`grid size-7 shrink-0 place-items-center rounded-pill border text-caption font-semibold ${MARKS[state]}`}
-          >
-            {state === "done" ? "✓" : at + 1}
-          </span>
+          <StepMark state={state}>{state === "done" ? "✓" : at + 1}</StepMark>
           <span
             className={`min-w-0 pt-0.5 text-note ${state === "current" ? "font-semibold" : ""}`}
           >

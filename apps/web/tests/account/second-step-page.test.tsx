@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SecondStep from "@/app/(auth)/second-step/page";
 import { accountCopy } from "@/features/account/copy";
+import { BACKUP_FILE } from "@/features/account/second-step-setup";
 import { click, hrefs, render, texts } from "../site/render";
 import { alerts, buttons, field, send } from "./page-helpers";
 
@@ -115,17 +116,35 @@ describe("the second step page", () => {
     });
   });
 
-  it("shows the key, the backup codes and a way to confirm, once started", async () => {
+  const qr = { size: 21, path: "M1 1L2 1L2 2Z" };
+
+  it("shows the code to scan, the backup codes and a way to confirm, once started", async () => {
+    const uri = "otpauth://totp/x?secret=KEY123";
     actions.setUpSecondStep.mockResolvedValueOnce({
-      setup: { uri: "otpauth://totp/x?secret=KEY123", backupCodes: ["one-1", "two-2"] },
+      setup: { uri, backupCodes: ["one-1", "two-2"] },
+      qr,
     });
     const page = await owing();
     await send(page);
-    expect(texts(page, "h2")).toEqual([
+    expect(texts(page, "h2 span:last-child")).toEqual([
       secondStep.setUp.keyTitle,
       secondStep.setUp.backupTitle,
       secondStep.setUp.confirmTitle,
     ]);
+    expect(page.querySelector('svg[role="img"]')?.getAttribute("aria-label")).toBe(
+      secondStep.setUp.qrLabel,
+    );
+    expect(page.querySelector("svg path")?.getAttribute("d")).toBe(qr.path);
+    expect(hrefs(page, "a")).toContain(uri);
+    // The typed key is the fallback, set aside until it is wanted.
+    const aside = page.querySelector("details")!;
+    expect(aside.open).toBe(false);
+    expect(texts(aside, "summary span")[0]).toBe(secondStep.setUp.typeInstead);
+    expect(texts(aside, "button")).toEqual([secondStep.setUp.copyKey]);
+    const download = page.querySelector("a[download]")!;
+    expect(download.getAttribute("download")).toBe(BACKUP_FILE);
+    expect(decodeURIComponent(download.getAttribute("href")!)).toContain("one-1\ntwo-2\n");
+    expect(texts(page, "button")).toContain(secondStep.setUp.copyCodes);
     expect(texts(page, "dt")).toEqual([secondStep.setUp.keyLabel]);
     expect(texts(page, "dd")).toEqual(["KEY123"]);
     expect(texts(page, "ul li")).toEqual(["one-1", "two-2"]);
@@ -136,13 +155,13 @@ describe("the second step page", () => {
   it("keeps showing them after a code that was refused, and says so", async () => {
     const setup = { uri: "otpauth://totp/x?secret=KEY123", backupCodes: ["one-1"] };
     actions.setUpSecondStep
-      .mockResolvedValueOnce({ setup })
-      .mockResolvedValueOnce({ error: "setupCode", setup });
+      .mockResolvedValueOnce({ setup, qr })
+      .mockResolvedValueOnce({ error: "setupCode", setup, qr });
     const page = await owing();
     await send(page);
-    await send(page, 0, { code: "000000" });
+    await send(page, buttons(page).length - 1, { code: "000000" });
     const [before, sent] = actions.setUpSecondStep.mock.calls[1];
-    expect(before).toEqual({ setup });
+    expect(before).toEqual({ setup, qr });
     expect(Object.fromEntries(sent)).toEqual({ intent: "confirm", code: "000000" });
     expect(alerts(page)).toEqual([accountCopy.errors.setupCode]);
     expect(page.textContent).toContain("KEY123");

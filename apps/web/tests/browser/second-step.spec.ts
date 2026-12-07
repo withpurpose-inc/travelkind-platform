@@ -1,12 +1,15 @@
 // The Admin's second step (docs/02, ADR-03): set up once, then asked for at each
 // sign-in, and a sign-in code alone opens nothing.
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { SECOND_STEP } from "@travelkind/core";
 import { authenticatorCode } from "../../../../tools/authenticator";
+import { BACKUP_FILE } from "../../src/features/account/second-step-setup";
 import { alert, AREAS, button, copy, emailField, expect, test } from "./account";
 import { violations } from "./fixtures";
-import { field, newAdmin, otherThan, setUpSecondStep, start } from "./admin";
+import { addressFor, field, newAdmin, otherThan, setUpSecondStep, start } from "./admin";
 import type { Visitor } from "./people";
+import { scan } from "./scan";
 
 const { setUp, enter } = copy.secondStep;
 // Signs in again with an emailed code, as far as the second step.
@@ -88,6 +91,38 @@ test.describe("setting up the second step", () => {
     await field(page, setUp.confirmLabel).fill(authenticatorCode(uri));
     await button(page, setUp.confirmSubmit).click();
     await person.signedIn("admin");
+  });
+
+  test("shows a code to scan that holds what the app is given", async ({ page, mail, person }) => {
+    await newAdmin({ person, mail });
+    const { secret } = await start(page);
+    const link = page.getByRole("link", { name: setUp.openApp });
+    const address = String(await link.getAttribute("href"));
+    expect(new URL(address).searchParams.get("secret")).toBe(secret);
+    const picture = await page.getByRole("img", { name: setUp.qrLabel }).screenshot();
+    expect(await scan(picture)).toEqual([address]);
+  });
+
+  test("lets the backup codes be saved as a file, or copied", async ({
+    page,
+    mail,
+    person,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await newAdmin({ person, mail });
+    const { secret, backupCodes } = await start(page);
+    const held = () => page.evaluate(() => navigator.clipboard.readText());
+    const coming = page.waitForEvent("download");
+    await page.getByRole("link", { name: setUp.download }).click();
+    const download = await coming;
+    expect(download.suggestedFilename()).toBe(BACKUP_FILE);
+    expect(await readFile(await download.path(), "utf8")).toBe(`${backupCodes.join("\n")}\n`);
+    await button(page, setUp.copyCodes).click();
+    await expect(page.getByRole("status").filter({ hasText: setUp.copied })).toBeVisible();
+    expect(await held()).toBe(backupCodes.join("\n"));
+    await button(page, setUp.copyKey).click();
+    await expect.poll(held).toBe(secret);
   });
 
   test("keeps the key in view after a code that was refused", async ({ page, mail, person }) => {
@@ -185,8 +220,18 @@ test.describe("an Admin who has set it up", () => {
 test.describe("with scripts off", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("the key is shown once set up is started", async ({ page, mail, person }) => {
+  test("sets it up, with no button that could not copy", async ({ page, mail, person }) => {
     await newAdmin({ person, mail });
-    await start(page);
+    await expect(page).toHaveURL(/\/second-step$/);
+    await button(page, setUp.start).click();
+    await expect(page.getByRole("img", { name: setUp.qrLabel })).toBeVisible();
+    await expect(page.getByRole("link", { name: setUp.download })).toBeVisible();
+    await page.getByText(setUp.typeInstead).click();
+    const secret = String(await page.getByRole("definition").textContent());
+    await expect(button(page, setUp.copyKey)).toHaveCount(0);
+    await expect(button(page, setUp.copyCodes)).toHaveCount(0);
+    await field(page, setUp.confirmLabel).fill(authenticatorCode(addressFor(secret)));
+    await button(page, setUp.confirmSubmit).click();
+    await person.signedIn("admin");
   });
 });

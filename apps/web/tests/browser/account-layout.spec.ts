@@ -3,7 +3,7 @@
 import type { Page } from "@playwright/test";
 import { DESKTOP, PHONE } from "../../playwright.config";
 import { codeField, copy, emailField, expect, newAddress, test } from "./account";
-import { newAdmin } from "./admin";
+import { newAdmin, start } from "./admin";
 import { focused, sideways, tooSmall } from "./fixtures";
 
 const NARROWEST = { width: 280, height: 800 };
@@ -22,7 +22,7 @@ async function fits(page: Page) {
 // What is tapped or typed into in the page's own part.
 const controls = (page: Page) =>
   page.locator(
-    'main :is(a, button, input:not([type="radio"], [type="hidden"]), label:has(input[type="radio"])):visible',
+    'main :is(a, button, summary, input:not([type="radio"], [type="hidden"]), label:has(input[type="radio"])):visible',
   );
 
 async function sized(page: Page, count: number) {
@@ -80,6 +80,38 @@ test("someone signed in who is not sent on is offered what there is, large enoug
   await fits(page);
   // Back, setting up and the way out.
   await sized(page, 3);
+});
+
+test("setting up the second step fits narrow screens, with controls large enough", async ({
+  page,
+  mail,
+  person,
+}, testInfo) => {
+  await newAdmin({ person, mail });
+  await start(page);
+  await fits(page);
+  // The code to scan stays square where large text leaves it too little room.
+  await page.setViewportSize(NARROWEST);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  const code = await page.getByRole("img", { name: copy.secondStep.setUp.qrLabel }).boundingBox();
+  expect(Math.abs(code!.width - code!.height)).toBeLessThan(1);
+  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+  // Back, the way to open the app, the key's part and its copy, downloading and
+  // copying the codes, the code and its button.
+  await sized(page, 8);
+  // The mark of the part that opens stands beside its words, however they wrap.
+  await page.setViewportSize(PHONE);
+  const summary = page.locator("summary");
+  const words = await summary.getByText(copy.secondStep.setUp.typeInstead).boundingBox();
+  const mark = await summary.locator('[aria-hidden="true"]').boundingBox();
+  expect(mark!.y).toBeLessThan(words!.y + words!.height);
+  for (const [name, size] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
+    await page.setViewportSize(size);
+    await testInfo.attach(`second-step-${name}`, {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: "image/png",
+    });
+  }
 });
 
 test("the stages of signing in stand side by side over the form", async ({ page, person }) => {

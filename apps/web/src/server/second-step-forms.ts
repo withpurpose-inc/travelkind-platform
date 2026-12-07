@@ -10,6 +10,7 @@ import { arrival } from "./arrival";
 import { requestClient } from "./client-address";
 import { textOf } from "./form-text";
 import { forgetPending, readPending } from "./pending-sign-in";
+import { qrPicture } from "./qr-picture";
 import { getServices } from "./services";
 import { keepCookies, sentCookies } from "./session-cookies";
 
@@ -38,6 +39,10 @@ export async function submitSecondStep(form: FormData): Promise<FormState> {
 const shownBefore = (before: FormState): SetupShown | undefined =>
   isSetupShown(before.setup) ? before.setup : undefined;
 
+// What is shown of a setup. The code to scan is drawn afresh each time: what a
+// form sends back is not shown as it came.
+const showing = (setup: SetupShown) => ({ setup, qr: qrPicture(setup.uri) });
+
 // Starting to set the step up, and then confirming it, by the one form.
 export async function submitSecondStepSetup(before: FormState, form: FormData): Promise<FormState> {
   const client = await requestClient();
@@ -48,14 +53,14 @@ export async function submitSecondStepSetup(before: FormState, form: FormData): 
     if (result.outcome === "limited") return { error: "limited" };
     if (result.outcome === "refused") return { error: "setup" };
     const { setupUri: uri, backupCodes } = result.setup;
-    return { setup: { uri, backupCodes } };
+    return showing({ uri, backupCodes });
   }
   const shown = shownBefore(before);
   if (!shown) return {};
   const result = await account().confirmSecondStep(sent, textOf(form, "code"), client);
   if (result.outcome === "denied") redirect(routes.secondStep);
-  if (result.outcome === "limited") return { error: "limited", setup: shown };
-  if (result.outcome === "refused") return { error: "setupCode", setup: shown };
+  if (result.outcome === "limited") return { error: "limited", ...showing(shown) };
+  if (result.outcome === "refused") return { error: "setupCode", ...showing(shown) };
   await keepCookies(result.cookies);
   const pending = await readPending();
   await forgetPending();

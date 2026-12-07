@@ -53,7 +53,7 @@ test.describe("inviting an Admin", () => {
     await person.enter(await mail.nextCode(guest));
     await expect(page).toHaveURL(/\/second-step$/);
     await button(page, setUp.start).click();
-    await expect(page.getByRole("definition")).toBeVisible();
+    await expect(page.getByRole("img", { name: setUp.qrLabel })).toBeVisible();
   });
 
   test("tells someone signed in already to sign out first", async ({ page, mail, person }) => {

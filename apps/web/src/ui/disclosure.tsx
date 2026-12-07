@@ -24,7 +24,8 @@ export function Disclosure({ summary, aside, open = false, children }: Props) {
       <summary
         className={`tap-target flex w-full cursor-pointer flex-wrap justify-between gap-3 px-5 py-3 text-small font-semibold hover:bg-sunken ${PANEL}`}
       >
-        <span className="mr-auto min-w-0">{summary}</span>
+        {/* Wraps its own words, so the mark stays beside them. */}
+        <span className="min-w-0 flex-1 basis-40">{summary}</span>
         {aside}
         <span
           aria-hidden="true"

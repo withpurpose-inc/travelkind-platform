@@ -1,6 +1,7 @@
 // What the second step's forms do when they are sent.
 import { account } from "./forms-mocks";
 import { describe, expect, it } from "vitest";
+import { qrPicture } from "@/server/qr-picture";
 import { submitSecondStep, submitSecondStepSetup } from "@/server/second-step-forms";
 import { CLIENT, cookie, formWith, goesTo, kept, pending } from "./forms-support";
 import { request } from "./request";
@@ -78,7 +79,10 @@ describe("setting the second step up", () => {
       outcome: "started",
       setup: { setupUri: SHOWN.uri, backupCodes: SHOWN.backupCodes },
     });
-    await expect(submitSecondStepSetup({}, start())).resolves.toEqual({ setup: SHOWN });
+    await expect(submitSecondStepSetup({}, start())).resolves.toEqual({
+      setup: SHOWN,
+      qr: qrPicture(SHOWN.uri),
+    });
     expect(account.startSecondStep).toHaveBeenCalledWith(
       expect.objectContaining({ session: "old" }),
       CLIENT,
@@ -114,9 +118,12 @@ describe("setting the second step up", () => {
   ])("says why not when confirming is %s, and shows what it showed", async (outcome, error) => {
     pending(WAITING);
     account.confirmSecondStep.mockResolvedValue({ outcome });
-    await expect(submitSecondStepSetup(before, confirm())).resolves.toEqual({
+    // The code to scan is drawn again, whatever came back as one.
+    const forged = { ...before, qr: { size: 1, path: "M0 0" } };
+    await expect(submitSecondStepSetup(forged, confirm())).resolves.toEqual({
       error,
       setup: SHOWN,
+      qr: qrPicture(SHOWN.uri),
     });
     expect(request.set).toEqual([]);
     expect(kept()).toBe(WAITING);
