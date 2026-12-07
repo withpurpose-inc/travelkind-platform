@@ -24,9 +24,11 @@ function cleanAddress(address: string): string {
 }
 
 // An email address. In a web address its "@" may be written as %40. An
-// apostrophe may be part of a name, but a quote before one is not.
+// apostrophe may be part of a name, but a quote before one is not. What follows
+// the "@" ends at the next one, however it is written: otherwise a text of many
+// %40s is read to the end from every one of them, which takes seconds.
 const EMAIL =
-  /[^\s<>()[\]"',;:\\/=@][^\s<>()[\]",;:\\/=@]{0,127}(?:@|%40)[^\s<>()[\]"',;:\\/@]{1,253}\.[a-z]{2,24}/gi;
+  /[^\s<>()[\]"',;:\\/=@][^\s<>()[\]",;:\\/=@]{0,127}(?:@|%40)(?:(?!%40)[^\s<>()[\]"',;:\\/@]){1,253}\.[a-z]{2,24}/gi;
 
 // Applied in this order. Every repeat that could be tried from many places in a
 // text has a limit: without one, a long text takes time by its length squared.

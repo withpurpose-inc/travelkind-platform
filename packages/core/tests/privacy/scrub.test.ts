@@ -11,6 +11,11 @@ describe("scrubbing text", () => {
       "GET /people/jo%40example.test failed",
       "GET /people/[email] failed",
     ],
+    [
+      "an address whose name holds an encoded @ as well",
+      "GET /people/jo%40home%40example.test failed",
+      "GET /people/[email] failed",
+    ],
     ["a quoted address", "no such user 'jo@example.test'", "no such user '[email]'"],
     [
       "a database password",
@@ -109,6 +114,7 @@ describe("scrubbing a long text", () => {
     ["letters", "a".repeat(200_000)],
     ["dotted letters", "a.".repeat(100_000)],
     ["dots after an @", `a@${"b.".repeat(100_000)}1`],
+    ["encoded @s one after another", "a%40".repeat(50_000)],
     // A file name is no token, which is only learnt at its dot.
     ["a long file name", `https://app.test/${"a1".repeat(100_000)}.js`],
     ["a failed query's values", `params: ${"a\n".repeat(100_000)}`],
