@@ -2,6 +2,7 @@
 // public pages, and the way to the header's links at either width.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
+import { unexplained } from "./complaints";
 
 declare global {
   interface Window {
@@ -33,7 +34,7 @@ export const test = base.extend<Fixtures>({
       });
       context.on("weberror", (told) => found.push(String(told.error())));
       await provide(found);
-      expect(found.filter((told) => !expected.some((known) => known.test(told)))).toEqual([]);
+      expect(unexplained(found, expected)).toEqual([]);
     },
     { auto: true },
   ],
