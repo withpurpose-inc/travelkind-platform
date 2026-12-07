@@ -34,7 +34,13 @@ export const cookie = (name: string, value: string): Cookie => ({
 export const NEW_SESSION = cookie("session", "new");
 export const DROPPED = cookie("session", "");
 
-type Person = Readonly<{ email: string; roles?: Role[]; verified?: boolean; subject?: string }>;
+type Person = Readonly<{
+  email: string;
+  roles?: Role[];
+  verified?: boolean;
+  subject?: string;
+  name?: string;
+}>;
 
 function stubProvider(accounts: Map<string, string>) {
   return {
@@ -67,10 +73,10 @@ export function inMemory(...people: Person[]) {
   const roles = new Map<string, Role[]>();
   const links = new Map<string, string>();
   const accounts = new Map<string, string>();
-  people.forEach(({ email, roles: held = [], verified = true, subject }, index) => {
+  people.forEach(({ email, roles: held = [], verified = true, subject, name }, index) => {
     const id = `u${index + 1}`;
     const emailVerifiedAt = verified ? NOW : undefined;
-    saved.set(id, { id, version: 1, createdAt: NOW, email, emailVerifiedAt });
+    saved.set(id, { id, version: 1, createdAt: NOW, email, emailVerifiedAt, name });
     roles.set(id, held);
     if (!subject) return;
     links.set(subject, id);
@@ -99,6 +105,11 @@ export function inMemory(...people: Person[]) {
       if (read.emailVerifiedAt) return;
       if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();
       saved.set(read.id, { ...read, version: read.version + 1, emailVerifiedAt: NOW });
+    },
+    async setName(context, read, name) {
+      handles.stateOf(context);
+      if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();
+      saved.set(read.id, { ...read, version: read.version + 1, name });
     },
     async rolesOf(context, id) {
       handles.stateOf(context);

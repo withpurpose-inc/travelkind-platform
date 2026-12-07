@@ -41,6 +41,13 @@ export const createUserRepository = (): UserRepository => ({
       values: { emailVerifiedAt: sql`now()` },
     });
   },
+  async setName(context, read, name) {
+    await updateVersioned(sessionOf(context), user, {
+      id: read.id,
+      readVersion: read.version,
+      values: { name: name ?? null },
+    });
+  },
   async rolesOf(context, userId) {
     const held = await sessionOf(context)
       .select({ role: userRole.role })

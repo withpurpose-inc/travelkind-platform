@@ -135,3 +135,51 @@ describe("an Admin setting the second step up", () => {
     ]);
   });
 });
+
+describe("the name an Admin may give with the code", () => {
+  const confirming = (name?: string) => {
+    const memory = signedIn();
+    if (name) memory.saved.set("u1", { ...memory.saved.get("u1")!, name });
+    memory.auth.confirmSecondStep.mockResolvedValueOnce([FRESH]);
+    return memory;
+  };
+  const confirm = (memory: Memory, given: string) =>
+    confirmSecondStep(memory)(SENT, "123456", CLIENT, given);
+  const actions = (memory: Memory) => memory.events.map(({ action }) => action);
+
+  it("is kept once the code is right, and recorded without the name in it", async () => {
+    const memory = confirming();
+    await expect(confirm(memory, "  Ada   Obi ")).resolves.toMatchObject({ outcome: "confirmed" });
+    expect(memory.saved.get("u1")?.name).toBe("Ada Obi");
+    expect(actions(memory)).toEqual(["user.second_step_set_up", "user.name_changed"]);
+    expect(JSON.stringify(memory.events)).not.toContain("Ada");
+  });
+
+  it("is not kept when the code is wrong: it is no way past the step", async () => {
+    const memory = signedIn();
+    await expect(confirm(memory, "Ada Obi")).resolves.toEqual({ outcome: "refused" });
+    expect(memory.saved.get("u1")?.name).toBeUndefined();
+    expect(memory.events).toEqual([]);
+  });
+
+  it("is refused before the code is tried when it can't be a name", async () => {
+    const memory = confirming();
+    await expect(confirm(memory, "a".repeat(121))).resolves.toEqual({ outcome: "invalid-name" });
+    expect(memory.auth.confirmSecondStep).not.toHaveBeenCalled();
+    expect(memory.counted).toEqual([]);
+  });
+
+  it.each(["", "   "])("may be left blank: %j", async (given) => {
+    const memory = confirming();
+    await confirm(memory, given);
+    expect(memory.saved.get("u1")?.name).toBeUndefined();
+    expect(actions(memory)).toEqual(["user.second_step_set_up"]);
+  });
+
+  it("never replaces a name they have", async () => {
+    const memory = confirming("Kept Name");
+    await confirm(memory, "Another");
+    expect(memory.saved.get("u1")?.name).toBe("Kept Name");
+    expect(actions(memory)).toEqual(["user.second_step_set_up"]);
+  });
+});

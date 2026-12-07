@@ -6,12 +6,13 @@ import { accountUser } from "./account-user";
 import type { AccountDependencies } from "./dependencies";
 
 export type CurrentSession =
-  // The address is for showing the person which account they are in. No rule
-  // reads it: those go by the actor.
-  | Readonly<{ status: "signed-in"; actor: Actor; email: string }>
+  // The address and name are for showing the person which account they are in.
+  // No rule reads them: those go by the actor.
+  | Readonly<{ status: "signed-in"; actor: Actor; email: string; name?: string }>
   // An Admin who has no second step yet may only set it up, and so is given no
   // actor that anything else would accept.
-  | Readonly<{ status: "second-step-setup"; userId: string }>
+  // `named` says whether their name is still to be asked for.
+  | Readonly<{ status: "second-step-setup"; userId: string; named: boolean }>
   // With the cookies of a session just ended, to be dropped.
   | Readonly<{ status: "signed-out"; cookies: ReadonlyArray<Cookie> }>;
 
@@ -26,8 +27,8 @@ export function currentSession(dependencies: AccountDependencies) {
       if (found.outcome !== "user") return undefined;
       // The session came of a code sent to the address.
       await users.markEmailVerified(context, found.user);
-      const { id, email: address } = found.user;
-      return { id, email: address, roles: await users.rolesOf(context, id) };
+      const { id, email: address, name } = found.user;
+      return { id, email: address, name, roles: await users.rolesOf(context, id) };
     });
 
   return async (sent: SentCookies): Promise<CurrentSession> => {
@@ -45,12 +46,15 @@ export function currentSession(dependencies: AccountDependencies) {
       // longer.
       const age = now().getTime() - session.signedInAt.getTime();
       if (age >= signInSeconds(user.roles) * 1000) return end();
-      if (!session.secondStepSetUp) return { status: "second-step-setup", userId: user.id };
+      if (!session.secondStepSetUp) {
+        return { status: "second-step-setup", userId: user.id, named: user.name !== undefined };
+      }
     }
     return {
       status: "signed-in",
       actor: { userId: user.id, roles: user.roles, emailVerified: true },
       email: user.email,
+      name: user.name,
     };
   };
 }

@@ -96,8 +96,9 @@ test("setting up the second step fits narrow screens, with controls large enough
   expect(Math.abs(code!.width - code!.height)).toBeLessThan(1);
   await page.evaluate(() => (document.documentElement.style.fontSize = ""));
   // Back, the way to open the app, the key's part and its copy, downloading and
-  // copying the codes, the code and its button.
-  await sized(page, 8);
+  // copying the codes, the name an Admin without one is asked, the code and its
+  // button.
+  await sized(page, 9);
   // The mark of the part that opens stands beside its words, however they wrap.
   await page.setViewportSize(PHONE);
   const summary = page.locator("summary");

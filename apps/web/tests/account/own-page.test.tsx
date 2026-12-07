@@ -7,6 +7,7 @@ import { render, texts } from "../site/render";
 
 const visitor = vi.hoisted(() => vi.fn());
 const ownAccount = vi.hoisted(() => vi.fn());
+vi.mock("@/app/account/actions", () => ({ saveOwnName: vi.fn() }));
 vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
 vi.mock("@/server/services", () => ({ getServices: () => ({ account: { ownAccount } }) }));
 vi.mock("next/navigation", () => ({
@@ -32,6 +33,7 @@ beforeEach(() => {
   ownAccount.mockResolvedValue({
     email: "person@example.test",
     joinedAt: new Date("2026-12-01T23:30:00Z"),
+    version: 2,
   });
 });
 
@@ -53,9 +55,33 @@ describe("a person's account page", () => {
     expect(details(await open())).toContain("Second step: Set up");
   });
 
-  it("says so where no role is held", async () => {
+  it("offers the name to anyone with a role", async () => {
+    signedIn("volunteer");
+    const page = await open();
+    expect(page.querySelector<HTMLInputElement>('input[name="version"]')?.value).toBe("2");
+    const field = page.querySelector<HTMLInputElement>('input[name="name"]')!;
+    expect([field.value, field.autocomplete, field.required]).toEqual(["", "name", false]);
+    expect(texts(page, "label")).toEqual(["Full name"]);
+    expect(page.querySelector('[role="alert"], [role="status"]')).toBeNull();
+  });
+
+  it("shows the name there is", async () => {
+    signedIn("volunteer");
+    ownAccount.mockResolvedValue({
+      email: "person@example.test",
+      name: "Ada Obi",
+      joinedAt: new Date(0),
+      version: 4,
+    });
+    const page = await open();
+    expect(page.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe("Ada Obi");
+  });
+
+  it("says so where no role is held, and offers no name to change", async () => {
     signedIn();
-    expect(details(await open())).toContain("Roles: None");
+    const page = await open();
+    expect(details(page)).toContain("Roles: None");
+    expect(page.querySelector("form")).toBeNull();
   });
 
   it.each([

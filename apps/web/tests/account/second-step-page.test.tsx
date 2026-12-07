@@ -35,7 +35,7 @@ describe("the second step page", () => {
     await click(buttons(page)[button]);
   }
   const waiting = () => showing({ status: "signed-out", cookies: [] }, { secondStep: true });
-  const owing = () => showing({ status: "second-step-setup", userId: "one" });
+  const owing = (named = true) => showing({ status: "second-step-setup", userId: "one", named });
 
   it("asks a sign-in that waits for a code from the app, or a backup code", async () => {
     actions.passSecondStep.mockResolvedValue({});
@@ -150,6 +150,36 @@ describe("the second step page", () => {
     expect(texts(page, "ul li")).toEqual(["one-1", "two-2"]);
     expect(page.querySelector('input[name="intent"]')).toMatchObject({ value: "confirm" });
     expect(field(page, "code")).toMatchObject({ required: true, inputMode: "numeric" });
+  });
+
+  it.each([
+    ["has no name", false, ["code", "name"]],
+    ["has one", true, ["code"]],
+  ])("asks for a name with the code of an Admin who %s", async (_, named, asked) => {
+    const setup = { uri: "otpauth://totp/x?secret=KEY123", backupCodes: ["one-1"] };
+    actions.setUpSecondStep.mockResolvedValueOnce({ setup, qr });
+    const page = await owing(named);
+    await send(page);
+    const form = page.querySelector('input[name="code"]')!.closest("form")!;
+    const fields = [...form.querySelectorAll<HTMLInputElement>("input:not([type=hidden])")];
+    expect(fields.map(({ name }) => name).sort()).toEqual(asked);
+    // Never one that has to be given.
+    expect(fields.filter(({ name }) => name === "name").every(({ required }) => !required)).toBe(
+      true,
+    );
+  });
+
+  it("marks the name, and keeps what was typed, when it can't be used", async () => {
+    const setup = { uri: "otpauth://totp/x?secret=KEY123", backupCodes: ["one-1"] };
+    actions.setUpSecondStep
+      .mockResolvedValueOnce({ setup, qr })
+      .mockResolvedValueOnce({ error: "name", name: "Ada", setup, qr });
+    const page = await owing(false);
+    await send(page);
+    await send(page, buttons(page).length - 1, { code: "000000" });
+    expect(alerts(page)).toEqual([accountCopy.errors.name]);
+    const marked = page.querySelector<HTMLInputElement>('[aria-invalid="true"]')!;
+    expect([marked.name, marked.value]).toEqual(["name", "Ada"]);
   });
 
   it("keeps showing them after a code that was refused, and says so", async () => {

@@ -105,3 +105,13 @@ describe("the way to a person's own account", () => {
     expect(who(shown)).toBe(`Signed in as${EMAIL}`);
   });
 });
+
+it("tells a person's name with their address, once they have one", async () => {
+  visitor.mockResolvedValue({
+    status: "signed-in",
+    actor: { roles: ["host_member"] },
+    email: EMAIL,
+    name: "Ada Obi",
+  });
+  expect(who(await open())).toBe(`Signed in asAda Obi${EMAIL}· Host`);
+});

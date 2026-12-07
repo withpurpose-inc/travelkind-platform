@@ -9,6 +9,7 @@ import { NOTHING_SENT } from "@/features/account/form-state";
 import { SETUP_INTENT } from "@/features/account/second-step-setup";
 import { CodeField } from "@/ui/form/code-field";
 import { useFormFault } from "@/ui/form/fault";
+import { TextField } from "@/ui/form/text-field";
 import { NumberedSection } from "@/ui/numbered-section";
 import { setUpSecondStep } from "../actions";
 import { ErrorMessage } from "./form-message";
@@ -18,7 +19,8 @@ import { SubmitButton } from "./submit-button";
 
 const { setUp } = accountCopy.secondStep;
 
-export function SecondStepSetup() {
+// `askName` is for an Admin the app has no name for.
+export function SecondStepSetup({ askName }: Readonly<{ askName: boolean }>) {
   const [state, send] = useActionState(setUpSecondStep, NOTHING_SENT);
   const fault = useFormFault(state.error);
   const { setup, qr } = state;
@@ -43,6 +45,15 @@ export function SecondStepSetup() {
       <NumberedSection number={3} title={setUp.confirmTitle}>
         <form action={send}>
           <input type="hidden" name="intent" value={SETUP_INTENT.confirm} />
+          {askName && (
+            <TextField
+              name="name"
+              label={accountCopy.own.nameOptional}
+              autoComplete="name"
+              defaultValue={state.name}
+              fault={fault.of("name")}
+            />
+          )}
           <CodeField
             name="code"
             label={setUp.confirmLabel}

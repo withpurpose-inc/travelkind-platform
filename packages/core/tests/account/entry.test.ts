@@ -36,7 +36,7 @@ describe.each(ROLES)("the %s area", (role) => {
   });
 
   it("asks an Admin who owes a second step to set it up", () => {
-    const owing = { status: "second-step-setup", userId: "one" } as const;
+    const owing = { status: "second-step-setup", userId: "one", named: false } as const;
     expect(entryTo(role, owing)).toEqual({ to: "second-step" });
   });
 });

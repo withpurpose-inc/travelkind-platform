@@ -107,6 +107,7 @@ describe("setting the second step up", () => {
       expect.objectContaining({ session: "old" }),
       "123456",
       CLIENT,
+      "",
     );
     expect(request.jar.get("session")).toBe("after");
     expect(kept()).toBeUndefined();
@@ -122,11 +123,31 @@ describe("setting the second step up", () => {
     const forged = { ...before, qr: { size: 1, path: "M0 0" } };
     await expect(submitSecondStepSetup(forged, confirm())).resolves.toEqual({
       error,
+      name: "",
       setup: SHOWN,
       qr: qrPicture(SHOWN.uri),
     });
     expect(request.set).toEqual([]);
     expect(kept()).toBe(WAITING);
+  });
+
+  it("passes on the name given, and keeps it in view when it can't be used", async () => {
+    pending(WAITING);
+    account.confirmSecondStep.mockResolvedValue({ outcome: "invalid-name" });
+    const form = formWith({ intent: "confirm", code: "123456", name: "Ada" });
+    await expect(submitSecondStepSetup(before, form)).resolves.toEqual({
+      error: "name",
+      name: "Ada",
+      setup: SHOWN,
+      qr: qrPicture(SHOWN.uri),
+    });
+    expect(account.confirmSecondStep).toHaveBeenCalledWith(
+      expect.anything(),
+      "123456",
+      CLIENT,
+      "Ada",
+    );
+    expect(request.set).toEqual([]);
   });
 
   it.each([["start"], ["confirm"]])(

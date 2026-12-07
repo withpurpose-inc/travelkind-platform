@@ -114,7 +114,11 @@ describe("an Admin's request", () => {
 
   it("may only set the second step up until it is", async () => {
     const current = setUp(holding("host_member", "admin"));
-    await expect(current()).resolves.toStrictEqual({ status: "second-step-setup", userId: "u1" });
+    await expect(current()).resolves.toStrictEqual({
+      status: "second-step-setup",
+      userId: "u1",
+      named: false,
+    });
   });
 
   it.each([true, false])(
@@ -143,5 +147,25 @@ describe("signing out", () => {
     const memory = inMemory();
     await expect(signOut(memory)(SENT)).resolves.toEqual([DROPPED]);
     expect(memory.auth.signOut).toHaveBeenCalledWith(SENT);
+  });
+});
+
+describe("the name of whoever a request is from", () => {
+  const named = (...roles: Role[]) => {
+    const memory = holding(...roles);
+    memory.saved.set("u1", { ...memory.saved.get("u1")!, name: "Ada Obi" });
+    return memory;
+  };
+
+  it("comes with a sign-in", async () => {
+    await expect(setUp(named("volunteer"))()).resolves.toMatchObject({ name: "Ada Obi" });
+  });
+
+  it("is only said to be there, to an Admin who owes the second step", async () => {
+    await expect(setUp(named("admin"))()).resolves.toStrictEqual({
+      status: "second-step-setup",
+      userId: "u1",
+      named: true,
+    });
   });
 });

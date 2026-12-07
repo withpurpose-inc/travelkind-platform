@@ -7,16 +7,18 @@ import { rolesCopy } from "./copy";
 
 type Props = Readonly<{
   email: string;
+  name?: string;
   // The area's name, where the person holds its role.
   area?: string;
   onAccountPage?: boolean;
 }>;
 
-export function SignedInAs({ email, area, onAccountPage = false }: Props) {
+export function SignedInAs({ email, name, area, onAccountPage = false }: Props) {
   return (
     <p className="flex basis-full flex-wrap items-center gap-x-2 text-caption wrap-anywhere wide:-mt-4 wide:justify-end">
       <span>{rolesCopy.signedInAs}</span>
-      <span className="font-semibold text-ink">{email}</span>
+      {name && <span className="font-semibold text-ink">{name}</span>}
+      <span className={name ? undefined : "font-semibold text-ink"}>{email}</span>
       {area && <span className="font-semibold text-link">· {area}</span>}
       {/* Not loaded ahead: once signed out it turns the visit away. */}
       <PageLink

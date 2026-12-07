@@ -186,3 +186,24 @@ describe("roles", () => {
     await expect(anyoneHolds("admin")).resolves.toBe(true);
   });
 });
+
+describe("setting a user's name", () => {
+  const setName = (read: Parameters<typeof users.setName>[1], name?: string) =>
+    database.run((context) => users.setName(context, read, name));
+
+  it("keeps it, or removes it, and moves the version each time", async () => {
+    const added = await addOne();
+    await setName(added, "Ada Obi");
+    const named = await find(added.id);
+    expect(named).toMatchObject({ name: "Ada Obi", version: 2 });
+    await setName(named!, undefined);
+    expect(await find(added.id)).toEqual({ ...added, version: 3 });
+  });
+
+  it("refuses one based on an older reading, and keeps what is there", async () => {
+    const added = await addOne();
+    await setName(added, "First");
+    await expect(setName(added, "Second")).rejects.toBeInstanceOf(StaleWriteError);
+    expect(await find(added.id)).toMatchObject({ name: "First", version: 2 });
+  });
+});

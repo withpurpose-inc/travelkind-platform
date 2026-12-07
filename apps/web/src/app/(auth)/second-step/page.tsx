@@ -18,7 +18,9 @@ export const instant = false;
 // it for a sign-in that waits for it, and otherwise nothing.
 async function offer() {
   const visitor = await currentVisitor();
-  if (visitor.status === "second-step-setup") return <SecondStepSetup />;
+  if (visitor.status === "second-step-setup") {
+    return <SecondStepSetup askName={!visitor.named} />;
+  }
   if (visitor.status === "signed-out" && (await readPending())?.secondStep) {
     return (
       <>

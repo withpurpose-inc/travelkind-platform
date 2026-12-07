@@ -1,10 +1,12 @@
 // A signed-in person's account page: how it is reached, what it tells, and who
 // is kept from it.
+import type { Page } from "@playwright/test";
+import { authenticatorCode } from "../../../../tools/authenticator";
 import { accountCopy } from "../../src/features/account/copy";
 import { rolesCopy } from "../../src/features/roles/copy";
-import { AREAS, copy, expect, test } from "./account";
-import { enrolledAdmin } from "./admin";
-import { drawnWell, heading, shown, tooSmall } from "./fixtures";
+import { AREAS, button, copy, expect, test } from "./account";
+import { enrolledAdmin, field, newAdmin, start } from "./admin";
+import { drawnWell, heading, shown, takenOver, tooSmall, visit } from "./fixtures";
 import { join } from "./people";
 
 const { own } = accountCopy;
@@ -59,3 +61,51 @@ for (const scripts of [true, false]) {
     });
   });
 }
+
+test("takes a name, shows it, and lets it be removed", async ({ page, mail, person }) => {
+  const email = await join({ person, mail });
+  await visit(page, "/account");
+  const name = page.getByRole("textbox", { name: own.nameLabel });
+  const header = shown(page, "body > header > p");
+  await name.fill("  Ada   Obi ");
+  await page.getByRole("button", { name: own.saveName }).click();
+  await expect(page.getByRole("status")).toHaveText(own.nameSaved);
+  await expect(name).toHaveValue("Ada Obi");
+  await expect(header).toContainText(`Ada Obi${email}`);
+  await page.reload();
+  await expect(name).toHaveValue("Ada Obi");
+  await takenOver(page);
+  await name.fill("");
+  await page.getByRole("button", { name: own.saveName }).click();
+  await expect(header).not.toContainText("Ada Obi");
+});
+
+test("won't write over a name saved in another tab", async ({ page, context, mail, person }) => {
+  await join({ person, mail });
+  await visit(page, "/account");
+  const other = await context.newPage();
+  await visit(other, "/account");
+  const save = async (on: Page, value: string) => {
+    await on.getByRole("textbox", { name: own.nameLabel }).fill(value);
+    await on.getByRole("button", { name: own.saveName }).click();
+  };
+  await save(other, "First Tab");
+  await expect(other.getByRole("status")).toHaveText(own.nameSaved);
+  await save(page, "Second Tab");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(own.nameErrors.stale);
+  await expect(shown(page, "body > header > p")).toContainText("First Tab");
+  // Having been told, they may save again.
+  await expect(page.getByRole("textbox", { name: own.nameLabel })).toHaveValue("Second Tab");
+  await page.getByRole("button", { name: own.saveName }).click();
+  await expect(shown(page, "body > header > p")).toContainText("Second Tab");
+});
+
+test("asks an Admin for a name as the second step is set up", async ({ page, mail, person }) => {
+  await newAdmin({ person, mail });
+  const { uri } = await start(page);
+  await page.getByRole("textbox", { name: own.nameOptional }).fill("Grace Admin");
+  await field(page, copy.secondStep.setUp.confirmLabel).fill(authenticatorCode(uri));
+  await button(page, copy.secondStep.setUp.confirmSubmit).click();
+  await person.signedIn("admin");
+  await expect(shown(page, "body > header > p")).toContainText("Grace Admin");
+});

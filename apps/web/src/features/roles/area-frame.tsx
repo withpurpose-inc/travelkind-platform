@@ -37,6 +37,7 @@ export async function AreaFrame({ role, children }: Props) {
         visitor.status === "signed-in" && (
           <SignedInAs
             email={visitor.email}
+            name={visitor.name}
             area={role && held.includes(role) ? AREAS[role].name : undefined}
             onAccountPage={!role}
           />

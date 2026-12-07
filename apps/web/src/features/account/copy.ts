@@ -7,6 +7,8 @@ import { SECOND_STEP, SIGN_IN_CODE, SIGN_IN_RATE_LIMITS } from "@travelkind/core
 const MINUTES = SIGN_IN_CODE.validSeconds / 60;
 const HOURS = SIGN_IN_RATE_LIMITS.codeRequest.fromClient.windowSeconds / 3600;
 
+const NAME_REFUSED = "[Why a name can’t be used — to be written.]";
+
 export const accountCopy = {
   titles: {
     signUp: "Create an account",
@@ -85,6 +87,7 @@ export const accountCopy = {
     setup: "[Setting up could not start. Reload the page and try again.]",
     setupCode:
       "[That code didn’t work. Enter the code your app shows now, and check the time on your device.]",
+    name: NAME_REFUSED,
     limited: `[Too many tries for now. Wait ${HOURS === 1 ? "an hour" : `${HOURS} hours`}, then try again.]`,
   },
   sending: "Sending…",
@@ -95,6 +98,15 @@ export const accountCopy = {
     eyebrow: "Account",
     title: "Your account",
     details: "Details",
+    nameTitle: "Your name",
+    nameLabel: "Full name",
+    nameOptional: "Full name (optional)",
+    saveName: "Save name",
+    nameSaved: "Saved",
+    nameErrors: {
+      name: NAME_REFUSED,
+      stale: "[This was changed elsewhere. Check it and save again.]",
+    },
     email: "Email",
     roles: "Roles",
     noRoles: "None",

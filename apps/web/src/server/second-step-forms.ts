@@ -57,10 +57,14 @@ export async function submitSecondStepSetup(before: FormState, form: FormData): 
   }
   const shown = shownBefore(before);
   if (!shown) return {};
-  const result = await account().confirmSecondStep(sent, textOf(form, "code"), client);
+  const name = textOf(form, "name");
+  const result = await account().confirmSecondStep(sent, textOf(form, "code"), client, name);
   if (result.outcome === "denied") redirect(routes.secondStep);
-  if (result.outcome === "limited") return { error: "limited", ...showing(shown) };
-  if (result.outcome === "refused") return { error: "setupCode", ...showing(shown) };
+  // What was typed of their name stays, whatever else was wrong.
+  const again = { name, ...showing(shown) };
+  if (result.outcome === "invalid-name") return { error: "name", ...again };
+  if (result.outcome === "limited") return { error: "limited", ...again };
+  if (result.outcome === "refused") return { error: "setupCode", ...again };
   await keepCookies(result.cookies);
   const pending = await readPending();
   await forgetPending();

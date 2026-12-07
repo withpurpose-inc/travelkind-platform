@@ -1,8 +1,10 @@
 // The Admin's second step, through the provider (docs/02, ADR-03). The provider
 // limits wrong tries for an account; these limits are the app's, on every call.
+import { typedName } from "../identity";
 import type { Cookie, SecondStepProof, SecondStepSetup, SentCookies } from "../ports";
 import type { AccountDependencies } from "./dependencies";
 import { admitAttempt } from "./limits";
+import { nameChanged } from "./name-changed";
 import { currentSession } from "./session";
 
 type Limited = Readonly<{ outcome: "limited" }>;
@@ -48,32 +50,48 @@ export function startSecondStep(dependencies: AccountDependencies) {
   };
 }
 
+// An Admin who has no name may give it with the code. It is kept only once the
+// code is right, so that it is no way past the step.
 export function confirmSecondStep(dependencies: AccountDependencies) {
-  const { auth, limiter, transaction, audit } = dependencies;
+  const { auth, limiter, transaction, audit, users } = dependencies;
   const current = currentSession(dependencies);
   return async (
     sent: SentCookies,
     code: string,
     client: string,
+    givenName = "",
   ): Promise<
-    Readonly<{ outcome: "confirmed"; cookies: ReadonlyArray<Cookie> }> | Denied | Refused | Limited
+    | Readonly<{ outcome: "confirmed"; cookies: ReadonlyArray<Cookie> }>
+    // Said before the code is tried, so that it is not spent on a form that
+    // has to be sent again.
+    | Readonly<{ outcome: "invalid-name" }>
+    | Denied
+    | Refused
+    | Limited
   > => {
     const session = await current(sent);
     if (session.status !== "second-step-setup") return DENIED;
     const { userId } = session;
+    const typed = typedName(givenName);
+    if (!typed.ok) return { outcome: "invalid-name" };
     const attempt = { client, person: userId };
     if (!(await admitAttempt(limiter, "secondStep", attempt))) return LIMITED;
     const cookies = await auth.confirmSecondStep(sent, code);
     if (!cookies) return REFUSED;
-    await transaction.run((context) =>
-      audit.record(context, {
-        actorRole: "admin",
-        actorUserId: userId,
+    const byThem = { actorRole: "admin", actorUserId: userId } as const;
+    await transaction.run(async (context) => {
+      await audit.record(context, {
+        ...byThem,
         action: "user.second_step_set_up",
         entityType: "user",
         entityId: userId,
-      }),
-    );
+      });
+      const user = await users.find(context, userId);
+      // A name they have already is not for this form to change.
+      if (!typed.name || !user || user.name !== undefined) return;
+      await users.setName(context, user, typed.name);
+      await audit.record(context, nameChanged(byThem, userId));
+    });
     return { outcome: "confirmed", cookies };
   };
 }

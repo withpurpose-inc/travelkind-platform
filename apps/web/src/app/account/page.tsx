@@ -1,4 +1,4 @@
-// A signed-in person's own details. Read only, for now.
+// A signed-in person's own details.
 import { ROLES } from "@travelkind/core";
 import type { Metadata } from "next";
 import { accountCopy } from "@/features/account/copy";
@@ -11,6 +11,7 @@ import { DetailsList } from "@/ui/details-list";
 import { Card } from "@/ui/workspace/card";
 import { NarrowPage } from "@/ui/workspace/narrow-page";
 import { PageHeader } from "@/ui/workspace/page-header";
+import { NameForm } from "./_components/name-form";
 
 const copy = accountCopy.own;
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: copy.title };
 
 export default async function Account() {
   const actor = await requireSignedIn(routes.account);
-  const { email, joinedAt } = await getServices().account.ownAccount(actor);
+  const { email, name, joinedAt, version } = await getServices().account.ownAccount(actor);
   const held = ROLES.filter((role) => actor.roles.includes(role));
   const details = [
     { term: copy.email, value: email },
@@ -30,6 +31,11 @@ export default async function Account() {
   return (
     <NarrowPage>
       <PageHeader eyebrow={copy.eyebrow} title={copy.title} />
+      {held.length > 0 && (
+        <Card title={copy.nameTitle}>
+          <NameForm name={name} version={version} />
+        </Card>
+      )}
       <Card title={copy.details}>
         <DetailsList details={details} />
       </Card>
