@@ -45,6 +45,22 @@ the release step, then the web server and the worker.
 | `SMTP_USER`, `SMTP_PASSWORD` | The Postmark server token, in both                        |
 | `SENTRY_DSN`                 | Optional                                                  |
 
+Staging uses one database account for everything. Before production, give the app
+an account of its own, which can't change or drop a table (docs/02 §4), by
+setting three:
+
+| Name                    | Value                                                    |
+| ----------------------- | -------------------------------------------------------- |
+| `OWNER_DATABASE_URL`    | The address with the account that owns the tables        |
+| `APP_DATABASE_PASSWORD` | `openssl rand -hex 32`, once                             |
+| `DATABASE_URL`          | The same address, as `travelkind_app` with that password |
+
+The release step makes `travelkind_app` and, on every deploy, gives it the rows of
+each table, so keep all three set. The owner needs the right to make roles. The
+password is used when the account is first made: to change it, change it in the
+database too (`ALTER ROLE travelkind_app PASSWORD '…'`). Roles belong to the whole
+Postgres server, so databases on one server share the account and its password.
+
 Staging emails whatever address is typed in. A new Postmark account may only
 email some addresses until it is approved.
 

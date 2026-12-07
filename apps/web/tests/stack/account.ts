@@ -45,25 +45,26 @@ export function describeTheAccount(stack: Stack) {
       });
     });
 
-    it("isn't made with a password nobody chose", async () => {
-      const made = stack.run(
-        ...["app-role", "env", "-u", "APP_DATABASE_PASSWORD"],
-        ...["psql", "-h", "postgres", "-U", "travelkind", "-d", "travelkind"],
-        ...["-v", "ON_ERROR_STOP=1", "-f", "/app-role.sql"],
+    const releaseGiven = (settings: Readonly<Record<string, string>>) =>
+      stack.compose(
+        ...["run", "--rm", "--no-deps"],
+        ...Object.entries(settings).flatMap(([name, value]) => ["--env", `${name}=${value}`]),
+        ...["release", "sh", "release.sh"],
       );
-      await expect(made).rejects.toMatchObject({
-        stderr: expect.stringContaining("Set APP_DATABASE_PASSWORD"),
+
+    it("can't make the release step", async () => {
+      await expect(releaseGiven({ DATABASE_URL: appAddress("postgres") })).rejects.toMatchObject({
+        stderr: expect.stringContaining("permission denied"),
       });
     });
 
-    it("can't make the release step", async () => {
-      const release = stack.compose(
-        ...["run", "--rm", "--no-deps", "--env"],
-        `DATABASE_URL=${appAddress("postgres")}`,
-        ...["release", "sh", "release.sh"],
-      );
-      await expect(release).rejects.toMatchObject({
-        stderr: expect.stringContaining("permission denied"),
+    it("is not what the release step signs in with, when it is told the owner", async () => {
+      const released = releaseGiven({
+        DATABASE_URL: appAddress("postgres"),
+        OWNER_DATABASE_URL: "postgresql://travelkind:travelkind@postgres:5432/travelkind",
+      });
+      await expect(released).resolves.toMatchObject({
+        stdout: expect.stringContaining("The app's database account is in place."),
       });
     });
 

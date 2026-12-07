@@ -67,12 +67,30 @@ describe("the Coolify deployment", () => {
     expect(Object.keys(web.environment).sort()).toEqual(others.sort());
   });
 
-  it("runs the release step once, with the database alone, before the others", async () => {
+  it("runs the release step once, with the database's settings alone, before the others", async () => {
     const { release, web, worker } = await services(STAGING);
-    expect(release.environment).toEqual({ DATABASE_URL: STAGING.DATABASE_URL });
+    expect(release.environment).toEqual({
+      DATABASE_URL: STAGING.DATABASE_URL,
+      OWNER_DATABASE_URL: "",
+      APP_DATABASE_PASSWORD: "",
+    });
     expect(release.restart).toBe("no");
     for (const service of [web, worker]) {
       expect(service.depends_on?.release.condition).toBe("service_completed_successfully");
+    }
+  });
+
+  it("tells the owner of the database, and the password, to the release step alone", async () => {
+    const own = {
+      OWNER_DATABASE_URL: "postgresql://owner:made-up@db.example.test/app",
+      APP_DATABASE_PASSWORD: "made-up-password",
+    };
+    const { release, web, worker } = await services({ ...STAGING, ...own });
+    expect(release.environment).toMatchObject(own);
+    for (const { environment } of [web, worker]) {
+      for (const value of Object.values(own)) {
+        expect(Object.values(environment)).not.toContain(value);
+      }
     }
   });
 });

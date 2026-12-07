@@ -29,13 +29,16 @@ x-app-settings: &app-settings
   SENTRY_DSN: ${SENTRY_DSN:-}
 
 services:
-  # Migrations, job queues, wording and form versions. It ends when done.
+  # Migrations, job queues, wording, form versions and, given a password, the
+  # app's database account. It ends when done. It alone is told the owner.
   release:
     <<: *app
     command: sh release.sh
     restart: "no"
     environment:
       DATABASE_URL: ${DATABASE_URL:?}
+      OWNER_DATABASE_URL: ${OWNER_DATABASE_URL:-}
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:-}
 
   web:
     <<: *app

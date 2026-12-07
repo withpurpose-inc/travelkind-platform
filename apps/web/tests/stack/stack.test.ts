@@ -55,9 +55,7 @@ async function containers() {
 describe("the stack, started from nothing", () => {
   it("is released, and the app given its account, before it starts", async () => {
     const found = await containers();
-    for (const step of ["release", "app-role"]) {
-      expect(found.get(step), step).toMatchObject({ State: "exited", ExitCode: 0 });
-    }
+    expect(found.get("release")).toMatchObject({ State: "exited", ExitCode: 0 });
     expect(found.get("web")).toMatchObject({ State: "running", Health: "healthy" });
     expect(found.get("worker")).toMatchObject({ State: "running" });
   });

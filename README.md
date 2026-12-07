@@ -32,6 +32,7 @@ pnpm install
 cp .env.example .env # settings for your machine
 pnpm compose up -d --wait # PostgreSQL (port 5433) and a mail catcher
 pnpm release      # migrate the database, set up the job queues, publish wording and forms
+                  # (and, given APP_DATABASE_PASSWORD, make the app's database account)
 pnpm dev          # web app on http://localhost:3000
 pnpm start:worker # runs the jobs, after pnpm build (JOBS_MODE=worker)
 pnpm format       # rewrite files with Prettier

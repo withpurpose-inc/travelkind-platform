@@ -12,7 +12,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "generate": "drizzle-kit generate",
-    "migrate": "node --env-file-if-exists=../../.env bin/migrate.mjs"
+    "migrate": "node --env-file-if-exists=../../.env bin/migrate.mjs",
+    "app-account": "node --env-file-if-exists=../../.env bin/app-account.mjs"
   },
   "dependencies": {
     "@travelkind/core": "workspace:*",

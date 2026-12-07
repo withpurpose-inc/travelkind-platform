@@ -12,7 +12,7 @@ const manifests = ["package.json", ...workspaces.map((dir) => `${dir}/package.js
 
 // Package scripts that run or change something, and so are not checks.
 const OPERATING = [
-  ...["dev", "start", "generate", "migrate"],
+  ...["dev", "start", "generate", "migrate", "app-account"],
   ...["setup-jobs", "publish-content", "send-test-email", "seed"],
   ...["first-admin", "reset-second-step"],
 ];
@@ -84,6 +84,7 @@ describe("workspace configuration", () => {
     const notChecks = ["dev", "start:web", "start:worker", "test:watch", "format", "verify"];
     // These write migrations, or change a database as a release or an operator does.
     notChecks.push("db:generate", "db:migrate", "db:seed", "jobs:setup", "content:publish");
+    notChecks.push("db:app-account");
     notChecks.push("release", "mail:test", "image:build", "compose");
     notChecks.push("admin:first", "admin:reset-second-step");
     notChecks.push(...BESIDE_VERIFY);
