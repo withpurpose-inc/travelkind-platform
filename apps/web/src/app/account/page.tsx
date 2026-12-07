@@ -13,6 +13,7 @@ import { NarrowPage } from "@/ui/workspace/narrow-page";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { EmailForm } from "./_components/email-form";
 import { NameForm } from "./_components/name-form";
+import { SecurityForms } from "./_components/security-forms";
 
 const copy = accountCopy.own;
 
@@ -41,9 +42,14 @@ export default async function Account() {
         <DetailsList details={details} />
       </Card>
       {held.length > 0 && (
-        <Card title={copy.emailTitle}>
-          <EmailForm />
-        </Card>
+        <>
+          <Card title={copy.emailTitle}>
+            <EmailForm />
+          </Card>
+          <Card title={copy.securityTitle}>
+            <SecurityForms secondStep={held.includes("admin")} />
+          </Card>
+        </>
       )}
     </NarrowPage>
   );

@@ -6,6 +6,7 @@ import { FAKE } from "../../fake-provider";
 import { fakeAddress } from "./address";
 import { newDigits } from "./digits";
 import { fakeSecondStep } from "./second-step";
+import { fakeSecurity } from "./security";
 import {
   CHALLENGE_COOKIE,
   cookie,
@@ -76,5 +77,6 @@ export function createFakeAuthProvider(dependencies: FakeAuthDependencies): Auth
     },
     ...fakeSecondStep(state),
     ...fakeAddress(state),
+    ...fakeSecurity(state),
   };
 }

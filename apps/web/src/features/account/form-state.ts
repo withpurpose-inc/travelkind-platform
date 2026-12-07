@@ -46,3 +46,20 @@ export const NO_ADDRESS_SENT: AddressState = {};
 
 // What each of the two forms is for.
 export const ADDRESS_INTENT = { ask: "ask", confirm: "confirm" } as const;
+
+// What the security forms are told.
+export type SecurityState = Readonly<{
+  error?: "code" | "limited";
+  othersSignedOut?: boolean;
+  // The new ones, shown this once.
+  backupCodes?: ReadonlyArray<string>;
+}>;
+
+export const NO_SECURITY_SENT: SecurityState = {};
+
+// What each button of the security forms asks for.
+export const SECURITY_INTENT = {
+  others: "others",
+  backupCodes: "backup-codes",
+  authenticator: "authenticator",
+} as const;

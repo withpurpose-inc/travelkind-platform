@@ -13,7 +13,7 @@ describe("what a second step being set up shows", () => {
   });
 
   it("saves the backup codes one to a line, as a plain text file", () => {
-    const href = backupHref({ ...SHOWN, backupCodes: ["ab#1", "cd 2&"] });
+    const href = backupHref(["ab#1", "cd 2&"]);
     const [kind, held] = href.split(",");
     expect(kind).toBe("data:text/plain;charset=utf-8");
     expect(decodeURIComponent(held)).toBe("ab#1\ncd 2&\n");

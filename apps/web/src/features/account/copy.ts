@@ -100,6 +100,18 @@ export const accountCopy = {
     eyebrow: "Account",
     title: "Your account",
     details: "Details",
+    securityTitle: "Security",
+    signOutOthers: "Sign out of other devices",
+    othersSignedOut: "Signed out of other devices",
+    proofLabel: "Authenticator or backup code",
+    newBackupCodes: "Make new backup codes",
+    newAuthenticator: "Use a new authenticator app",
+    proofHint:
+      "[Either of these needs a current code. A new authenticator app is set up straight away.]",
+    proofErrors: {
+      code: "[That code didn’t work. Check it, or use a backup code.]",
+      limited: TOO_MANY,
+    },
     emailTitle: "Change email address",
     newEmail: "New email address",
     sendCode: "Send code",

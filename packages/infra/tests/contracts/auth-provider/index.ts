@@ -4,6 +4,7 @@ import { CHALLENGE_CASES } from "./challenge";
 import { CODE_CASES } from "./codes";
 import { RESET_CASES } from "./reset";
 import { SETUP_CASES } from "./second-step";
+import { SECURITY_CASES } from "./security";
 import { SESSION_CASES } from "./sessions";
 
 export const AUTH_CASES = [
@@ -13,4 +14,5 @@ export const AUTH_CASES = [
   ...CHALLENGE_CASES,
   ...RESET_CASES,
   ...ADDRESS_CASES,
+  ...SECURITY_CASES,
 ];

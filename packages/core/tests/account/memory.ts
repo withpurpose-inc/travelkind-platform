@@ -65,6 +65,9 @@ function stubProvider(accounts: Map<string, string>) {
     changeAddress: vi.fn<AuthProvider["changeAddress"]>(async (_, __, code) =>
       code === CODE ? [NEW_SESSION] : undefined,
     ),
+    endOtherSessions: vi.fn<AuthProvider["endOtherSessions"]>(async () => true),
+    renewBackupCodes: vi.fn<AuthProvider["renewBackupCodes"]>(async () => undefined),
+    removeSecondStep: vi.fn<AuthProvider["removeSecondStep"]>(async () => false),
     resetSecondStep: vi.fn<AuthProvider["resetSecondStep"]>(async () => false),
   };
 }
@@ -246,3 +249,15 @@ export function inMemory(...people: Person[]) {
 }
 
 export type Memory = ReturnType<typeof inMemory>;
+
+// One person, signed in just now with the provider.
+export function signedInPerson(email: string, roles: Role[], secondStepSetUp: boolean) {
+  const memory = inMemory({ email, roles, subject: "subject-1" });
+  memory.auth.session.mockResolvedValue({
+    subject: "subject-1",
+    email,
+    signedInAt: NOW,
+    secondStepSetUp,
+  });
+  return memory;
+}

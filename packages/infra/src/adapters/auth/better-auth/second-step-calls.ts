@@ -4,7 +4,7 @@ import { cookiesFrom, requestHeaders, taking } from "./cookies";
 import type { BetterAuth } from "./instance";
 import { endSessions } from "./end-sessions";
 import { unlessRefused } from "./refusal";
-import { tableName } from "./tables";
+import { takeAway } from "./take-away";
 
 type SecondStep = Pick<
   AuthProvider,
@@ -56,7 +56,7 @@ export function secondStepCalls(auth: BetterAuth): SecondStep {
       return answer && cookiesFrom(answer.headers);
     },
     async resetSecondStep(typed) {
-      const { internalAdapter, adapter } = await auth.$context;
+      const { adapter } = await auth.$context;
       // The plugin's own column is not in the library's type of a user.
       const found = await adapter.findOne<{ id: string; twoFactorEnabled?: boolean | null }>({
         model: "user",
@@ -66,9 +66,7 @@ export function secondStepCalls(auth: BetterAuth): SecondStep {
       // The sign-ins first: if the rest fails, the account is no less guarded,
       // and the command can be run again.
       await endSessions(auth, found.id);
-      const where = [{ field: "userId", value: found.id }];
-      await adapter.delete({ model: tableName("twoFactor"), where });
-      await internalAdapter.updateUser(found.id, { twoFactorEnabled: false });
+      await takeAway(auth, found.id);
       return true;
     },
   };

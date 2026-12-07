@@ -7,7 +7,7 @@ import {
   startSecondStep,
   type Role,
 } from "../../src";
-import { CLIENT, cookie, inMemory, NOW, type Memory } from "./memory";
+import { CLIENT, cookie, inMemory, signedInPerson, type Memory } from "./memory";
 
 const EMAIL = "admin@example.test";
 const SENT = { session: "one" };
@@ -16,16 +16,8 @@ const SETUP = { setupUri: "otpauth://totp/x", backupCodes: ["one"] };
 const PROOF = { kind: "backup", code: "one" } as const;
 const { client, fromClient, anywhere } = SIGN_IN_RATE_LIMITS.secondStep;
 
-function signedIn(roles: Role[] = ["admin"], secondStepSetUp = false) {
-  const memory = inMemory({ email: EMAIL, roles, subject: "subject-1" });
-  memory.auth.session.mockResolvedValue({
-    subject: "subject-1",
-    email: EMAIL,
-    signedInAt: NOW,
-    secondStepSetUp,
-  });
-  return memory;
-}
+const signedIn = (roles: Role[] = ["admin"], secondStepSetUp = false) =>
+  signedInPerson(EMAIL, roles, secondStepSetUp);
 
 describe("passing the second step", () => {
   const pass = (memory: Memory) => passSecondStep(memory)(SENT, PROOF, CLIENT);

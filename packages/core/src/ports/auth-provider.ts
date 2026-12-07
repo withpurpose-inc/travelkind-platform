@@ -100,4 +100,18 @@ export interface AuthProvider {
     email: string,
     code: string,
   ): Promise<ReadonlyArray<Cookie> | undefined>;
+  // Ends each of the account's sign-ins but this one. False without a session.
+  endOtherSessions(sent: SentCookies): Promise<boolean>;
+  // New backup codes in place of the old, for a signed-in account that proves
+  // its second step again. Nothing without a session or a second step, or when
+  // the proof is refused. A backup code used as proof is spent. Wrong proofs are
+  // not counted here: the app limits them.
+  renewBackupCodes(
+    sent: SentCookies,
+    proof: SecondStepProof,
+  ): Promise<ReadonlyArray<string> | undefined>;
+  // Takes the second step away on the same proof, for its owner to set up a new
+  // one, and ends the account's other sign-ins. This one stays. False when
+  // refused.
+  removeSecondStep(sent: SentCookies, proof: SecondStepProof): Promise<boolean>;
 }

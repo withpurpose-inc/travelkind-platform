@@ -6,6 +6,7 @@ import { createBetterAuth, type BetterAuthSettings } from "./instance";
 import { BETTER_AUTH } from "./name";
 import { unlessRefused } from "./refusal";
 import { secondStepCalls } from "./second-step-calls";
+import { securityCalls } from "./security-calls";
 
 export function createBetterAuthProvider(settings: BetterAuthSettings): AuthProvider {
   const auth = createBetterAuth(settings);
@@ -79,5 +80,6 @@ export function createBetterAuthProvider(settings: BetterAuthSettings): AuthProv
     },
     ...secondStepCalls(auth),
     ...addressCalls(auth),
+    ...securityCalls(auth),
   };
 }

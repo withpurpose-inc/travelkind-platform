@@ -11,5 +11,6 @@ export type { AccountDependencies } from "./dependencies";
 export { entryTo, entryToAccount, type Entry } from "./entry";
 export { ownAccount, saveName, type NameChange, type OwnAccount } from "./own-account";
 export { askForCode, register, type CodeRequest } from "./request-code";
+export { newBackupCodes, replaceSecondStep, signOutElsewhere } from "./security";
 export { confirmSecondStep, passSecondStep, startSecondStep } from "./second-step";
 export { currentSession, signOut, type CurrentSession } from "./session";

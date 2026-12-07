@@ -1,10 +1,9 @@
 // The second step, in memory. Its "authenticator" shows the secret itself.
-import { randomUUID } from "node:crypto";
 import { asciiAddress, SECOND_STEP, type AuthProvider } from "@travelkind/core";
+import { newBackupCodes } from "./backup-codes";
 import { newDigits } from "./digits";
 import { CHALLENGE_COOKIE, dropped, type State } from "./state";
 
-const BACKUP_CODES = 10;
 const SETUP_URI = "otpauth://totp/fake?secret=";
 
 export const fakeAuthenticatorCode = (setupUri: string) =>
@@ -20,7 +19,7 @@ export const fakeSecondStep = (state: State): SecondStep => ({
     const account = state.live(sent)?.account;
     if (!account || account.secondStep?.confirmed) return undefined;
     const secret = newDigits();
-    const backupCodes = Array.from({ length: BACKUP_CODES }, () => randomUUID());
+    const backupCodes = newBackupCodes();
     account.secondStep = {
       secret,
       backupCodes: new Set(backupCodes),

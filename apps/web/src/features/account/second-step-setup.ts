@@ -30,8 +30,8 @@ export function isSetupShown(given: unknown): given is SetupShown {
 export const BACKUP_FILE = "travelkind-backup-codes.txt";
 
 // The codes as a file the browser saves without asking anything of the app.
-export const backupHref = ({ backupCodes }: SetupShown): string =>
-  `data:text/plain;charset=utf-8,${encodeURIComponent(`${backupCodes.join("\n")}\n`)}`;
+export const backupHref = (codes: ReadonlyArray<string>): string =>
+  `data:text/plain;charset=utf-8,${encodeURIComponent(`${codes.join("\n")}\n`)}`;
 
 // The secret an authenticator app takes by hand, for when it can't read the
 // address: nothing where the address holds none.

@@ -136,3 +136,41 @@ test("asks an Admin for a name as the second step is set up", async ({ page, mai
   await person.signedIn("admin");
   await expect(shown(page, "body > header > p")).toContainText("Grace Admin");
 });
+
+test("signs other devices out, keeping this one", async ({ page, browser, mail, person }) => {
+  await join({ person, mail });
+  // The same sign-in, copied to another browser.
+  const other = await browser.newContext({ storageState: await page.context().storageState() });
+  const there = await other.newPage();
+  await visit(there, "/account");
+  await expect(there.getByRole("main").getByText(own.joined)).toBeVisible();
+  await visit(page, "/account");
+  await page.getByRole("button", { name: own.signOutOthers }).click();
+  await expect(page.getByRole("status")).toHaveText(own.othersSignedOut);
+  await page.reload();
+  await expect(page.getByRole("main").getByText(own.joined)).toBeVisible();
+  await other.close();
+});
+
+test("lets an Admin make backup codes, and move to a new authenticator", async ({
+  page,
+  mail,
+  person,
+}) => {
+  const { uri } = await enrolledAdmin(page, { person, mail });
+  await visit(page, "/account");
+  const proof = page.getByRole("textbox", { name: own.proofLabel });
+  await proof.fill("not-a-code");
+  await page.getByRole("button", { name: own.newBackupCodes }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(own.proofErrors.code);
+  await proof.fill(authenticatorCode(uri));
+  await page.getByRole("button", { name: own.newBackupCodes }).click();
+  const codes = page.getByRole("main").locator("form ul > li");
+  await expect(codes).not.toHaveCount(0);
+  await proof.fill((await codes.first().innerText()).trim());
+  await page.getByRole("button", { name: own.newAuthenticator }).click();
+  await expect(page).toHaveURL(/\/second-step$/);
+  await expect(button(page, copy.secondStep.setUp.start)).toBeVisible();
+  await page.goto(AREAS.admin.home);
+  await expect(page).toHaveURL(/\/second-step$/);
+});

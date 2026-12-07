@@ -7,7 +7,11 @@ import { render, texts } from "../site/render";
 
 const visitor = vi.hoisted(() => vi.fn());
 const ownAccount = vi.hoisted(() => vi.fn());
-vi.mock("@/app/account/actions", () => ({ saveOwnName: vi.fn(), changeOwnAddress: vi.fn() }));
+vi.mock("@/app/account/actions", () => ({
+  saveOwnName: vi.fn(),
+  changeOwnAddress: vi.fn(),
+  secureOwnAccount: vi.fn(),
+}));
 vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
 vi.mock("@/server/services", () => ({ getServices: () => ({ account: { ownAccount } }) }));
 vi.mock("next/navigation", () => ({
@@ -82,6 +86,19 @@ describe("a person's account page", () => {
     const page = await open();
     expect(details(page)).toContain("Roles: None");
     expect(page.querySelector("form")).toBeNull();
+  });
+
+  const intents = (page: ParentNode) =>
+    [...page.querySelectorAll<HTMLButtonElement>('button[name="intent"]')].map(
+      ({ value }) => value,
+    );
+
+  it.each([
+    ["a Volunteer", "volunteer", ["others"]],
+    ["an Admin", "admin", ["others", "backup-codes", "authenticator"]],
+  ] as const)("offers %s the security there is to keep", async (_, role, offered) => {
+    signedIn(role);
+    expect(intents(await open())).toEqual(offered);
   });
 
   it("asks for a new address before it asks for any code", async () => {

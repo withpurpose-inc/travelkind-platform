@@ -4,6 +4,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { BackupCodes } from "@/features/account/backup-codes";
 import { accountCopy } from "@/features/account/copy";
 import { NOTHING_SENT } from "@/features/account/form-state";
 import { SETUP_INTENT } from "@/features/account/second-step-setup";
@@ -13,7 +14,6 @@ import { TextField } from "@/ui/form/text-field";
 import { NumberedSection } from "@/ui/numbered-section";
 import { setUpSecondStep } from "../actions";
 import { ErrorMessage } from "./form-message";
-import { SetupBackupCodes } from "./setup-backup-codes";
 import { SetupScan } from "./setup-scan";
 import { SubmitButton } from "./submit-button";
 
@@ -40,7 +40,7 @@ export function SecondStepSetup({ askName }: Readonly<{ askName: boolean }>) {
         <SetupScan setup={setup} qr={qr} />
       </NumberedSection>
       <NumberedSection number={2} title={setUp.backupTitle}>
-        <SetupBackupCodes setup={setup} />
+        <BackupCodes codes={setup.backupCodes} />
       </NumberedSection>
       <NumberedSection number={3} title={setUp.confirmTitle}>
         <form action={send}>
