@@ -1,10 +1,12 @@
-// What the shared test helpers do when the other side misbehaves.
+// What the shared test helpers do when the other side misbehaves, or is slow.
 import net from "node:net";
 import { once } from "node:events";
 import { setTimeout as wait } from "node:timers/promises";
+import { Client } from "pg";
 import { describe, expect, it } from "vitest";
 import { silentServer } from "../../failing-database";
 import { scriptedServer } from "../../scripted-mail-server";
+import { connectionsLeft, createTestDatabase } from "../../test-database";
 import { startWebServer } from "../../web-server";
 
 const connected = async (port: number) => {
@@ -45,5 +47,29 @@ describe("the built web server", () => {
     await expect(startWebServer({ APP_ENV: "nowhere" })).rejects.toThrow(
       /did not start:[\s\S]*APP_ENV/,
     );
+  });
+});
+
+describe("the connections left on a database", () => {
+  async function held() {
+    const database = await createTestDatabase();
+    const client = new Client({ connectionString: database.url });
+    await client.connect();
+    return { database, client };
+  }
+
+  it("are none once one still closing has gone", async () => {
+    const { database, client } = await held();
+    const closed = wait(500).then(() => client.end());
+    await expect(connectionsLeft(database.url)).resolves.toEqual([]);
+    await closed;
+    await database.drop();
+  });
+
+  it("include one that is never closed", async () => {
+    const { database, client } = await held();
+    await expect(connectionsLeft(database.url)).resolves.toHaveLength(1);
+    await client.end();
+    await database.drop();
   });
 });

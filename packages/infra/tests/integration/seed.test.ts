@@ -1,9 +1,9 @@
 // Seeding a real database, and the command a developer or a deployment runs to do
 // it (docs/07, M0).
 import { currentForm, defaultEmailBlocks, statusFor, type Answers } from "@travelkind/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "../../../../tools/test-app";
-import { otherConnections, query } from "../../../../tools/test-database";
+import { connectionsLeft, query } from "../../../../tools/test-database";
 import { createServices, loadConfig, seedDatabase } from "../../src";
 
 let app: Awaited<ReturnType<typeof createTestApp>>;
@@ -169,8 +169,7 @@ describe("a seeded database", () => {
 
   it("is left with no connection open to it", async () => {
     await seed();
-    // Well before an idle connection would close by itself.
-    await vi.waitFor(async () => expect(await otherConnections(app.url)).toEqual([]), 3000);
+    expect(await connectionsLeft(app.url)).toEqual([]);
   });
 
   it("is left with nothing half done when a table can't be filled", async () => {

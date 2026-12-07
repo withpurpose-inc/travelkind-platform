@@ -3,6 +3,7 @@
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import { Client } from "pg";
 import { exampleEnv } from "./example-env";
@@ -36,6 +37,21 @@ export const otherConnections = (url: string) =>
     `SELECT pid FROM pg_stat_activity
      WHERE datname = current_database() AND pid <> pg_backend_pid()`,
   );
+
+// Shorter than the ten seconds a pool keeps an idle connection, so that one left
+// open is still found.
+const CLOSING_MS = 3000;
+
+// The connections still there once the server has had time to end those that were
+// closed: closing one returns before the server has done its part.
+export async function connectionsLeft(url: string) {
+  const until = Date.now() + CLOSING_MS;
+  for (;;) {
+    const left = await otherConnections(url);
+    if (left.length === 0 || Date.now() >= until) return left;
+    await setTimeout(50);
+  }
+}
 
 // Whether any table of the app or its job queue holds the text, in any column.
 export async function holds(url: string, text: string): Promise<boolean> {

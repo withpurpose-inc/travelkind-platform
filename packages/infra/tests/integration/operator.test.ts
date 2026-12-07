@@ -2,7 +2,7 @@
 // ADR-03).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp } from "../../../../tools/test-app";
-import { otherConnections, query } from "../../../../tools/test-database";
+import { connectionsLeft, query } from "../../../../tools/test-database";
 import { runOperatorCommand } from "../../src/config/operator-command";
 import { createServices, loadConfig, type Services } from "../../src";
 import { cookiesOf, keep } from "../contracts/auth-provider/subject";
@@ -105,7 +105,7 @@ describe("making the first Admin", () => {
 
   it("lets go of the database when it is done", async () => {
     await makeFirstAdmin(ADDRESS);
-    expect(await otherConnections(app.url)).toEqual([]);
+    expect(await connectionsLeft(app.url)).toEqual([]);
   });
 });
 

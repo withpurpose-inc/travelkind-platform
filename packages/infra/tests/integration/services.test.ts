@@ -4,7 +4,7 @@ import { createAuthIdentityRepository, createDatabase, createUserRepository } fr
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ABSENT_DATABASE } from "../../../../tools/failing-database";
 import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
-import { otherConnections, query } from "../../../../tools/test-database";
+import { connectionsLeft, query } from "../../../../tools/test-database";
 import { createServices, loadConfig, type Services } from "../../src";
 import { cookiesOf, keep } from "../contracts/auth-provider/subject";
 
@@ -251,8 +251,6 @@ describe("closing the services", () => {
     await open.health.isUp();
     await Promise.all([open.close(), open.close()]);
     await expect(open.queueTestEmail(app.recipient)).rejects.toThrow("calling end on the pool");
-    await vi.waitFor(async () => {
-      expect(await otherConnections(app.url)).toEqual([]);
-    }, PATIENCE);
+    expect(await connectionsLeft(app.url)).toEqual([]);
   });
 });
