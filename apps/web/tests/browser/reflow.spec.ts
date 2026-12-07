@@ -17,7 +17,7 @@ import {
   visit,
   WIDE,
 } from "./fixtures";
-import { DESKTOP, PHONE } from "../../playwright.config";
+import { DESKTOP, NARROWEST, PHONE } from "../../playwright.config";
 
 const HEIGHT = 800;
 
@@ -42,14 +42,14 @@ for (const width of [320, 360, 390, 430]) {
 }
 
 for (const { path } of PAGES) {
-  test(`${path} fits a screen 280px wide`, async ({ page }) => {
-    await page.setViewportSize({ width: 280, height: HEIGHT });
+  test(`${path} fits a screen ${NARROWEST.width}px wide`, async ({ page }) => {
+    await page.setViewportSize({ width: NARROWEST.width, height: HEIGHT });
     await page.goto(path);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   });
 }
 
-for (const width of [280, 320, 390, 700, 701, 900, 1280]) {
+for (const width of [NARROWEST.width, 320, 390, 700, 701, 900, 1280]) {
   for (const path of ["/", "/for-hosts"]) {
     test(`header and footer controls at ${width}px on ${path} are large enough`, async ({
       page,

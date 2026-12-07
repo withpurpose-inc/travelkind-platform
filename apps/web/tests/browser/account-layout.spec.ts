@@ -1,12 +1,11 @@
 // The account pages' later states on narrow screens and with large text, their
 // controls' sizes, and a keyboard's way through registering (docs/06).
 import type { Page } from "@playwright/test";
-import { DESKTOP, PHONE } from "../../playwright.config";
+import { DESKTOP, NARROWEST, PHONE } from "../../playwright.config";
 import { codeField, copy, emailField, expect, newAddress, test } from "./account";
 import { newAdmin, start } from "./admin";
 import { focused, sideways, tooSmall } from "./fixtures";
 
-const NARROWEST = { width: 280, height: 800 };
 // An address as long as one part of it may be, which has nowhere to break.
 const LONG = () => `${"a".repeat(40)}${newAddress()}`;
 

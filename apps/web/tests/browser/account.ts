@@ -5,7 +5,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { accountCopy } from "../../src/features/account/copy";
 import { AREAS } from "../../src/features/roles/areas";
-import { mailMatching } from "../../../../tools/mail-catcher";
+import { mailMatching, type CaughtMail } from "../../../../tools/mail-catcher";
 import { expect, openMenu, test as base, takenOver } from "./fixtures";
 
 export { accountCopy as copy, AREAS, expect };
@@ -20,6 +20,16 @@ function mailbox() {
   const used: string[] = [];
   const read = new Set<string>();
   const to = (address: string) => mailMatching(`to:"${address}"`);
+  // The next message to arrive for the address.
+  async function next(address: string) {
+    let found: CaughtMail | undefined;
+    await expect(async () => {
+      found = (await to(address).caught()).find(({ MessageID }) => !read.has(MessageID));
+      expect(found).toBeDefined();
+    }).toPass(PATIENCE);
+    read.add(found!.MessageID);
+    return found!;
+  }
   return {
     // An address no other test sends to.
     address(address = newAddress()) {
@@ -27,17 +37,9 @@ function mailbox() {
       return address;
     },
     sentTo: async (address: string) => (await to(address).caught()).length,
-    // The text of the next message to arrive for the address.
-    async nextText(address: string) {
-      let text: string | undefined;
-      await expect(async () => {
-        const mail = (await to(address).caught()).find(({ MessageID }) => !read.has(MessageID));
-        expect(mail).toBeDefined();
-        read.add(mail!.MessageID);
-        text = mail!.Text;
-      }).toPass(PATIENCE);
-      return text!;
-    },
+    next,
+    // Its plain text.
+    nextText: async (address: string) => (await next(address)).Text,
     // The code in the next message to arrive for the address.
     async nextCode(address: string) {
       const code = CODE.exec(await this.nextText(address))?.[0];

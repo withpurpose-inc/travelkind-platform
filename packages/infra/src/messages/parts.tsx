@@ -73,6 +73,9 @@ export const TEXT: CSSProperties = {
   color: BRAND["brand-body"],
 };
 
+// The room after each digit, and so before the first as well, to keep them in the
+// middle. More would not fit the narrowest screen.
+const DIGIT_SPACING = "0.2em";
 const CODE: CSSProperties = {
   margin: "24px 0 0",
   padding: "18px 12px",
@@ -82,7 +85,8 @@ const CODE: CSSProperties = {
   color: ink,
   fontSize: 34,
   fontWeight: 700,
-  letterSpacing: "0.3em",
+  letterSpacing: DIGIT_SPACING,
+  textIndent: DIGIT_SPACING,
   textAlign: "center",
 };
 
@@ -106,15 +110,13 @@ const ADDRESS: CSSProperties = {
   color: BRAND["brand-body"],
 };
 
-// Marks what the plain text leaves out.
-export const NOT_IN_TEXT = "not-in-text";
-
 // The button, then the address itself, so that where it leads can be read before
-// it is followed.
+// it is followed. The plain text has no use for the button, and is told to leave
+// it out by the renderer's own mark.
 export function Action({ href, label }: Readonly<{ href: string; label: string }>) {
   return (
     <div style={{ marginTop: 24 }}>
-      <a className={NOT_IN_TEXT} href={href} style={BUTTON}>
+      <a data-skip-in-text="true" href={href} style={BUTTON}>
         {label}
       </a>
       <p style={ADDRESS}>
