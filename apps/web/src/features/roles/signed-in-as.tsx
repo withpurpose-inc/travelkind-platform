@@ -1,19 +1,32 @@
 // Who is signed in, and in which role's area: shown in every area's header, so
-// that nobody works in an account they did not mean to.
+// that nobody works in an account they did not mean to, with the way to that
+// account's own page.
+import { routes } from "@/features/site/routes";
+import { PageLink } from "@/ui/page-link";
 import { rolesCopy } from "./copy";
 
 type Props = Readonly<{
   email: string;
   // The area's name, where the person holds its role.
   area?: string;
+  onAccountPage?: boolean;
 }>;
 
-export function SignedInAs({ email, area }: Props) {
+export function SignedInAs({ email, area, onAccountPage = false }: Props) {
   return (
-    <p className="flex basis-full flex-wrap items-baseline gap-x-2 text-caption wrap-anywhere wide:-mt-4 wide:justify-end">
+    <p className="flex basis-full flex-wrap items-center gap-x-2 text-caption wrap-anywhere wide:-mt-4 wide:justify-end">
       <span>{rolesCopy.signedInAs}</span>
       <span className="font-semibold text-ink">{email}</span>
       {area && <span className="font-semibold text-link">· {area}</span>}
+      {/* Not loaded ahead: once signed out it turns the visit away. */}
+      <PageLink
+        href={routes.account}
+        prefetch={false}
+        aria-current={onAccountPage ? "page" : undefined}
+        className="tap-target justify-center text-link underline"
+      >
+        {rolesCopy.account}
+      </PageLink>
     </p>
   );
 }

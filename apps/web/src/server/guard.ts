@@ -1,7 +1,7 @@
 // Who may see a page of a role's area (docs/04). Every such page asks: a check
 // in a layout would not hold the page back, whose content is sent all the same.
 import "server-only";
-import { entryTo, type Actor, type Role } from "@travelkind/core";
+import { entryTo, entryToAccount, type Actor, type Role } from "@travelkind/core";
 import { notFound, redirect } from "next/navigation";
 import { sentTo } from "@/features/roles/landing";
 import { currentVisitor } from "./visitor";
@@ -18,5 +18,12 @@ export async function requireRole(role: Role, path: string): Promise<Actor> {
   const entry = entryTo(role, await currentVisitor());
   if (entry.to === "open") return entry.actor;
   if (entry.to === "no-page") notFound();
+  redirect(sentTo(entry.to, path));
+}
+
+// For a page that is anyone's who is signed in: their own account.
+export async function requireSignedIn(path: string): Promise<Actor> {
+  const entry = entryToAccount(await currentVisitor());
+  if (entry.to === "open") return entry.actor;
   redirect(sentTo(entry.to, path));
 }

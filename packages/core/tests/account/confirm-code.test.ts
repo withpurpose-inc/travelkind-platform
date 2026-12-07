@@ -20,7 +20,7 @@ describe("a right code, completing a registration", () => {
     const memory = inMemory();
     await expect(confirm(memory)).resolves.toEqual(SIGNED_IN);
     expect([...memory.saved.values()]).toEqual([
-      { id: "u1", version: 2, email: EMAIL, emailVerifiedAt: NOW },
+      { id: "u1", version: 2, createdAt: NOW, email: EMAIL, emailVerifiedAt: NOW },
     ]);
     expect(memory.roles.get("u1")).toEqual(["host_member"]);
     expect([...memory.links]).toEqual([["subject-1", "u1"]]);

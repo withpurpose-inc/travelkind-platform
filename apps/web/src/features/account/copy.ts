@@ -90,6 +90,18 @@ export const accountCopy = {
   sending: "Sending…",
   // Where a sign-in has got to, over its forms.
   stages: { done: "[Done]", email: "[Your email]", code: "[Your code]" },
+  // The page of a person's own details.
+  own: {
+    eyebrow: "Account",
+    title: "Your account",
+    details: "Details",
+    email: "Email",
+    roles: "Roles",
+    noRoles: "None",
+    joined: "Joined",
+    secondStep: "Second step",
+    secondStepSetUp: "Set up",
+  },
   signedIn: {
     title: "[You’re signed in]",
     setUp: "[Set up your second step to open your pages.]",

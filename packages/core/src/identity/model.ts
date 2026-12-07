@@ -8,6 +8,8 @@ export type User = Readonly<{
   version: number;
   email: string;
   emailVerifiedAt?: Date;
+  // When the app first kept them.
+  createdAt: Date;
   // None at sign-up: it comes from the profile or the first application.
   name?: string;
 }>;

@@ -37,7 +37,7 @@ describe("asking for a code as someone invited", () => {
 
   it("sends one to someone invited who holds a role already, in that role", async () => {
     const memory = withAnAdmin();
-    memory.saved.set("u2", { id: "u2", version: 1, email: GUEST });
+    memory.saved.set("u2", { id: "u2", version: 1, createdAt: NOW, email: GUEST });
     memory.roles.set("u2", ["volunteer"]);
     await inviteAdmin(memory)(admin(), GUEST, LINK);
     memory.messages.length = 0;
@@ -86,7 +86,13 @@ describe("a right code from someone invited", () => {
 
   it("adds the role to someone the app holds, who keeps theirs", async () => {
     const memory = withAnAdmin();
-    memory.saved.set("u2", { id: "u2", version: 1, email: GUEST, emailVerifiedAt: NOW });
+    memory.saved.set("u2", {
+      id: "u2",
+      version: 1,
+      createdAt: NOW,
+      email: GUEST,
+      emailVerifiedAt: NOW,
+    });
     memory.roles.set("u2", ["volunteer"]);
     memory.links.set("subject-2", "u2");
     memory.accounts.set(GUEST, "subject-2");

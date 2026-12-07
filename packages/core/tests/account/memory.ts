@@ -70,7 +70,7 @@ export function inMemory(...people: Person[]) {
   people.forEach(({ email, roles: held = [], verified = true, subject }, index) => {
     const id = `u${index + 1}`;
     const emailVerifiedAt = verified ? NOW : undefined;
-    saved.set(id, { id, version: 1, email, emailVerifiedAt });
+    saved.set(id, { id, version: 1, createdAt: NOW, email, emailVerifiedAt });
     roles.set(id, held);
     if (!subject) return;
     links.set(subject, id);
@@ -82,7 +82,7 @@ export function inMemory(...people: Person[]) {
     async add(context, { email }) {
       handles.stateOf(context);
       if (byEmail(email)) return undefined;
-      const user = { id: `u${saved.size + 1}`, version: 1, email };
+      const user = { id: `u${saved.size + 1}`, version: 1, createdAt: NOW, email };
       saved.set(user.id, user);
       return user;
     },

@@ -71,7 +71,7 @@ describe("inviting an Admin", () => {
 
   it("invites someone the app holds already, who keeps what they are", async () => {
     const memory = withAnAdmin();
-    memory.saved.set("u2", { id: "u2", version: 1, email: GUEST });
+    memory.saved.set("u2", { id: "u2", version: 1, createdAt: NOW, email: GUEST });
     memory.roles.set("u2", ["volunteer"]);
     await expect(invite(memory)).resolves.toMatchObject({ outcome: "invited" });
     expect(memory.messages[0]).toMatchObject({ recipientUserId: "u2" });

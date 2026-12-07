@@ -4,7 +4,7 @@ import { hasOpenInvitation, inviteAdmin, SYSTEM_ACTOR, takeUpInvitation } from "
 import { NOW, type Memory } from "../account/memory";
 import { admin, GUEST, later, LINK, WEEK_MS, withAnAdmin } from "./support";
 
-const GUEST_USER = { id: "u2", version: 1, email: GUEST };
+const GUEST_USER = { id: "u2", version: 1, createdAt: NOW, email: GUEST };
 
 async function invited() {
   const memory = withAnAdmin();

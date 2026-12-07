@@ -12,5 +12,6 @@ export const rolesCopy = {
   },
   publicHome: "Public homepage",
   signedInAs: "Signed in as",
+  account: "Your account",
   open: (title: string) => `Open ${title}`,
 } as const;

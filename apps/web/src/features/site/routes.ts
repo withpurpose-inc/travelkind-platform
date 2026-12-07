@@ -11,6 +11,8 @@ export const routes = {
   enterCode: "/enter-code",
   secondStep: "/second-step",
   acceptInvite: "/accept-invite",
+  // A signed-in person's own details, whatever their roles.
+  account: "/account",
   // Each role's own area (docs/04).
   volunteer: "/volunteer",
   host: "/host",

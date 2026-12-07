@@ -11,13 +11,15 @@ import { AREAS } from "./areas";
 import { rolesCopy } from "./copy";
 import { SignedInAs } from "./signed-in-as";
 
-type Props = Readonly<{ role: Role; children: ReactNode }>;
+// Without a role the frame is the account page's, which belongs to no area.
+type Props = Readonly<{ role?: Role; children: ReactNode }>;
 
 export async function AreaFrame({ role, children }: Props) {
   const visitor = await currentVisitor();
   const held = visitor.status === "signed-in" ? visitor.actor.roles : [];
-  // In the order the roles are listed, so that a link stays where it was.
-  const areas = held.length > 1 ? ROLES.filter((each) => held.includes(each)) : [];
+  // In the order the roles are listed, so that a link stays where it was. In an
+  // area, someone with one role has nowhere else to go.
+  const areas = !role || held.length > 1 ? ROLES.filter((each) => held.includes(each)) : [];
   const items = [
     { href: routes.home, label: rolesCopy.publicHome },
     // Not loaded ahead: once signed out they turn the visit away.
@@ -35,7 +37,8 @@ export async function AreaFrame({ role, children }: Props) {
         visitor.status === "signed-in" && (
           <SignedInAs
             email={visitor.email}
-            area={held.includes(role) ? AREAS[role].name : undefined}
+            area={role && held.includes(role) ? AREAS[role].name : undefined}
+            onAccountPage={!role}
           />
         )
       }
@@ -45,8 +48,8 @@ export async function AreaFrame({ role, children }: Props) {
   );
 }
 
-// The layout of a role's area that adds nothing of its own to the frame.
-export const areaLayout = (role: Role) =>
+// The layout of pages that add nothing of their own to the frame.
+export const areaLayout = (role?: Role) =>
   function AreaLayout({ children }: Readonly<{ children: ReactNode }>) {
     return <AreaFrame role={role}>{children}</AreaFrame>;
   };

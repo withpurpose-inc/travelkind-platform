@@ -9,7 +9,8 @@ import { headerLink, openMenu, shown, sideways, violations } from "./fixtures";
 import { grant, join } from "./people";
 
 const told = (page: Page) => shown(page, "body > header > p");
-const line = (email: string, area: string) => `${rolesCopy.signedInAs}${email}· ${area}`;
+const line = (email: string, area: string) =>
+  `${rolesCopy.signedInAs}${email}· ${area}${rolesCopy.account}`;
 
 test("tells a person their address and the area they are in", async ({ page, mail, person }) => {
   const email = await join({ person, mail });

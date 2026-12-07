@@ -1,14 +1,14 @@
-// Answers for a role's area before any of its page is made (docs/04): someone not
-// signed in is sent to sign in, and someone without the role is told there is no
-// such page. A page can't do either as well: its redirect needs scripts and is
-// repeated by Next.js after they have signed in, and its "not found" is blank
-// without scripts. The pages check for themselves all the same (guard.ts): this
-// lets nobody in.
+// Answers for a role's area, or the account page, before any of the page is made
+// (docs/04): someone not signed in is sent to sign in, and someone without the
+// role is told there is no such page. A page can't do either as well: its
+// redirect needs scripts and is repeated by Next.js after they have signed in,
+// and its "not found" is blank without scripts. The pages check for themselves
+// all the same (guard.ts): this lets nobody in.
 //
 // It also sends someone who is signed in past the pages that sign in, to their
 // own area: from here that needs no scripts either.
 import "server-only";
-import { entryTo, ROLES, type CurrentSession, type Role } from "@travelkind/core";
+import { entryTo, entryToAccount, ROLES, type CurrentSession, type Entry } from "@travelkind/core";
 import { NextResponse, type NextRequest } from "next/server";
 import { inArea, landingPath, sentTo } from "@/features/roles/landing";
 import { routes } from "@/features/site/routes";
@@ -25,9 +25,15 @@ const ENTRY_PAGES: ReadonlyArray<string> = [routes.signIn, routes.signUp];
 const redirect = (request: NextRequest, to: string) =>
   NextResponse.redirect(new URL(to, request.url));
 
-function areaAnswer(request: NextRequest, role: Role, visitor: CurrentSession) {
+// How the page at the address is entered, where it is one that is held.
+function heldBy(pathname: string): ((visitor: CurrentSession) => Entry) | undefined {
+  if (pathname === routes.account) return entryToAccount;
+  const role = ROLES.find((one) => inArea(pathname, one));
+  return role && ((visitor) => entryTo(role, visitor));
+}
+
+function heldAnswer(request: NextRequest, { to }: Entry) {
   const { pathname, search } = request.nextUrl;
-  const { to } = entryTo(role, visitor);
   if (to === "open") return undefined;
   // The page for no page answers 404 itself.
   return to === "no-page"
@@ -47,11 +53,11 @@ export async function turnAway(request: NextRequest): Promise<NextResponse | und
   const { pathname } = request.nextUrl;
   // Only a request for a page: a form's action answers for itself.
   if (!PAGE_REQUESTS.includes(request.method)) return undefined;
-  const role = ROLES.find((one) => inArea(pathname, one));
-  if (!role && !ENTRY_PAGES.includes(pathname)) return undefined;
+  const entry = heldBy(pathname);
+  if (!entry && !ENTRY_PAGES.includes(pathname)) return undefined;
   try {
     const visitor = await getServices().account.currentSession(byName(request.cookies));
-    const answer = role ? areaAnswer(request, role, visitor) : entryAnswer(request, visitor);
+    const answer = entry ? heldAnswer(request, entry(visitor)) : entryAnswer(request, visitor);
     if (!answer) return undefined;
     // For this visitor alone: another may be let in at the same address.
     answer.headers.set("Cache-Control", "private, no-store");

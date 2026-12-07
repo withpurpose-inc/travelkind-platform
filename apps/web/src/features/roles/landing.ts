@@ -1,5 +1,6 @@
 // Where to go once signed in: the page asked for, where it is this app's own and
-// in an area the person holds, and otherwise the start of their first area.
+// either their account page or in an area the person holds, and otherwise the
+// start of their first area.
 import { byRank, type Role } from "@travelkind/core";
 import { routes } from "@/features/site/routes";
 import { AREAS } from "./areas";
@@ -21,7 +22,7 @@ export function returnPath(
   if (!asked?.startsWith("/")) return undefined;
   if (!URL.canParse(asked, HERE)) return undefined;
   const { origin, pathname, search } = new URL(asked, HERE);
-  const theirs = roles.some((role) => inArea(pathname, role));
+  const theirs = pathname === routes.account || roles.some((role) => inArea(pathname, role));
   return origin === HERE && theirs ? `${pathname}${search}` : undefined;
 }
 

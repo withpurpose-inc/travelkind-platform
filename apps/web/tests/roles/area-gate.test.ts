@@ -37,6 +37,8 @@ describe("a request outside the role areas", () => {
     "/hosting",
     "/volunteers",
     "/administrator",
+    "/accounts",
+    "/account/more",
     "/api/health",
   ])("is let be, without asking who sent it: %s", async (path) => {
     await expect(ask(path)).resolves.toBeUndefined();
@@ -125,6 +127,29 @@ describe.each(["/sign-in", "/sign-up"])("a request for %s", (page) => {
     signedIn("volunteer");
     await expect(ask(page, "POST")).resolves.toBeUndefined();
     expect(session).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request for the account page", () => {
+  it.each([[[]], [["volunteer"]], [["admin"]]] as Role[][][])(
+    "is let through for anyone signed in, with the roles %j",
+    async (roles) => {
+      signedIn(...roles);
+      await expect(ask("/account")).resolves.toBeUndefined();
+      expect(session).toHaveBeenCalledWith({ session: "held" });
+    },
+  );
+
+  it("is sent to sign in, to come back to it, and kept by nobody", async () => {
+    signedOut();
+    const answer = await ask("/account");
+    expect(answer?.headers.get("location")).toBe(`${APP}/sign-in?next=%2Faccount`);
+    expect(answer?.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("is sent to set up the second step where that is owed", async () => {
+    session.mockResolvedValue({ status: "second-step-setup", userId: "one" });
+    expect((await ask("/account"))?.headers.get("location")).toBe(`${APP}/second-step`);
   });
 });
 

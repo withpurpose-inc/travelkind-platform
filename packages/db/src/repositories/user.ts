@@ -10,6 +10,7 @@ const toUser = (row: typeof user.$inferSelect): User => ({
   version: row.version,
   email: row.email,
   emailVerifiedAt: row.emailVerifiedAt ?? undefined,
+  createdAt: row.createdAt,
   name: row.name ?? undefined,
 });
 

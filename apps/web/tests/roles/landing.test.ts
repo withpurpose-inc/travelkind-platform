@@ -34,7 +34,20 @@ describe("the page asked for", () => {
     expect(returnPath(asked, HOST)).toBeUndefined();
   });
 
-  it("is followed nowhere for someone with no role", () => {
+  it("is followed to the account page, whatever the roles", () => {
+    expect(returnPath("/account", HOST)).toBe("/account");
+    expect(landingPath(["admin"], "/account")).toBe("/account");
+    expect(landingPath([], "/account")).toBe("/account");
+  });
+
+  it.each(["/accounts", "/account/more", "//elsewhere.example/account"])(
+    "is not followed to %j either",
+    (asked) => {
+      expect(returnPath(asked, HOST)).toBeUndefined();
+    },
+  );
+
+  it("is followed to no area for someone with no role", () => {
     expect(returnPath("/host", [])).toBeUndefined();
   });
 

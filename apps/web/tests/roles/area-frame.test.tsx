@@ -15,7 +15,8 @@ const open = async (role: Role = "host_member") =>
   render(await AreaFrame({ role, children: <p id="held">held</p> }));
 
 const EMAIL = "person@example.test";
-const who = (page: ParentNode) => texts(page, "header > p").join();
+const who = (page: ParentNode) => texts(page, "header > p").join().replace("Your account", "");
+const own = (page: ParentNode) => page.querySelector('header > p a[href="/account"]');
 
 const signedIn = (...roles: Role[]) =>
   visitor.mockResolvedValue({ status: "signed-in", actor: { roles }, email: EMAIL });
@@ -85,5 +86,22 @@ describe("who is signed in", () => {
     const page = await open();
     expect(page.querySelector("header > p")).toBeNull();
     expect(page.textContent).not.toContain("Signed in as");
+  });
+});
+
+describe("the way to a person's own account", () => {
+  it("is offered in an area, as a page they are not on", async () => {
+    signedIn("host_member");
+    const link = own(await open());
+    expect(link?.textContent).toBe("Your account");
+    expect(link?.hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("is marked on that page, which offers every area held, even one", async () => {
+    signedIn("host_member");
+    const shown = await render(await AreaFrame({ children: null }));
+    expect(own(shown)?.getAttribute("aria-current")).toBe("page");
+    expect(hrefs(shown, "header nav a")).toEqual(["/", "/host"]);
+    expect(who(shown)).toBe(`Signed in as${EMAIL}`);
   });
 });

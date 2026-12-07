@@ -34,13 +34,22 @@ const rows = () => database.write((session) => session.select().from(user));
 describe("adding a user", () => {
   it("saves them unverified, with no name, at a first version", async () => {
     const added = await addOne();
-    expect(added).toEqual({ id: added.id, version: 1, email: "person@example.test" });
+    expect(added).toEqual({
+      id: added.id,
+      version: 1,
+      email: "person@example.test",
+      createdAt: expect.any(Date),
+    });
     expect(await find(added.id)).toEqual(added);
   });
 
   it("keeps a name and an ID that are given", async () => {
     const draft = { id: ID, email: "person@example.test", name: "A person" };
-    await expect(add(draft)).resolves.toEqual({ ...draft, version: 1 });
+    await expect(add(draft)).resolves.toEqual({
+      ...draft,
+      version: 1,
+      createdAt: expect.any(Date),
+    });
   });
 
   it("keeps the address in small letters", async () => {
@@ -56,6 +65,7 @@ describe("adding a user", () => {
       id: expect.any(String),
       version: 1,
       email: more.email,
+      createdAt: expect.any(Date),
     });
   });
 
@@ -86,6 +96,12 @@ describe("adding a user", () => {
 });
 
 describe("finding a user", () => {
+  it("answers with when the app first kept them, not when asked", async () => {
+    const added = await addOne();
+    const [row] = await rows();
+    expect((await find(added.id))?.createdAt).toEqual(row.createdAt);
+  });
+
   it("is by ID or by the address, however typed", async () => {
     await addOne({ email: "other@example.test" });
     const added = await addOne();
