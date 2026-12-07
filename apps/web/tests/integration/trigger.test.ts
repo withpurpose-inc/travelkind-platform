@@ -16,6 +16,10 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 
 const PATIENCE = { timeout: 10_000, interval: 100 };
 
+// A run's time, counted from the call: long enough for a busy machine to take up
+// the first job within it.
+const RUN_SECONDS = 5;
+
 let app: Awaited<ReturnType<typeof createTestApp>>;
 
 // An app in the given job mode, with this process's settings pointing at it.
@@ -88,7 +92,7 @@ describe("the trigger", () => {
     const server = await scriptedServer({ message: HELD });
     try {
       vi.stubEnv("SMTP_PORT", String(server.port));
-      vi.stubEnv("JOB_RUN_SECONDS", "1");
+      vi.stubEnv("JOB_RUN_SECONDS", String(RUN_SECONDS));
       await app.sendTestEmail();
       await app.sendTestEmail();
       const answered = vi.fn();
@@ -97,8 +101,9 @@ describe("the trigger", () => {
         return answer;
       });
       await vi.waitFor(() => expect(server.holding()).toBe(1), PATIENCE);
-      // The run's time is over, with the first message still being sent.
-      await wait(1500);
+      // The run began before the message was held, so its time is over after this,
+      // with that message still being sent.
+      await wait(RUN_SECONDS * 1000 + 500);
       expect(answered).not.toHaveBeenCalled();
       server.release();
       expect((await response).status).toBe(204);
