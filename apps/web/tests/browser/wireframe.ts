@@ -51,7 +51,7 @@ const WIDE: Values = {
     "line-height": "36px",
     "letter-spacing": "-0.7px",
   },
-  "main section:first-of-type": {
+  "main section:first-of-type > div": {
     "padding-top": "76px",
     "padding-bottom": "68px",
   },
@@ -104,7 +104,7 @@ const NARROW: Values = {
     "line-height": "31.2px",
     "letter-spacing": "-0.7px",
   },
-  "main section:first-of-type": {
+  "main section:first-of-type > div": {
     "padding-top": "48px",
     "padding-bottom": "48px",
   },

@@ -1,5 +1,6 @@
 import { Eyebrow } from "@/ui/eyebrow";
 import { SectionHeading } from "@/ui/section-heading";
+import { JourneyCards } from "@/ui/journey-cards";
 import { siteCopy } from "@/features/site/copy";
 import { homeSections } from "@/features/site/routes";
 
@@ -21,17 +22,11 @@ export function HowItWorks() {
         </div>
         <p className="mb-7.5 text-note wide:mb-3.25">{aside}</p>
       </div>
-      <ol className="mt-5 mb-7 grid gap-7 wide:grid-cols-3 wide:gap-10">
-        {steps.map((step, index) => (
-          <li key={step.title} className="border-t border-line-strong pt-5">
-            <span className="text-caption text-link">{stepNumber(index)}</span>
-            <h3 className="my-3.5 text-step font-medium leading-subheading tracking-subheading">
-              {step.title}
-            </h3>
-            <p className="mb-3.5 text-small">{step.body}</p>
-          </li>
-        ))}
-      </ol>
+      <div className="mt-5">
+        <JourneyCards
+          stages={steps.map((step, index) => ({ marker: stepNumber(index), ...step }))}
+        />
+      </div>
       <p className="mb-3 border-l-3 border-line-strong bg-sunken px-5 py-4 text-caption">
         {costNote}
       </p>

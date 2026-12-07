@@ -24,6 +24,12 @@
   --color-field: var(--border-field);
   --color-focus: var(--focus-ring);
 
+  --color-sky: var(--marketing-hero-sky);
+  --color-peak: var(--marketing-peak);
+  --color-peak-shade: var(--marketing-peak-shade);
+  --color-snow: var(--marketing-snow);
+  --color-sun: var(--marketing-sun);
+
   --color-action: var(--action-primary-bg);
   --color-action-hover: var(--action-primary-bg-hover);
   --color-action-ink: var(--action-primary-text);

@@ -1,6 +1,7 @@
 import { Eyebrow } from "@/ui/eyebrow";
 import { SectionHeading } from "@/ui/section-heading";
 import { StackedLines } from "@/ui/stacked-lines";
+import { PADDED_PANEL } from "@/ui/surface";
 import { siteCopy } from "@/features/site/copy";
 import { homeSections } from "@/features/site/routes";
 
@@ -17,9 +18,9 @@ export function About() {
           <StackedLines lines={titleLines} />
         </SectionHeading>
       </div>
-      <div className="text-small">
+      <div className={`self-start text-small wrap-anywhere ${PADDED_PANEL}`}>
         <p className="mb-3.5">{placeholder}</p>
-        <p className="mb-3.5">{body}</p>
+        <p>{body}</p>
       </div>
     </section>
   );

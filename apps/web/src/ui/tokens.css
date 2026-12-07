@@ -67,6 +67,11 @@
   --brand-on-orange: #23180e;
   --marketing-footer-bg: var(--brand-ink-violet);
   --marketing-hero-sky: var(--brand-sage);
+  /* The artwork's mountains, in the brand ramp's nearest stops. */
+  --marketing-peak: var(--brand-navy-light);
+  --marketing-peak-shade: var(--brand-periwinkle);
+  --marketing-snow: var(--brand-white);
+  --marketing-sun: var(--brand-orange);
 
   --action-secondary-border: var(--border-strong);
   --action-secondary-text: var(--text-secondary);
@@ -179,6 +184,10 @@
   --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --motion-rise: 10px;
   --motion-lift: -2px;
+
+  /* The mountains under a public page's opening. Tall enough that the peaks'
+     tips are not cut off on a wide screen. */
+  --range-height: clamp(6.5rem, 19vw, 30rem);
 
   /* The column of links beside a role's pages. */
   --sidebar-width: 13.5rem;

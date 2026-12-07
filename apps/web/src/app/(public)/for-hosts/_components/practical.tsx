@@ -1,6 +1,7 @@
 import { siteCopy } from "@/features/site/copy";
 import { Eyebrow } from "@/ui/eyebrow";
 import { SectionHeading } from "@/ui/section-heading";
+import { PADDED_PANEL } from "@/ui/surface";
 
 const TITLE_ID = "host-practical-title";
 
@@ -13,9 +14,9 @@ export function HostPractical() {
     >
       <Eyebrow>{eyebrow}</Eyebrow>
       <SectionHeading id={TITLE_ID}>{title}</SectionHeading>
-      <div className="max-w-152.5 text-small">
+      <div className="grid gap-4 wide:grid-cols-2">
         {paragraphs.map((text) => (
-          <p key={text} className="mb-3.5">
+          <p key={text} className={`text-small wrap-anywhere ${PADDED_PANEL}`}>
             {text}
           </p>
         ))}
