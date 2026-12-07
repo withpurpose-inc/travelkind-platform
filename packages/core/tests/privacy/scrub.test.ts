@@ -113,9 +113,14 @@ describe("scrubbing a long text", () => {
     ["a long file name", `https://app.test/${"a1".repeat(100_000)}.js`],
     ["a failed query's values", `params: ${"a\n".repeat(100_000)}`],
   ])("takes a moment for %s", (_, text) => {
-    const started = Date.now();
-    scrubText(text);
-    expect(Date.now() - started).toBeLessThan(1000);
+    const timed = () => {
+      const started = Date.now();
+      scrubText(text);
+      return Date.now() - started;
+    };
+    // A busy machine can only add time, so the quickest of a few tries is the
+    // nearest to what the work costs. Work that takes too long does every time.
+    expect(Math.min(timed(), timed(), timed())).toBeLessThan(1000);
   });
 });
 
