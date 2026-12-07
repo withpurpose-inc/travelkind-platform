@@ -1,5 +1,6 @@
 // core's AuthProvider, kept by Better Auth (docs/02, ADR-03).
 import { asciiAddress, type AuthProvider } from "@travelkind/core";
+import { addressCalls } from "./address-calls";
 import { cookiesFrom, requestHeaders } from "./cookies";
 import { createBetterAuth, type BetterAuthSettings } from "./instance";
 import { BETTER_AUTH } from "./name";
@@ -77,5 +78,6 @@ export function createBetterAuthProvider(settings: BetterAuthSettings): AuthProv
       return cookiesFrom(answer.headers);
     },
     ...secondStepCalls(auth),
+    ...addressCalls(auth),
   };
 }

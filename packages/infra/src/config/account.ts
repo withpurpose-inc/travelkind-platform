@@ -2,7 +2,9 @@
 // provider.
 import {
   askForCode,
+  askForNewAddressCode,
   confirmCode,
+  confirmNewAddress,
   confirmSecondStep,
   currentSession,
   ownAccount,
@@ -51,6 +53,8 @@ export function accountUseCases(given: Dependencies) {
     currentSession: currentSession(dependencies),
     ownAccount: ownAccount(dependencies),
     saveName: saveName(dependencies),
+    askForNewAddressCode: askForNewAddressCode(dependencies),
+    confirmNewAddress: confirmNewAddress(dependencies),
     signOut: signOut(dependencies),
     startSecondStep: startSecondStep(dependencies),
     confirmSecondStep: confirmSecondStep(dependencies),

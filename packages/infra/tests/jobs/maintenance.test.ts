@@ -63,7 +63,7 @@ describe("a pass of maintenance", () => {
     await jobs.maintain();
     expect(queuedOlderThan).toHaveBeenCalledWith(
       expect.anything(),
-      ["account.code_requested", "admin.invited"],
+      ["account.code_requested", "account.new_email_code", "admin.invited"],
       11 * 60,
     );
   });

@@ -15,6 +15,16 @@ const CATALOGUE: ReadonlyArray<[NotificationEvent, object, "code" | "link" | und
     { volunteer: "action", host_member: "action", admin: "action" },
     "code",
   ],
+  [
+    "account.new_email_code",
+    { volunteer: "action", host_member: "action", admin: "action" },
+    "code",
+  ],
+  [
+    "account.email_changed",
+    { volunteer: "information", host_member: "information", admin: "information" },
+    undefined,
+  ],
   ["admin.invited", { admin: "action" }, "link"],
   ["organisation.details_completed", { host_member: "information" }, "link"],
   ["host.activated", { host_member: "information" }, "link"],
@@ -40,7 +50,11 @@ describe("the recipient rules", () => {
   });
 
   it("name the messages that sign someone in", () => {
-    expect(SIGN_IN_TEMPLATES).toEqual(["account.code_requested", "admin.invited"]);
+    expect(SIGN_IN_TEMPLATES).toEqual([
+      "account.code_requested",
+      "account.new_email_code",
+      "admin.invited",
+    ]);
   });
 
   it("say what is asked of a recipient", () => {

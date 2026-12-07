@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { asciiAddress, SECOND_STEP, SIGN_IN_CODE, type AuthProvider } from "@travelkind/core";
 import { FAKE } from "../../fake-provider";
+import { fakeAddress } from "./address";
 import { newDigits } from "./digits";
 import { fakeSecondStep } from "./second-step";
 import {
@@ -48,6 +49,7 @@ export function createFakeAuthProvider(dependencies: FakeAuthDependencies): Auth
       }
       // Gone before anything is waited for, so that it is used once.
       account.code = undefined;
+      account.proven = true;
       if (!account.secondStep?.confirmed) {
         return { outcome: "signed-in", cookies: [await state.signIn(account)] };
       }
@@ -73,5 +75,6 @@ export function createFakeAuthProvider(dependencies: FakeAuthDependencies): Auth
       return [dropped(SESSION_COOKIE)];
     },
     ...fakeSecondStep(state),
+    ...fakeAddress(state),
   };
 }

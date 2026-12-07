@@ -207,3 +207,27 @@ describe("setting a user's name", () => {
     expect(await find(added.id)).toMatchObject({ name: "First", version: 2 });
   });
 });
+
+describe("moving a user to another address", () => {
+  const setEmail = (read: Parameters<typeof users.setEmail>[1], email: string) =>
+    database.run((context) => users.setEmail(context, read, email));
+
+  it("keeps it in lower case, verified, and moves the version", async () => {
+    const added = await addOne();
+    await setEmail(added, "Moved@Example.test");
+    const found = await find(added.id);
+    expect(found).toMatchObject({ email: "moved@example.test", version: 2 });
+    expect(found?.emailVerifiedAt).toBeInstanceOf(Date);
+  });
+
+  it("refuses one based on an older reading, or an address someone has", async () => {
+    const added = await addOne();
+    await setEmail(added, "first@example.test");
+    await expect(setEmail(added, "second@example.test")).rejects.toBeInstanceOf(StaleWriteError);
+    const other = await database.run((context) =>
+      users.add(context, { email: "held@example.test" }),
+    );
+    await expect(setEmail(other!, "first@example.test")).rejects.toThrow();
+    expect(await find(other!.id)).toMatchObject({ email: "held@example.test" });
+  });
+});

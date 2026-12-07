@@ -12,8 +12,8 @@ type Rule = Readonly<{
   // together.
   to: Readonly<Record<string, NotificationPurpose>>;
   carries?: Carried;
-  // What it carries signs the person in, so it is saved with the sending job
-  // only, and the message goes by a queue of its own (docs/02, ADR-08).
+  // What it carries signs the person in, or shows an address is theirs, so it is
+  // saved with the sending job only, and the message goes by a queue of its own (docs/02, ADR-08).
   signsIn?: true;
 }>;
 
@@ -22,6 +22,15 @@ export const NOTIFICATION_RULES = {
     to: { volunteer: "action", host_member: "action", admin: "action" },
     carries: "code",
     signsIn: true,
+  },
+  "account.new_email_code": {
+    to: { volunteer: "action", host_member: "action", admin: "action" },
+    carries: "code",
+    signsIn: true,
+  },
+  // To the address an account has left, so that its owner hears of it.
+  "account.email_changed": {
+    to: { volunteer: "information", host_member: "information", admin: "information" },
   },
   "admin.invited": { to: { admin: "action" }, carries: "link", signsIn: true },
   "organisation.details_completed": { to: { host_member: "information" }, carries: "link" },

@@ -2,8 +2,8 @@
 // (docs/02, ADR-03).
 import {
   isRegistrationRole,
-  SIGN_IN_CODE,
   typedAddress,
+  typedCode,
   type ProviderSubject,
   type RegistrationRole,
 } from "../identity";
@@ -28,7 +28,6 @@ export type CodeForm = Readonly<{
 }>;
 
 const REFUSED = { outcome: "refused" } as const;
-const CODE = new RegExp(`^\\d{${SIGN_IN_CODE.digits}}$`);
 
 type Person = Readonly<{
   account: ProviderSubject;
@@ -96,10 +95,9 @@ export function confirmCode(dependencies: AccountDependencies) {
 
   return async (form: CodeForm, sent: SentCookies, client: string): Promise<CodeConfirmation> => {
     const email = typedAddress(form.email);
-    // A code is often pasted with spaces around it or within it.
-    const code = form.code.replace(/\s/g, "");
+    const code = typedCode(form.code);
     const { role } = form;
-    if (email === undefined || !CODE.test(code)) return REFUSED;
+    if (email === undefined || code === undefined) return REFUSED;
     if (role !== undefined && !isRegistrationRole(role)) return REFUSED;
     const attempt = { client, person: email };
     if (!(await admitAttempt(limiter, "codeCheck", attempt))) return { outcome: "limited" };

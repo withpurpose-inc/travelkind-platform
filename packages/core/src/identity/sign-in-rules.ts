@@ -23,6 +23,10 @@ export const SECOND_STEP = {
 export const LONGEST_SIGN_IN_SECONDS = 30 * DAY;
 const ADMIN_SIGN_IN_SECONDS = 12 * HOUR;
 
+// How long after signing in a person may still do what could take their account
+// from them, such as moving it to another address, without signing in again.
+export const RECENT_SIGN_IN_SECONDS = 30 * MINUTE;
+
 // How long a sign-in lasts for someone holding these roles.
 export const signInSeconds = (roles: ReadonlyArray<Role>) =>
   roles.includes("admin") ? ADMIN_SIGN_IN_SECONDS : LONGEST_SIGN_IN_SECONDS;

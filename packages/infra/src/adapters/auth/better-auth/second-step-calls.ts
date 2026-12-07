@@ -2,6 +2,7 @@
 import { asciiAddress, type AuthProvider, type SentCookies } from "@travelkind/core";
 import { cookiesFrom, requestHeaders, taking } from "./cookies";
 import type { BetterAuth } from "./instance";
+import { endSessions } from "./end-sessions";
 import { unlessRefused } from "./refusal";
 import { tableName } from "./tables";
 
@@ -17,15 +18,6 @@ export function secondStepCalls(auth: BetterAuth): SecondStep {
     const headers = requestHeaders(sent);
     const found = await auth.api.getSession({ headers });
     return found && !found.user.twoFactorEnabled ? { headers, userId: found.user.id } : undefined;
-  };
-
-  // Ends each of the account's sign-ins, but the one with this token.
-  const endSessions = async (userId: string, except?: string) => {
-    const { internalAdapter } = await auth.$context;
-    const sessions = (await internalAdapter.listSessions(userId)).filter(
-      ({ token }) => token !== except,
-    );
-    await Promise.all(sessions.map(({ token }) => internalAdapter.deleteSession(token)));
   };
 
   return {
@@ -50,7 +42,7 @@ export function secondStepCalls(auth: BetterAuth): SecondStep {
       if (!answer) return undefined;
       const cookies = cookiesFrom(answer.headers);
       const current = await auth.api.getSession({ headers: requestHeaders(taking(sent, cookies)) });
-      await endSessions(userId, current?.session.token);
+      await endSessions(auth, userId, current?.session.token);
       return cookies;
     },
     async passSecondStep(sent, { kind, code }) {
@@ -73,7 +65,7 @@ export function secondStepCalls(auth: BetterAuth): SecondStep {
       if (!found?.twoFactorEnabled) return false;
       // The sign-ins first: if the rest fails, the account is no less guarded,
       // and the command can be run again.
-      await endSessions(found.id);
+      await endSessions(auth, found.id);
       const where = [{ field: "userId", value: found.id }];
       await adapter.delete({ model: tableName("twoFactor"), where });
       await internalAdapter.updateUser(found.id, { twoFactorEnabled: false });

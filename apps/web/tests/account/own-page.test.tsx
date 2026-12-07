@@ -7,7 +7,7 @@ import { render, texts } from "../site/render";
 
 const visitor = vi.hoisted(() => vi.fn());
 const ownAccount = vi.hoisted(() => vi.fn());
-vi.mock("@/app/account/actions", () => ({ saveOwnName: vi.fn() }));
+vi.mock("@/app/account/actions", () => ({ saveOwnName: vi.fn(), changeOwnAddress: vi.fn() }));
 vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
 vi.mock("@/server/services", () => ({ getServices: () => ({ account: { ownAccount } }) }));
 vi.mock("next/navigation", () => ({
@@ -61,7 +61,7 @@ describe("a person's account page", () => {
     expect(page.querySelector<HTMLInputElement>('input[name="version"]')?.value).toBe("2");
     const field = page.querySelector<HTMLInputElement>('input[name="name"]')!;
     expect([field.value, field.autocomplete, field.required]).toEqual(["", "name", false]);
-    expect(texts(page, "label")).toEqual(["Full name"]);
+    expect(texts(page, "label")).toEqual(["Full name", "New email address"]);
     expect(page.querySelector('[role="alert"], [role="status"]')).toBeNull();
   });
 
@@ -82,6 +82,17 @@ describe("a person's account page", () => {
     const page = await open();
     expect(details(page)).toContain("Roles: None");
     expect(page.querySelector("form")).toBeNull();
+  });
+
+  it("asks for a new address before it asks for any code", async () => {
+    signedIn("volunteer");
+    const page = await open();
+    const field = page.querySelector<HTMLInputElement>('input[type="email"]')!;
+    expect([field.name, field.required]).toEqual(["email", true]);
+    expect(field.closest("form")!.querySelector<HTMLInputElement>('[name="intent"]')?.value).toBe(
+      "ask",
+    );
+    expect(page.querySelector('input[name="code"]')).toBeNull();
   });
 
   it.each([

@@ -61,6 +61,10 @@ function stubProvider(accounts: Map<string, string>) {
     startSecondStep: vi.fn<AuthProvider["startSecondStep"]>(async () => undefined),
     confirmSecondStep: vi.fn<AuthProvider["confirmSecondStep"]>(async () => undefined),
     passSecondStep: vi.fn<AuthProvider["passSecondStep"]>(async () => undefined),
+    newAddressCode: vi.fn<AuthProvider["newAddressCode"]>(async () => CODE),
+    changeAddress: vi.fn<AuthProvider["changeAddress"]>(async (_, __, code) =>
+      code === CODE ? [NEW_SESSION] : undefined,
+    ),
     resetSecondStep: vi.fn<AuthProvider["resetSecondStep"]>(async () => false),
   };
 }
@@ -68,7 +72,19 @@ function stubProvider(accounts: Map<string, string>) {
 // The people given are the app's already, and those with a subject are linked.
 export function inMemory(...people: Person[]) {
   const handles = transactionHandles<symbol>();
-  const transaction: Transaction = { run: (work) => handles.use(Symbol("open"), work) };
+  // What was saved of users is undone when the work fails, as a database would.
+  const transaction: Transaction = {
+    async run(work) {
+      const before = new Map(saved);
+      try {
+        return await handles.use(Symbol("open"), work);
+      } catch (error) {
+        saved.clear();
+        for (const [id, user] of before) saved.set(id, user);
+        throw error;
+      }
+    },
+  };
   const saved = new Map<string, User>();
   const roles = new Map<string, Role[]>();
   const links = new Map<string, string>();
@@ -110,6 +126,11 @@ export function inMemory(...people: Person[]) {
       handles.stateOf(context);
       if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();
       saved.set(read.id, { ...read, version: read.version + 1, name });
+    },
+    async setEmail(context, read, email) {
+      handles.stateOf(context);
+      if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();
+      saved.set(read.id, { ...read, version: read.version + 1, email, emailVerifiedAt: NOW });
     },
     async rolesOf(context, id) {
       handles.stateOf(context);

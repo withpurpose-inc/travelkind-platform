@@ -6,10 +6,16 @@ import { signInSeconds, type Cookie, type Role, type SentCookies } from "@travel
 export const SESSION_COOKIE = "fake_session";
 export const CHALLENGE_COOKIE = "fake_second_step";
 
+type Code = { readonly digits: string; readonly expiresAt: number; wrong: number };
+
 export type Account = {
   readonly subject: string;
-  readonly email: string;
-  code?: { readonly digits: string; readonly expiresAt: number; wrong: number };
+  email: string;
+  // Whether it has ever been signed in to.
+  proven?: boolean;
+  code?: Code;
+  // The code for the address it is to move to.
+  move?: Code & { readonly to: string };
   secondStep?: {
     readonly secret: string;
     readonly backupCodes: Set<string>;
@@ -71,9 +77,10 @@ export function createState({ rolesOf, now = Date.now }: FakeAuthDependencies) {
     end(sent: SentCookies) {
       sessions.delete(sent[SESSION_COOKIE]);
     },
-    endAll(account: Account) {
+    // Each of the account's sessions, but the one with this token.
+    endAll(account: Account, except?: string) {
       for (const [token, session] of sessions) {
-        if (session.account === account) sessions.delete(token);
+        if (session.account === account && token !== except) sessions.delete(token);
       }
     },
   };

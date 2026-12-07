@@ -7,6 +7,8 @@ import { NOTIFICATION_RULES, type NotificationEvent } from "./rules";
 // What each email is, said to whoever supplies its words.
 const DESCRIPTIONS: Readonly<Record<NotificationEvent, string>> = {
   "account.code_requested": "the email that carries a sign-in code",
+  "account.new_email_code": "the email that carries the code for a new email address",
+  "account.email_changed": "the email to the old address after an account's address is changed",
   "admin.invited": "the email that invites an Admin",
   "organisation.details_completed": "the email after organisation details are completed",
   "host.activated": "the email after the Host conditions are signed",

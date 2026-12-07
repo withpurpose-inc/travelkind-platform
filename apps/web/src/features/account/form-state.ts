@@ -30,3 +30,19 @@ export type NameState = Readonly<{
 }>;
 
 export const NO_NAME_SENT: NameState = {};
+
+// What the forms for moving to another address are told. Kept from one sending
+// to the next: asking for a code, then confirming it.
+export type AddressState = Readonly<{
+  error?: "email" | "same" | "code" | "limited" | "signInAgain";
+  // What was typed as the new address.
+  typed?: string;
+  // Where a code was asked to be sent, to be confirmed.
+  sentTo?: string;
+  changed?: boolean;
+}>;
+
+export const NO_ADDRESS_SENT: AddressState = {};
+
+// What each of the two forms is for.
+export const ADDRESS_INTENT = { ask: "ask", confirm: "confirm" } as const;

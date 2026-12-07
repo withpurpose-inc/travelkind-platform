@@ -7,6 +7,8 @@ import { SECOND_STEP, SIGN_IN_CODE, SIGN_IN_RATE_LIMITS } from "@travelkind/core
 const MINUTES = SIGN_IN_CODE.validSeconds / 60;
 const HOURS = SIGN_IN_RATE_LIMITS.codeRequest.fromClient.windowSeconds / 3600;
 
+const TOO_MANY = `[Too many tries for now. Wait ${HOURS === 1 ? "an hour" : `${HOURS} hours`}, then try again.]`;
+const BAD_ADDRESS = "[Enter one email address, such as name@example.com.]";
 const NAME_REFUSED = "[Why a name can’t be used — to be written.]";
 
 export const accountCopy = {
@@ -80,7 +82,7 @@ export const accountCopy = {
     none: "[Ask for a code first.]",
   },
   errors: {
-    email: "[Enter one email address, such as name@example.com.]",
+    email: BAD_ADDRESS,
     role: "[Choose how you are joining.]",
     code: "[That code didn’t work. Check it, or send a new one.]",
     secondStep: `[That code didn’t work. Check it, or use a backup code. After ${SECOND_STEP.tries} wrong tries, sign in again.]`,
@@ -88,7 +90,7 @@ export const accountCopy = {
     setupCode:
       "[That code didn’t work. Enter the code your app shows now, and check the time on your device.]",
     name: NAME_REFUSED,
-    limited: `[Too many tries for now. Wait ${HOURS === 1 ? "an hour" : `${HOURS} hours`}, then try again.]`,
+    limited: TOO_MANY,
   },
   sending: "Sending…",
   // Where a sign-in has got to, over its forms.
@@ -98,6 +100,22 @@ export const accountCopy = {
     eyebrow: "Account",
     title: "Your account",
     details: "Details",
+    emailTitle: "Change email address",
+    newEmail: "New email address",
+    sendCode: "Send code",
+    codeLabel: "Code from your new email",
+    changeEmail: "Change email address",
+    // Said whether or not someone else has the address.
+    codeSent: (email: string) =>
+      `[If ${email} can be used, a code is on its way to it. It works for ${MINUTES} minutes.]`,
+    emailChanged: "Email address changed",
+    emailErrors: {
+      email: BAD_ADDRESS,
+      same: "[That is already your email address.]",
+      code: "[That code didn’t work. Check it, or send a new one.]",
+      limited: TOO_MANY,
+      signInAgain: "[For your safety, sign out and sign in again, then change your email address.]",
+    },
     nameTitle: "Your name",
     nameLabel: "Full name",
     nameOptional: "Full name (optional)",

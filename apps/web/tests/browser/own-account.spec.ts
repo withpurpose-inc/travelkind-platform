@@ -5,7 +5,7 @@ import { authenticatorCode } from "../../../../tools/authenticator";
 import { accountCopy } from "../../src/features/account/copy";
 import { rolesCopy } from "../../src/features/roles/copy";
 import { AREAS, button, copy, expect, test } from "./account";
-import { enrolledAdmin, field, newAdmin, start } from "./admin";
+import { enrolledAdmin, field, newAdmin, otherThan, start } from "./admin";
 import { drawnWell, heading, shown, takenOver, tooSmall, visit } from "./fixtures";
 import { join } from "./people";
 
@@ -98,6 +98,33 @@ test("won't write over a name saved in another tab", async ({ page, context, mai
   await expect(page.getByRole("textbox", { name: own.nameLabel })).toHaveValue("Second Tab");
   await page.getByRole("button", { name: own.saveName }).click();
   await expect(shown(page, "body > header > p")).toContainText("Second Tab");
+});
+
+test("moves the account to a new address with the code sent there", async ({
+  page,
+  mail,
+  person,
+}) => {
+  const old = await join({ person, mail });
+  const next = mail.address();
+  await visit(page, "/account");
+  await page.getByRole("textbox", { name: own.newEmail }).fill(next);
+  await page.getByRole("button", { name: own.sendCode }).click();
+  await expect(page.getByRole("status")).toHaveText(own.codeSent(next));
+  const code = await mail.nextCode(next);
+  const box = page.getByRole("textbox", { name: own.codeLabel });
+  await box.fill(otherThan(code));
+  await page.getByRole("button", { name: own.changeEmail }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(own.emailErrors.code);
+  await box.fill(code);
+  await page.getByRole("button", { name: own.changeEmail }).click();
+  await expect(page.getByRole("status")).toHaveText(own.emailChanged);
+  const header = shown(page, "body > header > p");
+  await expect(header).toContainText(next);
+  await expect(header).not.toContainText(old);
+  // Still signed in, as the same person, after the page is asked for afresh.
+  await page.reload();
+  await expect(page.getByRole("main").getByText(next)).toBeVisible();
 });
 
 test("asks an Admin for a name as the second step is set up", async ({ page, mail, person }) => {

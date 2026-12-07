@@ -86,4 +86,18 @@ export interface AuthProvider {
   // new one up. Whether the account had one set up: false for one without, and
   // for an address with no account.
   resetSecondStep(email: string): Promise<boolean>;
+  // A code showing that the signed-in person reads the address they want in
+  // place of theirs, replacing the one before. The app sends it. Nothing without
+  // a session, for the address they have, or where another account that has been
+  // signed in to has it: one that never was does not hold an address.
+  newAddressCode(sent: SentCookies, email: string): Promise<string | undefined>;
+  // Moves the account to the address the code was asked for, keeping its ID and
+  // second step, and ends its other sign-ins. Nothing when refused: a code is
+  // good as long as a sign-in code is, for as many tries, for that account and
+  // address only.
+  changeAddress(
+    sent: SentCookies,
+    email: string,
+    code: string,
+  ): Promise<ReadonlyArray<Cookie> | undefined>;
 }

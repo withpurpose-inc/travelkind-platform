@@ -16,6 +16,9 @@ export interface UserRepository {
   // Sets the name, or removes it. Refused as a stale write when the user changed
   // after being read.
   setName(context: TransactionContext, read: User, name: string | undefined): Promise<void>;
+  // Moves the user to an address they have proven. Refused as a stale write when
+  // the user changed after being read.
+  setEmail(context: TransactionContext, read: User, email: string): Promise<void>;
   rolesOf(context: TransactionContext, userId: string): Promise<ReadonlyArray<Role>>;
   // Whether anyone at all holds the role.
   anyoneHolds(context: TransactionContext, role: Role): Promise<boolean>;
