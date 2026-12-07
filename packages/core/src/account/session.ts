@@ -6,7 +6,9 @@ import { accountUser } from "./account-user";
 import type { AccountDependencies } from "./dependencies";
 
 export type CurrentSession =
-  | Readonly<{ status: "signed-in"; actor: Actor }>
+  // The address is for showing the person which account they are in. No rule
+  // reads it: those go by the actor.
+  | Readonly<{ status: "signed-in"; actor: Actor; email: string }>
   // An Admin who has no second step yet may only set it up, and so is given no
   // actor that anything else would accept.
   | Readonly<{ status: "second-step-setup"; userId: string }>
@@ -24,7 +26,8 @@ export function currentSession(dependencies: AccountDependencies) {
       if (found.outcome !== "user") return undefined;
       // The session came of a code sent to the address.
       await users.markEmailVerified(context, found.user);
-      return { id: found.user.id, roles: await users.rolesOf(context, found.user.id) };
+      const { id, email: address } = found.user;
+      return { id, email: address, roles: await users.rolesOf(context, id) };
     });
 
   return async (sent: SentCookies): Promise<CurrentSession> => {
@@ -47,6 +50,7 @@ export function currentSession(dependencies: AccountDependencies) {
     return {
       status: "signed-in",
       actor: { userId: user.id, roles: user.roles, emailVerified: true },
+      email: user.email,
     };
   };
 }

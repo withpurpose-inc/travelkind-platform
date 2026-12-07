@@ -11,10 +11,14 @@ vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
 vi.mock("@/features/account/actions", () => ({ leave }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/host" }));
 
-const open = async () => render(await AreaFrame({ children: <p id="held">held</p> }));
+const open = async (role: Role = "host_member") =>
+  render(await AreaFrame({ role, children: <p id="held">held</p> }));
+
+const EMAIL = "person@example.test";
+const who = (page: ParentNode) => texts(page, "header > p").join();
 
 const signedIn = (...roles: Role[]) =>
-  visitor.mockResolvedValue({ status: "signed-in", actor: { roles } });
+  visitor.mockResolvedValue({ status: "signed-in", actor: { roles }, email: EMAIL });
 
 const signOut = (page: ParentNode) => page.querySelector("header form button");
 
@@ -58,5 +62,28 @@ describe("the header of a role's area", () => {
     expect(hrefs(page, "header nav a")).toEqual(["/"]);
     expect(signOut(page)).toBeNull();
     expect(page.querySelectorAll("header, footer")).toHaveLength(2);
+  });
+});
+
+describe("who is signed in", () => {
+  it.each([
+    ["volunteer", "Volunteer"],
+    ["host_member", "Host"],
+    ["admin", "Admin"],
+  ] as const)("is told by address, in the %s area, by its role", async (role, name) => {
+    signedIn("volunteer", "host_member", "admin");
+    expect(who(await open(role))).toBe(`Signed in as${EMAIL}· ${name}`);
+  });
+
+  it("is told without a role in an area that is not theirs", async () => {
+    signedIn("volunteer");
+    expect(who(await open("admin"))).toBe(`Signed in as${EMAIL}`);
+  });
+
+  it.each(["signed-out", "second-step-setup"])("is not told when %s", async (status) => {
+    visitor.mockResolvedValue({ status });
+    const page = await open();
+    expect(page.querySelector("header > p")).toBeNull();
+    expect(page.textContent).not.toContain("Signed in as");
   });
 });

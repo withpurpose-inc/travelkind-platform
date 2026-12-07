@@ -34,6 +34,7 @@ const holding = (...roles: Role[]) => inMemory({ email: EMAIL, roles, subject: "
 const actor = (...roles: Role[]) => ({
   status: "signed-in",
   actor: { userId: "u1", roles, emailVerified: true },
+  email: EMAIL,
 });
 
 describe("a request", () => {

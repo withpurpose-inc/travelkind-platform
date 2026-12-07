@@ -14,9 +14,11 @@ type Props = Readonly<{
   // public pages'.
   items?: ReadonlyArray<NavItem>;
   extra?: ReactNode;
+  // A line of its own at the foot of the header.
+  note?: ReactNode;
 }>;
 
-export function SiteFrame({ children, items = headerLinks, extra }: Props) {
+export function SiteFrame({ children, items = headerLinks, extra, note }: Props) {
   const home = { homeHref: routes.home, homeLabel: siteCopy.homeLabel };
   return (
     <>
@@ -27,6 +29,7 @@ export function SiteFrame({ children, items = headerLinks, extra }: Props) {
         label={siteCopy.navigation.main}
         menuLabel={siteCopy.navigation.menu}
         closeLabel={siteCopy.navigation.close}
+        note={note}
       >
         {extra}
       </SiteHeader>

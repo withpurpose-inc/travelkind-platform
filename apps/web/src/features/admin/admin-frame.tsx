@@ -16,7 +16,7 @@ export async function AdminWorkspace({ children }: Readonly<{ children: ReactNod
 
 export function AdminFrame({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <AreaFrame>
+    <AreaFrame role="admin">
       <AdminWorkspace>{children}</AdminWorkspace>
     </AreaFrame>
   );

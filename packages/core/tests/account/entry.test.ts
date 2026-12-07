@@ -5,6 +5,7 @@ import { entryTo, ROLES, type CurrentSession, type Role } from "../../src";
 const signedIn = (roles: Role[], emailVerified = true): CurrentSession => ({
   status: "signed-in",
   actor: { userId: "one", roles, emailVerified },
+  email: "person@example.test",
 });
 
 describe.each(ROLES)("the %s area", (role) => {

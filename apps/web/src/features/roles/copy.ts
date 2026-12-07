@@ -11,5 +11,6 @@ export const rolesCopy = {
     admin: { name: "Admin", eyebrow: "TravelKind workspace", title: "TravelKind Admin dashboard" },
   },
   publicHome: "Public homepage",
+  signedInAs: "Signed in as",
   open: (title: string) => `Open ${title}`,
 } as const;
