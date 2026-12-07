@@ -26,6 +26,17 @@ async function signInAgain(
   await expect(field(page, enter.label)).toBeVisible();
 }
 
+// Sends a code from the authenticator app and waits for it to be refused. The
+// words of the try before are still there, so it is the emptied box that shows
+// this try has its answer.
+async function refused(page: Page, code: string) {
+  const box = field(page, enter.label);
+  await box.fill(code);
+  await button(page, enter.submit).click();
+  await expect(box).toHaveValue("");
+  await expect(alert(page)).toHaveText(copy.errors.secondStep);
+}
+
 // Opens the part set aside for a backup code, and sends the code.
 async function useBackup(page: Page, code: string) {
   await page.getByText(enter.backupSummary).click();
@@ -184,13 +195,9 @@ test.describe("an Admin who has set it up", () => {
     await signInAgain(page, { person, mail }, email);
     const right = authenticatorCode(uri);
     for (let wrong = 0; wrong < SECOND_STEP.tries; wrong += 1) {
-      await field(page, enter.label).fill(otherThan(right));
-      await button(page, enter.submit).click();
-      await expect(alert(page).first()).toHaveText(copy.errors.secondStep);
+      await refused(page, otherThan(right));
     }
-    await field(page, enter.label).fill(right);
-    await button(page, enter.submit).click();
-    await expect(alert(page).first()).toHaveText(copy.errors.secondStep);
+    await refused(page, right);
     await expect(page).toHaveURL(/\/second-step$/);
     // A new sign-in has tries of its own.
     await signInAgain(page, { person, mail }, email);
