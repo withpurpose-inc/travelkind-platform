@@ -32,7 +32,7 @@ describe("the organisation form's sections", () => {
     expect(guard.requireRole).toHaveBeenCalledWith("host_member", "/host/organisation");
     expect(organisations.save).toHaveBeenCalledWith(
       ACTOR,
-      { version: 2, sections: ["one"], entries: { name: "Trust" }, organisationVersion: 5 },
+      { version: 2, sections: ["one"], entries: { name: "Trust" }, recordVersion: 5 },
       LINK,
     );
     expect(cache.refresh).toHaveBeenCalledOnce();
@@ -43,7 +43,7 @@ describe("the organisation form's sections", () => {
     await submitSection(sent({ ...SECTION, "tk.record_version": "", upload: new Blob(["x"]) }));
     const [, submission] = organisations.save.mock.calls[0];
     expect(submission.entries).toEqual({ name: "Trust" });
-    expect(submission.organisationVersion).toBeUndefined();
+    expect(submission.recordVersion).toBeUndefined();
   });
 
   it.each(["", "-1", "1.5", "abc"])(

@@ -2,6 +2,7 @@
 // save covers whole sections.
 import { entryOf, type Answers, type Finding } from "./answers";
 import { FIELD_TYPE_RULES } from "./field-types";
+import type { Stage } from "./definition";
 import type { Form } from "./form";
 
 export type Submission = Readonly<{
@@ -22,8 +23,9 @@ export type SaveResult =
 export type FilledForm = Readonly<{
   // The answers as they are saved.
   answers: Answers;
-  // An active organisation may not empty an answer that signing requires.
-  active: boolean;
+  // The stage the record has passed, whose answers may no longer be emptied: an
+  // active organisation keeps what signing requires.
+  holds?: Stage;
 }>;
 
 export function saveSections(form: Form, saved: FilledForm, sent: Submission): SaveResult {
@@ -36,7 +38,7 @@ export function saveSections(form: Form, saved: FilledForm, sent: Submission): S
     const rules = FIELD_TYPE_RULES[type];
     const answer = rules.read(entryOf(sent.entries, key));
     if (answer === undefined) {
-      if (saved.active && requiredFor === "signing" && answers.has(key)) {
+      if (saved.holds && requiredFor === saved.holds && answers.has(key)) {
         findings.push({ key, problem: "required" });
       }
       answers.delete(key);
@@ -48,4 +50,25 @@ export function saveSections(form: Form, saved: FilledForm, sent: Submission): S
   }
   if (findings.length > 0) return { outcome: "refused", findings };
   return { outcome: "saved", answers: Object.fromEntries(answers) };
+}
+
+// A form sent for a record that has a version of its own.
+export type RecordSubmission = Submission &
+  Readonly<{
+    // The version of the record that was filled in: none before the first save.
+    recordVersion?: number;
+  }>;
+
+export type RecordSaveResult = SaveResult | Readonly<{ outcome: "stale" }>;
+
+// As `saveSections`, and refused when the record has changed since it was shown.
+export function saveRecordSections(
+  form: Form,
+  record: FilledForm & Readonly<{ version?: number }>,
+  sent: RecordSubmission,
+): RecordSaveResult {
+  const result = saveSections(form, record, sent);
+  // A newer form explains more than a newer record does.
+  if (result.outcome === "other_version") return result;
+  return record.version === sent.recordVersion ? result : { outcome: "stale" };
 }

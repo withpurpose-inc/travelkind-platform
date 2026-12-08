@@ -5,7 +5,7 @@ import {
   currentForms,
   saveDetails,
   type Actor,
-  type DetailsSubmission,
+  type RecordSubmission,
   type Form,
   type OrganisationRepository,
 } from "@travelkind/core";
@@ -37,7 +37,7 @@ export const ANSWERS: Readonly<Record<string, string>> = {
   hosting_readiness: "Made-up readiness",
 };
 
-export const submission = (changes: Partial<DetailsSubmission> = {}, form: Form = FORM) => ({
+export const submission = (changes: Partial<RecordSubmission> = {}, form: Form = FORM) => ({
   version: form.version,
   sections: form.sections.map(({ key }) => key),
   entries: ANSWERS,
@@ -73,11 +73,7 @@ export function organisationApp() {
       return { userId: saved.id, roles: ["host_member"], emailVerified: true };
     },
     organisations,
-    save: (
-      actor: Actor,
-      sent: DetailsSubmission,
-      using: OrganisationRepository = organisations,
-    ) => {
+    save: (actor: Actor, sent: RecordSubmission, using: OrganisationRepository = organisations) => {
       const { transaction } = database;
       const save = saveDetails({ transaction, organisations: using, audit, form: FORM });
       return save(actor, sent);

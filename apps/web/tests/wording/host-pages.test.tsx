@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 // The Host's form and review, worded as Admin has set them.
+import { formsCopy } from "@/features/forms/copy";
 import { currentForm } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Organisation from "@/app/host/organisation/page";
 import ReviewOrganisation from "@/app/host/organisation/review/page";
-import { organisationCopy } from "@/features/host/copy";
 import { render, texts } from "../site/render";
 
 const services = vi.hoisted(() => ({ own: vi.fn(), wording: vi.fn() }));
@@ -63,7 +63,7 @@ describe("the organisation form", () => {
     found();
     const page = await render(await Organisation());
     expect(texts(page, "summary span:first-child")[0]).toBe(
-      organisationCopy.section(1, "Reworded section"),
+      formsCopy.section(1, "Reworded section"),
     );
     const [first] = page.querySelectorAll("details");
     const box = first.querySelector("input:not([type=hidden]), textarea");

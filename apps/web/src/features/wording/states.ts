@@ -13,6 +13,8 @@ export type WordingState = Readonly<{
 
 export const NOTHING_SENT: WordingState = {};
 
+export type WordingAction = (before: WordingState, form: FormData) => Promise<WordingState>;
+
 // Sent with each form. A piece of wording is never named like these.
 export const WORDING_CONTROL = {
   target: "tk.target",

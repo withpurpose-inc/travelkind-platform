@@ -7,7 +7,7 @@ import { formsCopy } from "@/features/forms/copy";
 import { FormReview } from "@/features/forms/form-review";
 import { FIELD_DISPLAYS, FIELD_INPUTS } from "@/features/forms/inputs";
 import { SectionForm } from "@/features/forms/section-form";
-import { click, hrefs, render, texts } from "../site/render";
+import { click, hrefs, put, render, texts } from "../site/render";
 
 // A form no page knows of, with one field of each type.
 const MADE_UP: FormDefinition = {
@@ -40,6 +40,7 @@ const show = (answers = {}, recordVersion: number | null = 3) =>
     <SectionForm
       section={section}
       answers={answers}
+      stage="signing"
       formVersion={form.version}
       recordVersion={recordVersion ?? undefined}
       action={action}
@@ -153,8 +154,54 @@ describe("a section of a form", () => {
       await click(page.querySelector("button")!);
       expect(texts(page, '[role="alert"]')).toEqual([formsCopy.stale[stale]]);
       expect(field(page, "name").value).toBe("typed");
+      // Shown again is not saved.
+      expect(page.querySelector("form")!.hasAttribute("data-unsaved")).toBe(true);
+      expect(page.textContent).toContain(formsCopy.unsaved);
     },
   );
+
+  it("marks what was refused as unsaved, and what was saved as not", async () => {
+    action.mockResolvedValueOnce({ problems: { name: "required" }, entries: { name: "" } });
+    const page = await show();
+    const marked = () => page.querySelector("form")!.hasAttribute("data-unsaved");
+    expect(marked()).toBe(false);
+    await click(page.querySelector("button")!);
+    expect(marked()).toBe(true);
+    action.mockResolvedValueOnce({ saved: true });
+    await click(page.querySelector("button")!);
+    expect(marked()).toBe(false);
+    expect(page.textContent).not.toContain(formsCopy.unsaved);
+  });
+
+  it("forgets what was typed once it is saved, and drops the saved note on typing again", async () => {
+    action.mockResolvedValue({ saved: true });
+    const page = await show();
+    const marked = () => page.querySelector("form")!.hasAttribute("data-unsaved");
+    await put(field(page, "name"), "Trust");
+    expect(marked()).toBe(true);
+    await click(page.querySelector("button")!);
+    expect(marked()).toBe(false);
+    expect(texts(page, '[role="status"]')).toEqual([formsCopy.saved]);
+    await put(field(page, "name"), "Another");
+    expect(marked()).toBe(true);
+    expect(texts(page, '[role="status"]')).toEqual([]);
+    expect(page.textContent).toContain(formsCopy.unsaved);
+  });
+
+  it("marks as optional what the stage given does not need", async () => {
+    const page = await render(
+      <SectionForm
+        section={section}
+        answers={{}}
+        stage="first_placement_submission"
+        formVersion={1}
+        action={action}
+        sendingLabel="x"
+      />,
+    );
+    expect(texts(page, 'label[for="field-name"]')).toEqual([`[Name] ${formsCopy.optional}`]);
+    expect(field(page, "name").getAttribute("aria-required")).toBe("false");
+  });
 });
 
 describe("the answers of a form, reviewed", () => {
@@ -190,6 +237,7 @@ describe("the answers of a form, reviewed", () => {
       <SectionForm
         section={wider.sections[0]}
         answers={{ extra: "added" }}
+        stage="signing"
         formVersion={1}
         action={action}
         sendingLabel="x"

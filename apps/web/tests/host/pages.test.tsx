@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The Host's organisation form, review and signing.
-import { currentForm, signingProgress } from "@travelkind/core";
+import { currentForm, progressFor } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Organisation from "@/app/host/organisation/page";
 import ReviewOrganisation from "@/app/host/organisation/review/page";
@@ -37,7 +37,7 @@ describe("the organisation form", () => {
     const sections = [...page.querySelectorAll("details")];
     expect(sections).toHaveLength(form.sections.length);
     expect(texts(page, "summary span:first-child")[0]).toBe(
-      organisationCopy.section(1, form.sections[0].wording.label),
+      formsCopy.section(1, form.sections[0].wording.label),
     );
     expect(texts(page, "summary")[0]).toContain(
       `${formsCopy.stateLabel}: ${formsCopy.states.in_progress}`,
@@ -50,7 +50,7 @@ describe("the organisation form", () => {
   it("says how far it is and where the Host stands, beside it", async () => {
     found("draft", { organisation_name: "Trust" });
     const page = await render(await Organisation());
-    const { total } = signingProgress(form, {});
+    const { total } = progressFor(form, {}, "signing");
     expect(page.querySelector("progress")).toMatchObject({ value: 0, max: total });
     expect(texts(page, "aside h2")).toEqual([organisationCopy.journey]);
     expect(texts(page, "aside li[aria-current=step] > span:last-child")).toEqual([

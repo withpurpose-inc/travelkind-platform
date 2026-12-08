@@ -4,7 +4,7 @@ import {
   currentForm,
   entryOf,
   findingsFor,
-  signingProgress,
+  progressFor,
   type Agreement,
   type Organisation,
 } from "@travelkind/core";
@@ -43,7 +43,7 @@ function Profile({ organisation }: Readonly<{ organisation?: Organisation }>) {
   const { profile, actions } = hostCopy;
   if (!organisation) return <EmptyState>{profile.none}</EmptyState>;
   const { details } = organisation;
-  const { done, total } = signingProgress(currentForm("organisation_details"), details);
+  const { done, total } = progressFor(currentForm("organisation_details"), details, "signing");
   const shown = (key: string) => textOf(entryOf(details, key)) ?? "—";
   return (
     <div className={PADDED_PANEL}>

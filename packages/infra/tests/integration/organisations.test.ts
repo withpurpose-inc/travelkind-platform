@@ -80,7 +80,7 @@ describe("an organisation saved through the services", () => {
     const [mail] = await mails();
     expect(mail.Text).toContain(LINK);
     if (first.outcome !== "saved") throw new Error("not saved");
-    await save({ organisationVersion: first.organisation.version });
+    await save({ recordVersion: first.organisation.version });
     await new Promise((done) => setTimeout(done, 1500));
     expect(await mails()).toHaveLength(1);
   });
@@ -90,8 +90,8 @@ describe("an organisation saved through the services", () => {
     expect(refused).toMatchObject({ outcome: "refused" });
     expect(await rows()).toEqual([]);
     await save();
-    await expect(save({ organisationVersion: 99 })).resolves.toEqual({ outcome: "stale" });
-    await expect(save({ version: form.version + 1, organisationVersion: 1 })).resolves.toEqual({
+    await expect(save({ recordVersion: 99 })).resolves.toEqual({ outcome: "stale" });
+    await expect(save({ version: form.version + 1, recordVersion: 1 })).resolves.toEqual({
       outcome: "other_version",
     });
   });

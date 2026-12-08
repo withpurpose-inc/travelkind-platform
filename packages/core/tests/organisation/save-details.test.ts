@@ -5,14 +5,14 @@ import {
   saveDetails,
   StaleWriteError,
   type Actor,
-  type DetailsSubmission,
+  type RecordSubmission,
   type Organisation,
 } from "../../src";
 import { actor, ADMIN, COMPLETE, FORM, HOST, inMemory, organisation, VOLUNTEER } from "./memory";
 
 const ENTRIES = { name: " Made-up Trust ", agreed: "on", constructor: "A builder" };
 
-const sent = (changes: Partial<DetailsSubmission> = {}): DetailsSubmission => ({
+const sent = (changes: Partial<RecordSubmission> = {}): RecordSubmission => ({
   version: FORM.version,
   sections: ["first", "second"],
   entries: ENTRIES,
@@ -101,8 +101,8 @@ describe("the first save", () => {
 });
 
 describe("a later save", () => {
-  const edit = (changes: Partial<DetailsSubmission> = {}) =>
-    sent({ organisationVersion: READY.version, ...changes });
+  const edit = (changes: Partial<RecordSubmission> = {}) =>
+    sent({ recordVersion: READY.version, ...changes });
 
   it("changes the sections sent, and keeps the others", async () => {
     const { save, saved } = setUp(READY);
@@ -134,18 +134,18 @@ describe("a later save", () => {
   it.each([
     ["an older version", READY.version - 1],
     ["no version, as before the first save", undefined],
-  ])("is stale when it was filled in on %s", async (_, organisationVersion) => {
+  ])("is stale when it was filled in on %s", async (_, recordVersion) => {
     const { save, saved } = setUp(READY);
     // Stale is said first: what was refused may be fine against what is there now.
     const entries = { site: "no address" };
-    const result = await save(HOST, edit({ organisationVersion, entries }));
+    const result = await save(HOST, edit({ recordVersion, entries }));
     expect(result).toEqual({ outcome: "stale" });
     expect([...saved.values()]).toEqual([READY]);
   });
 
   it("says the form has changed, before it says the organisation has", async () => {
     const { save, saved } = setUp(READY);
-    const result = await save(HOST, edit({ version: FORM.version - 1, organisationVersion: 1 }));
+    const result = await save(HOST, edit({ version: FORM.version - 1, recordVersion: 1 }));
     expect(result).toEqual({ outcome: "other_version" });
     expect([...saved.values()]).toEqual([READY]);
   });
@@ -211,8 +211,8 @@ describe("saving", () => {
       ["a change", [READY]],
     ])("is denied %s, and writes nothing", async (__, held) => {
       const { save, saved, events } = setUp(...held);
-      const organisationVersion = held[0]?.version;
-      const result = await save(who, sent({ organisationVersion, entries: {} }));
+      const recordVersion = held[0]?.version;
+      const result = await save(who, sent({ recordVersion, entries: {} }));
       expect(result).toEqual({ outcome: "denied" });
       expect([...saved.values()]).toEqual(held);
       expect(events).toEqual([]);
@@ -239,7 +239,7 @@ describe("telling that the details are complete", () => {
   it("is done when a draft becomes complete", async () => {
     const draft = organisation({ details: {}, version: 2 });
     const { save, told } = setUpTold(draft);
-    await save(HOST, sent({ organisationVersion: 2 }), LINK);
+    await save(HOST, sent({ recordVersion: 2 }), LINK);
     expect(told).toHaveLength(1);
   });
 
@@ -247,17 +247,17 @@ describe("telling that the details are complete", () => {
     ["nothing is complete", sent({ entries: {} }), organisation()],
     [
       "it was ready already",
-      sent({ organisationVersion: 4 }),
+      sent({ recordVersion: 4 }),
       organisation({ status: "ready_to_sign", details: COMPLETE, version: 4 }),
     ],
     [
       "it is active",
-      sent({ organisationVersion: 4 }),
+      sent({ recordVersion: 4 }),
       organisation({ status: "active", details: COMPLETE, version: 4 }),
     ],
   ])("is not done when %s", async (_, submission, held) => {
     const { save, told } = setUpTold(held);
-    await save(HOST, { ...submission, organisationVersion: held.version }, LINK);
+    await save(HOST, { ...submission, recordVersion: held.version }, LINK);
     expect(told).toEqual([]);
   });
 

@@ -71,7 +71,6 @@ export const organisationCopy = {
   title: "Introduce your organisation.",
   intro:
     "Tell us about your organisation, the need you have identified and your readiness to host skilled volunteers.",
-  section: (number: number, label: string) => `${String(number).padStart(2, "0")} · ${label}`,
   review: { title: "Review organisation details", edit: "Edit organisation details" },
   sign: "Review and sign conditions",
   journey: "Your journey",

@@ -5,20 +5,21 @@
 import { WORDING_LIMITS, PARTS_OF, type EditableWording } from "@travelkind/core";
 import { useActionState } from "react";
 import { accountCopy } from "@/features/account/copy";
-import { wordingCopy } from "@/features/wording/copy";
-import { NOTHING_SENT, WORDING_CONTROL, WORDING_INTENT } from "@/features/wording/states";
 import { QUIET_STYLE, SECONDARY_STYLE } from "@/ui/action-style";
 import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage, useFormFault } from "@/ui/form/fault";
 import { PendingButton } from "@/ui/form/pending-button";
 import { TextArea } from "@/ui/form/text-area";
 import { TextField } from "@/ui/form/text-field";
-import { sendOrganisationWording } from "../actions";
+import { wordingCopy } from "./copy";
+import { NOTHING_SENT, WORDING_CONTROL, WORDING_INTENT, type WordingAction } from "./states";
 
 type Props = Readonly<{
   item: EditableWording;
   // What the section or field is called, to tell the forms apart.
   title: string;
+  // Where the form is sent: each form of the app has its own.
+  action: WordingAction;
 }>;
 
 const changedFrom = ({ current, defaults }: EditableWording) =>
@@ -26,8 +27,8 @@ const changedFrom = ({ current, defaults }: EditableWording) =>
   current.prompt !== defaults.prompt ||
   current.guidance !== defaults.guidance;
 
-export function WordingForm({ item, title }: Props) {
-  const [state, send] = useActionState(sendOrganisationWording, NOTHING_SENT);
+export function WordingForm({ item, title, action }: Props) {
+  const [state, send] = useActionState(action, NOTHING_SENT);
   const fault = useFormFault(state.error);
   const { target, current, defaults, version } = item;
   const parts = PARTS_OF[target.target];

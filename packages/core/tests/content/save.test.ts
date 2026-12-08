@@ -1,6 +1,6 @@
 // What a form sent by a browser changes in the saved answers (docs/03 §4).
 import { describe, expect, it } from "vitest";
-import { saveSections, type Answers, type Submission } from "../../src";
+import { saveRecordSections, saveSections, type Answers, type Submission } from "../../src";
 import { form } from "./made-up-form";
 
 const SAVED: Answers = {
@@ -15,7 +15,8 @@ function save(
   sent: Partial<Submission> & Pick<Submission, "entries">,
   { answers = SAVED, active = false } = {},
 ) {
-  return saveSections(form, { answers, active }, { version: 3, sections: ["first"], ...sent });
+  const holds = active ? ("signing" as const) : undefined;
+  return saveSections(form, { answers, holds }, { version: 3, sections: ["first"], ...sent });
 }
 
 const AS_SENT = { name: "A name", site: "https://example.org", agreed: "on" };
@@ -135,5 +136,28 @@ describe("an active organisation", () => {
       outcome: "saved",
       answers,
     });
+  });
+});
+
+describe("saving into a record that has a version", () => {
+  const record = { answers: SAVED, version: 4 };
+  const send = (recordVersion: number | undefined, version = 3) =>
+    saveRecordSections(form, record, {
+      version,
+      recordVersion,
+      sections: ["first"],
+      entries: AS_SENT,
+    });
+
+  it("saves what was filled in on the version there is", () => {
+    expect(send(4)).toEqual({ outcome: "saved", answers: SAVED });
+  });
+
+  it.each([3, 5, undefined])("is stale when filled in on version %s", (read) => {
+    expect(send(read)).toEqual({ outcome: "stale" });
+  });
+
+  it("says the form is newer before it says the record is", () => {
+    expect(send(3, 2)).toEqual({ outcome: "other_version" });
   });
 });

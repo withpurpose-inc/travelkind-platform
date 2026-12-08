@@ -2,7 +2,7 @@
 import type { AuditLog } from "../audit";
 import { currentForm, FIELD_TYPE_RULES, type Form, type FormKey, type Wording } from "../content";
 import type { Actor, Role } from "../identity";
-import { StaleWriteError, type Transaction, type TransactionContext } from "../ports";
+import { unlessStale, type Transaction, type TransactionContext } from "../ports";
 import { withWording } from "./apply";
 import {
   PARTS_OF,
@@ -107,8 +107,8 @@ export function manageWording({ transaction, wording, audit }: Dependencies) {
     if (!defaults) return { outcome: "none" };
     const next = values(defaults);
     if ("part" in next) return { outcome: "invalid", ...next };
-    try {
-      return await transaction.run(async (context): Promise<WordingChange> => {
+    return unlessStale(
+      transaction.run(async (context): Promise<WordingChange> => {
         const existing = await wording.find(context, target);
         if ((existing?.version ?? 0) !== version) return { outcome: "stale" };
         if (same(existing ?? {}, next.values)) return { outcome: "unchanged" };
@@ -119,11 +119,8 @@ export function manageWording({ transaction, wording, audit }: Dependencies) {
         if (!saved) return { outcome: "stale" };
         await record(context, actor, action, saved);
         return { outcome: "changed" };
-      });
-    } catch (error) {
-      if (error instanceof StaleWriteError) return { outcome: "stale" };
-      throw error;
-    }
+      }),
+    );
   };
 
   const record = (

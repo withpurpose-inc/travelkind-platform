@@ -22,7 +22,7 @@ export type InputProps = Readonly<{
   fault?: string;
   // Help under the label.
   hint?: string;
-  // Signing needs an answer.
+  // An answer is needed.
   required: boolean;
 }>;
 

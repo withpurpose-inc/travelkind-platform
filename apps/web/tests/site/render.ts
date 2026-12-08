@@ -25,6 +25,17 @@ export async function render(node: ReactNode): Promise<HTMLElement> {
 export const click = (element: Element) =>
   act(async () => void element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
+// As a browser does when someone types or chooses: React hears of it.
+export async function put(element: Element, value: string): Promise<void> {
+  const own = Object.getPrototypeOf(element) as object;
+  const setter = Object.getOwnPropertyDescriptor(own, "value")!.set!;
+  await act(async () => {
+    setter.call(element, value);
+    const kind = element instanceof HTMLSelectElement ? "change" : "input";
+    element.dispatchEvent(new Event(kind, { bubbles: true }));
+  });
+}
+
 const browser = () => {
   if (!window.happyDOM) throw new Error("this helper needs the happy-dom environment");
   return window.happyDOM;

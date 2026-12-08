@@ -9,7 +9,6 @@ import {
   type FormKey,
   type WordingTarget,
 } from "@travelkind/core";
-import { routes } from "@/features/site/routes";
 import { WORDING_CONTROL, WORDING_INTENT, type WordingState } from "@/features/wording/states";
 import { textOf } from "./form-text";
 import { requireRole } from "./guard";
@@ -18,8 +17,13 @@ import { getServices } from "./services";
 const isOneOf = <Value extends string>(list: ReadonlyArray<Value>, text: string): text is Value =>
   (list as ReadonlyArray<string>).includes(text);
 
-export async function submitWording(formKey: FormKey, form: FormData): Promise<WordingState> {
-  const actor = await requireRole("admin", routes.adminFormWording);
+// `page` is where the form is, to come back to after signing in.
+export async function submitWording(
+  formKey: FormKey,
+  page: string,
+  form: FormData,
+): Promise<WordingState> {
+  const actor = await requireRole("admin", page);
   const typed = Object.fromEntries(WORDING_PARTS.map((part) => [part, textOf(form, part)]));
   const kind = textOf(form, WORDING_CONTROL.target);
   // Nothing a form from this app sends.

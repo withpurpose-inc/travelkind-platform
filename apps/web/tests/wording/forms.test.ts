@@ -9,6 +9,7 @@ vi.mock("@/server/services", () => ({ getServices: () => ({ wording }) }));
 
 const ADMIN = { userId: "a1", roles: ["admin"], emailVerified: true };
 const TARGET = { formKey: "organisation_details", target: "field", targetKey: "website" };
+const PAGE = "/admin/settings/content/organisation";
 const sent = (more: Record<string, string> = {}) =>
   formWith({
     "tk.target": "field",
@@ -29,8 +30,10 @@ beforeEach(() => {
 describe("saving wording", () => {
   it("asks as the Admin signed in, with what was typed and what it was based on", async () => {
     wording.change.mockResolvedValue({ outcome: "changed" });
-    await expect(submitWording("organisation_details", sent())).resolves.toEqual({ done: "saved" });
-    expect(guard.requireRole).toHaveBeenCalledWith("admin", "/admin/settings/content/organisation");
+    await expect(submitWording("organisation_details", PAGE, sent())).resolves.toEqual({
+      done: "saved",
+    });
+    expect(guard.requireRole).toHaveBeenCalledWith("admin", PAGE);
     expect(wording.change).toHaveBeenCalledWith(ADMIN, {
       target: TARGET,
       version: 3,
@@ -42,7 +45,7 @@ describe("saving wording", () => {
 
   it("says that nothing changed, and shows nothing afresh", async () => {
     wording.change.mockResolvedValue({ outcome: "unchanged" });
-    await expect(submitWording("organisation_details", sent())).resolves.toEqual({
+    await expect(submitWording("organisation_details", PAGE, sent())).resolves.toEqual({
       done: "unchanged",
     });
     expect(cache.refresh).not.toHaveBeenCalled();
@@ -52,6 +55,7 @@ describe("saving wording", () => {
     wording.change.mockResolvedValue({ outcome: "changed" });
     await submitWording(
       "organisation_details",
+      PAGE,
       formWith({ "tk.target": "field", "tk.key": "website", "tk.version": "0", label: "x" }),
     );
     expect(wording.change.mock.calls[0][1].typed).toEqual({ label: "x", prompt: "", guidance: "" });
@@ -71,7 +75,7 @@ describe("saving wording", () => {
     "says what is wrong, with what was typed, and shows nothing afresh: %j",
     async (result, shown) => {
       wording.change.mockResolvedValue(result);
-      await expect(submitWording("organisation_details", sent())).resolves.toEqual({
+      await expect(submitWording("organisation_details", PAGE, sent())).resolves.toEqual({
         ...shown,
         typed: { label: "Site", prompt: "Where is it?", guidance: "Help" },
       });
@@ -81,7 +85,7 @@ describe("saving wording", () => {
 
   it("shows the wording afresh, and says it changed meanwhile, keeping what was typed", async () => {
     wording.change.mockResolvedValue({ outcome: "stale" });
-    await expect(submitWording("organisation_details", sent())).resolves.toEqual({
+    await expect(submitWording("organisation_details", PAGE, sent())).resolves.toEqual({
       error: "stale",
       typed: { label: "Site", prompt: "Where is it?", guidance: "Help" },
     });
@@ -90,7 +94,9 @@ describe("saving wording", () => {
 
   it("is no page to someone who may not, whatever the guard let by", async () => {
     wording.change.mockResolvedValue({ outcome: "denied" });
-    await expect(submitWording("organisation_details", sent())).rejects.toThrow("no such page");
+    await expect(submitWording("organisation_details", PAGE, sent())).rejects.toThrow(
+      "no such page",
+    );
   });
 
   it.each([
@@ -102,7 +108,7 @@ describe("saving wording", () => {
     "is refused as stale when it names %s as its version, and asks nothing",
     async (_, version) => {
       await expect(
-        submitWording("organisation_details", sent({ "tk.version": version })),
+        submitWording("organisation_details", PAGE, sent({ "tk.version": version })),
       ).resolves.toMatchObject({ error: "stale" });
       expect(wording.change).not.toHaveBeenCalled();
     },
@@ -110,7 +116,7 @@ describe("saving wording", () => {
 
   it.each(["page", "", "FIELD"])("is refused for what it names as a kind: %j", async (kind) => {
     await expect(
-      submitWording("organisation_details", sent({ "tk.target": kind })),
+      submitWording("organisation_details", PAGE, sent({ "tk.target": kind })),
     ).resolves.toMatchObject({ error: "gone" });
     expect(wording.change).not.toHaveBeenCalled();
   });
@@ -121,7 +127,7 @@ describe("resetting wording", () => {
 
   it("asks to reset, and not to save what is typed", async () => {
     wording.reset.mockResolvedValue({ outcome: "changed" });
-    await expect(submitWording("organisation_details", resetting())).resolves.toEqual({
+    await expect(submitWording("organisation_details", PAGE, resetting())).resolves.toEqual({
       done: "reset",
     });
     expect(wording.reset).toHaveBeenCalledWith(ADMIN, { target: TARGET, version: 3 });
@@ -135,12 +141,14 @@ describe("resetting wording", () => {
     [{ outcome: "stale" }, { error: "stale" }],
   ])("says what came of it: %j", async (result, shown) => {
     wording.reset.mockResolvedValue(result);
-    await expect(submitWording("organisation_details", resetting())).resolves.toMatchObject(shown);
+    await expect(submitWording("organisation_details", PAGE, resetting())).resolves.toMatchObject(
+      shown,
+    );
   });
 
   it("is no page to someone who may not", async () => {
     wording.reset.mockResolvedValue({ outcome: "denied" });
-    await expect(submitWording("organisation_details", resetting())).rejects.toThrow(
+    await expect(submitWording("organisation_details", PAGE, resetting())).rejects.toThrow(
       "no such page",
     );
   });

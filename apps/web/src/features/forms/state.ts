@@ -15,6 +15,9 @@ export type SectionFormState = Readonly<{
 
 export const NOTHING_SAVED: SectionFormState = {};
 
+// What a section is sent to.
+export type SectionAction = (before: SectionFormState, form: FormData) => Promise<SectionFormState>;
+
 // Sent with each section. Field keys never begin with it.
 export const FORM_CONTROL = {
   section: "tk.section",

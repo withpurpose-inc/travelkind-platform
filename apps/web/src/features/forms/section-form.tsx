@@ -2,25 +2,28 @@
 // each can be saved and come back to (docs/03 §4).
 "use client";
 
-import type { Answers, Problem, Section } from "@travelkind/core";
+import type { Answers, Problem, Section, Stage } from "@travelkind/core";
 import { useActionState } from "react";
 import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage } from "@/ui/form/fault";
 import { PendingButton } from "@/ui/form/pending-button";
+import { useUnsaved } from "@/ui/form/use-unsaved";
 import { PageLink } from "@/ui/page-link";
 import { ACTION_STYLE } from "@/ui/action-style";
 import { formsCopy } from "./copy";
 import { fieldId, FIELD_INPUTS } from "./inputs";
-import { FORM_CONTROL, NOTHING_SAVED, type SectionFormState } from "./state";
+import { FORM_CONTROL, NOTHING_SAVED, type SectionAction } from "./state";
 
 type Props = Readonly<{
   section: Section;
   // What is saved.
   answers: Answers;
+  // What the answers are needed for: those it needs are not marked optional.
+  stage: Stage;
   formVersion: number;
   // The version of what is saved: none before the first save.
   recordVersion?: number;
-  action: (before: SectionFormState, form: FormData) => Promise<SectionFormState>;
+  action: SectionAction;
   // What a button says while the section is on its way.
   sendingLabel: string;
 }>;
@@ -30,17 +33,19 @@ const problemId = (key: string) => `${fieldId(key)}-problem`;
 export function SectionForm({
   section,
   answers,
+  stage,
   formVersion,
   recordVersion,
   action,
   sendingLabel,
 }: Props) {
   const [state, send] = useActionState(action, NOTHING_SAVED);
+  const { unsaved, onChange } = useUnsaved(state, !state.problems && !state.stale);
   const problems = state.problems ?? {};
   const wrong = section.fields.filter(({ key }) => Object.hasOwn(problems, key));
   const message = (problem: Problem | "required") => formsCopy.problems[problem];
   return (
-    <form action={send} noValidate>
+    <form action={send} onChange={onChange} data-unsaved={unsaved || undefined} noValidate>
       <input type="hidden" name={FORM_CONTROL.section} value={section.key} />
       <input type="hidden" name={FORM_CONTROL.formVersion} value={formVersion} />
       {recordVersion !== undefined && (
@@ -76,18 +81,19 @@ export function SectionForm({
           <div key={key}>
             {FIELD_INPUTS[type]({
               name: key,
-              label: requiredFor === "signing" ? label : `${label} ${formsCopy.optional}`,
+              label: requiredFor === stage ? label : `${label} ${formsCopy.optional}`,
               hint: wording.guidance,
               value: typed ?? (typeof saved === "string" ? saved : undefined),
               ticked: state.entries ? typed !== undefined : saved === true,
               fault: problem ? problemId(key) : undefined,
-              required: requiredFor === "signing",
+              required: requiredFor === stage,
             })}
             {problem && <FaultMessage id={problemId(key)}>{message(problem)}</FaultMessage>}
           </div>
         );
       })}
-      <DoneMessage>{state.saved && formsCopy.saved}</DoneMessage>
+      {unsaved && <p className="mb-4 text-note font-semibold">{formsCopy.unsaved}</p>}
+      <DoneMessage>{!unsaved && state.saved && formsCopy.saved}</DoneMessage>
       <PendingButton
         arrow
         pendingLabel={sendingLabel}

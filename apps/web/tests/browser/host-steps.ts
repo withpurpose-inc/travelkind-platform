@@ -2,7 +2,6 @@
 import type { Page } from "@playwright/test";
 import { currentForm } from "@travelkind/core";
 import { formsCopy } from "../../src/features/forms/copy";
-import { organisationCopy } from "../../src/features/host/copy";
 import { expect } from "./account";
 
 const form = currentForm("organisation_details");
@@ -35,8 +34,7 @@ async function saveSection(page: Page, section: string) {
 const sectionOf = (page: Page, summary: string) =>
   page.locator("details", { has: page.locator("summary", { hasText: summary }) });
 
-const labelOf = (key: number) =>
-  organisationCopy.section(key + 1, form.sections[key].wording.label);
+const labelOf = (key: number) => formsCopy.section(key + 1, form.sections[key].wording.label);
 
 // Fills in and saves every section of the organisation form that asks anything,
 // as far as signing needs, and any box there is to tick.

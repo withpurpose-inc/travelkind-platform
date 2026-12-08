@@ -3,7 +3,7 @@ import type { AuditLog } from "../audit";
 import { findingsFor, type Finding, type Form } from "../content";
 import type { ConditionsRepository } from "../conditions";
 import type { Actor, Role } from "../identity";
-import { StaleWriteError, type Transaction, type TransactionContext } from "../ports";
+import { unlessStale, type Transaction, type TransactionContext } from "../ports";
 import type { AgreementRepository } from "./agreement";
 import { organisationForm } from "./form";
 import { recordStatus } from "./history";
@@ -62,8 +62,8 @@ export function signConditions({
   // `link` is the address in the message that tells the Host they are active.
   return async (actor: Actor | undefined, sent: Signing, link?: string): Promise<SignResult> => {
     if (!actor) return { outcome: "denied" };
-    try {
-      return await transaction.run<SignResult>(async (context) => {
+    return unlessStale(
+      transaction.run<SignResult>(async (context) => {
         // Two signings by one person wait for each other.
         await organisations.lockMember(context, actor.userId);
         const found = await organisations.ofMember(context, actor.userId);
@@ -98,11 +98,7 @@ export function signConditions({
         });
         if (onSigned && link) await onSigned(context, actor, organisation, link);
         return { outcome: "signed", organisation };
-      });
-    } catch (error) {
-      // It changed between being read and being written.
-      if (error instanceof StaleWriteError) return { outcome: "stale" };
-      throw error;
-    }
+      }),
+    );
   };
 }

@@ -1,7 +1,7 @@
 // What a signed-in person is told of their own account, and may change there.
 // Each takes the actor and no ID, so that nobody can ask about another.
 import { byRank, typedName, type Actor, type User } from "../identity";
-import { StaleWriteError, type TransactionContext } from "../ports";
+import { unlessStale, type TransactionContext } from "../ports";
 import type { AccountDependencies } from "./dependencies";
 import { nameChanged } from "./name-changed";
 
@@ -45,8 +45,8 @@ export function saveName(
     if (!actorRole) return { outcome: "denied" };
     const typed = typedName(given);
     if (!typed.ok) return { outcome: "invalid" };
-    try {
-      return await transaction.run(async (context): Promise<NameChange> => {
+    return unlessStale(
+      transaction.run(async (context): Promise<NameChange> => {
         const user = await userOf(dependencies, context, actor);
         // Saving what is there changes nothing, whatever was read.
         if (user.name === typed.name) return { outcome: "saved" };
@@ -54,10 +54,7 @@ export function saveName(
         await users.setName(context, user, typed.name);
         await audit.record(context, nameChanged({ actorRole, actorUserId: user.id }, user.id));
         return { outcome: "saved" };
-      });
-    } catch (error) {
-      if (error instanceof StaleWriteError) return { outcome: "stale" };
-      throw error;
-    }
+      }),
+    );
   };
 }

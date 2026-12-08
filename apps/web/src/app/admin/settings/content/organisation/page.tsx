@@ -4,9 +4,9 @@ import { routes } from "@/features/site/routes";
 import { wordingCopy } from "@/features/wording/copy";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
-import { WordingForm } from "./_components/wording-form";
-import { Disclosure } from "@/ui/disclosure";
+import { WordingSections } from "@/features/wording/wording-sections";
 import { PageHeader } from "@/ui/workspace/page-header";
+import { sendOrganisationWording } from "./actions";
 
 // The title too is only for an Admin: a refused visitor is otherwise sent it.
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,17 +26,7 @@ export default async function OrganisationWording() {
         title={wordingCopy.title}
         intro={wordingCopy.intro}
       />
-      {sections.map(({ section, fields }, at) => (
-        <Disclosure
-          key={section.target.targetKey}
-          summary={wordingCopy.section(at + 1, section.defaults.label)}
-        >
-          <WordingForm item={section} title={section.defaults.label} />
-          {fields.map((field) => (
-            <WordingForm key={field.target.targetKey} item={field} title={field.defaults.label} />
-          ))}
-        </Disclosure>
-      ))}
+      <WordingSections sections={sections} action={sendOrganisationWording} />
     </div>
   );
 }

@@ -1,8 +1,5 @@
-import { sectionState, signingProgress } from "@travelkind/core";
 import type { Metadata } from "next";
-import { formsCopy } from "@/features/forms/copy";
-import { SectionForm } from "@/features/forms/section-form";
-import { SectionStatus } from "@/features/forms/section-status";
+import { FormSections } from "@/features/forms/form-sections";
 import { HostJourney } from "@/features/host/journey";
 import { hostCopy, organisationCopy } from "@/features/host/copy";
 import { accountCopy } from "@/features/account/copy";
@@ -11,11 +8,8 @@ import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
 import { ActionLink } from "@/ui/action-link";
 import { BackLink } from "@/ui/back-link";
-import { PADDED_PANEL } from "@/ui/surface";
 import { Card } from "@/ui/workspace/card";
-import { Disclosure } from "@/ui/disclosure";
 import { PageHeader } from "@/ui/workspace/page-header";
-import { Progress } from "@/ui/workspace/progress";
 import { notFound } from "next/navigation";
 import { saveOrganisationSection } from "./actions";
 
@@ -32,13 +26,6 @@ export default async function Organisation() {
   if (own.outcome === "denied") notFound();
   const organisation = own.outcome === "found" ? own.organisation : undefined;
   const form = await getServices().wording.form("organisation_details");
-  const answers = organisation?.details ?? {};
-  const states = form.sections.map((section) => sectionState(section, answers));
-  const { done, total } = signingProgress(form, answers);
-  // Where to carry on: the first section with questions that is not complete.
-  const next = form.sections.findIndex(
-    ({ fields }, at) => fields.length > 0 && states[at] !== "complete",
-  );
   return (
     <div className="page-column grid gap-8 py-6 wrap-anywhere wide:py-10 roomy:grid-cols-[minmax(0,1fr)_17rem]">
       <div className="min-w-0">
@@ -48,26 +35,14 @@ export default async function Organisation() {
           title={organisationCopy.title}
           intro={organisationCopy.intro}
         />
-        <Progress label={formsCopy.progress(done, total)} done={done} total={total} />
-        {form.sections.map((section, at) => (
-          <Disclosure
-            key={section.key}
-            open={at === next}
-            summary={organisationCopy.section(at + 1, section.wording.label)}
-            aside={<SectionStatus state={states[at]} />}
-          >
-            <div className={PADDED_PANEL}>
-              <SectionForm
-                section={section}
-                answers={answers}
-                formVersion={form.version}
-                recordVersion={organisation?.version}
-                action={saveOrganisationSection}
-                sendingLabel={accountCopy.sending}
-              />
-            </div>
-          </Disclosure>
-        ))}
+        <FormSections
+          form={form}
+          answers={organisation?.details ?? {}}
+          stage="signing"
+          recordVersion={organisation?.version}
+          action={saveOrganisationSection}
+          sendingLabel={accountCopy.sending}
+        />
         {organisation && (
           <div className="mt-6">
             <ActionLink href={routes.hostReview}>{hostCopy.actions.ready_to_sign.link}</ActionLink>

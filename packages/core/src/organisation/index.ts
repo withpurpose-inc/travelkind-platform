@@ -15,10 +15,5 @@ export type { Agreement, AgreementDraft, AgreementRepository } from "./agreement
 export { tellDetailsCompleted } from "./completed";
 export { signingRecords } from "./records";
 export { signConditions, type SignResult, type Signed, type Signing } from "./sign";
-export {
-  saveDetails,
-  type DetailsCompleted,
-  type DetailsSubmission,
-  type SaveDetailsResult,
-} from "./save-details";
+export { saveDetails, type DetailsCompleted, type SaveDetailsResult } from "./save-details";
 export { ORGANISATION_STATUSES, statusFor, type OrganisationStatus } from "./state";

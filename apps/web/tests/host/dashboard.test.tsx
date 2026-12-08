@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The Host's dashboard.
-import { currentForm, signingProgress, type OrganisationStatus } from "@travelkind/core";
+import { currentForm, progressFor, type OrganisationStatus } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HostDashboard from "@/app/host/page";
 import { formsCopy } from "@/features/forms/copy";
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { total } = signingProgress(currentForm("organisation_details"), {});
+const { total } = progressFor(currentForm("organisation_details"), {}, "signing");
 const NAMED = { organisation_name: "Made-up Trust", country_or_region: "Elsewhere" };
 
 const found = (status: OrganisationStatus, details: object = {}) =>

@@ -77,7 +77,7 @@ describe("saving organisation details", () => {
     const change = (name: string) =>
       app.save(
         host,
-        submission({ organisationVersion: 1, entries: { ...ANSWERS, organisation_name: name } }),
+        submission({ recordVersion: 1, entries: { ...ANSWERS, organisation_name: name } }),
       );
     const results = await Promise.all([change("First"), change("Second")]);
     expect(results.map(({ outcome }) => outcome).sort()).toEqual(["saved", "stale"]);
