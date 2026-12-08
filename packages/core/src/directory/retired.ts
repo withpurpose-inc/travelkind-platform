@@ -5,6 +5,7 @@ import {
   fieldsOf,
   type Answer,
   type Answers,
+  type Choice,
   type FieldType,
   type Form,
 } from "../content";
@@ -15,6 +16,8 @@ export type RetiredAnswer = Readonly<{
   // The label the question last had, or its key where no version is known.
   label: string;
   answer: Answer;
+  // What the question offered, for an answer that was a choice.
+  options?: ReadonlyArray<Choice>;
 }>;
 
 export function retiredAnswers(
@@ -31,6 +34,6 @@ export function retiredAnswers(
       const field = latestFirst.flatMap(fieldsOf).find((one) => one.key === key);
       return answer === undefined || !field
         ? []
-        : [{ key, type: field.type, label: field.wording.label, answer }];
+        : [{ key, type: field.type, label: field.wording.label, answer, options: field.options }];
     });
 }

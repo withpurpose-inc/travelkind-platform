@@ -13,7 +13,10 @@ export type {
 export {
   FIELD_TYPE_RULES,
   FIELD_TYPES,
+  joinEntries,
+  splitEntry,
   type Answer,
+  type Choice,
   type FieldType,
   type FieldTypeRules,
   type Problem,

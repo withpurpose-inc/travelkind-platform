@@ -13,6 +13,9 @@ const GOOD = {
   email_address: "host@example.test",
   web_address: "https://example.test",
   tick_box: true,
+  // The organisation form has no choices: a form's own key would go here.
+  choice: "first",
+  multi_choice: ["first"],
 } as const;
 
 // Everything signing needs.

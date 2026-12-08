@@ -18,11 +18,14 @@ export function FormReview({ form, answers, level }: Props) {
       {form.sections.map(({ key, wording, fields }) => (
         <Card key={key} title={wording.label} level={level}>
           <DetailsList
-            details={fields.map(({ key: field, type, wording: words }) => {
+            details={fields.map(({ key: field, type, wording: words, options }) => {
               const answer = entryOf(answers, field);
               return {
                 term: words.label,
-                value: answer === undefined ? formsCopy.notAnswered : FIELD_DISPLAYS[type](answer),
+                value:
+                  answer === undefined
+                    ? formsCopy.notAnswered
+                    : FIELD_DISPLAYS[type](answer, options),
               };
             })}
           />

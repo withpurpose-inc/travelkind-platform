@@ -1,6 +1,6 @@
 // What each type of field reads from a form, and refuses (docs/03 §4).
 import { describe, expect, it } from "vitest";
-import { FIELD_TYPE_RULES, FIELD_TYPES, type FieldType } from "../../src";
+import { FIELD_TYPE_RULES, FIELD_TYPES, joinEntries, type FieldType } from "../../src";
 
 const TYPED: ReadonlyArray<FieldType> = ["short_text", "long_text", "email_address", "web_address"];
 
@@ -8,14 +8,14 @@ const problemWith = (type: FieldType, answer: string | boolean) =>
   FIELD_TYPE_RULES[type].problem(answer);
 
 describe("the field types", () => {
-  it("are those the first form needs, each with its rules", () => {
-    expect(FIELD_TYPES).toEqual([...TYPED, "tick_box"]);
+  it("are those the forms need, each with its rules", () => {
+    expect(FIELD_TYPES).toEqual([...TYPED, "tick_box", "choice", "multi_choice"]);
     expect(Object.keys(FIELD_TYPE_RULES).sort()).toEqual([...FIELD_TYPES].sort());
   });
 
   it("say how long an answer may be where one is typed", () => {
     const lengths = FIELD_TYPES.map((type) => FIELD_TYPE_RULES[type].maxLength);
-    expect(lengths).toEqual([200, 4000, 254, 2000, undefined]);
+    expect(lengths).toEqual([200, 4000, 254, 2000, undefined, undefined, undefined]);
   });
 });
 
@@ -138,5 +138,57 @@ describe("a tick_box field", () => {
     expect(problemWith("tick_box", true)).toBeUndefined();
     expect(problemWith("tick_box", false)).toBe("wrong_kind");
     expect(problemWith("tick_box", "on")).toBe("wrong_kind");
+  });
+});
+
+const OFFERED = [
+  { key: "near", label: "[Near]" },
+  { key: "far", label: "[Far]" },
+  { key: "gone", label: "[Gone]", retired: true },
+];
+
+describe("a choice field", () => {
+  const { read, problem } = FIELD_TYPE_RULES.choice;
+
+  it.each([undefined, "", "  ", "\n"])("takes %j as blank", (entry) => {
+    expect(read(entry)).toBeUndefined();
+  });
+
+  it("takes the key chosen, after the empty value the form sends with it", () => {
+    expect(read(joinEntries(["", "far"]))).toBe("far");
+    expect(problem("far", OFFERED)).toBeUndefined();
+  });
+
+  it.each(["elsewhere", "gone", "[Near]", "near\nfar"])("refuses %j", (answer) => {
+    expect(problem(answer, OFFERED)).toBe("not_a_choice");
+  });
+
+  it("refuses everything where nothing is offered, and what is not text", () => {
+    expect(problem("near")).toBe("not_a_choice");
+    expect(problem(true, OFFERED)).toBe("wrong_kind");
+    expect(problem(["near"], OFFERED)).toBe("wrong_kind");
+  });
+});
+
+describe("a multi_choice field", () => {
+  const { read, problem } = FIELD_TYPE_RULES.multi_choice;
+
+  it.each([undefined, "", "\n \n"])("takes %j as blank", (entry) => {
+    expect(read(entry)).toBeUndefined();
+  });
+
+  it("takes each key chosen, once, in the order sent", () => {
+    expect(read(joinEntries(["", "far", "near", "far"]))).toEqual(["far", "near"]);
+    expect(problem(["far", "near"], OFFERED)).toBeUndefined();
+  });
+
+  it.each([[["near", "elsewhere"]], [["gone"]]])("refuses %j", (answer) => {
+    expect(problem(answer, OFFERED)).toBe("not_a_choice");
+  });
+
+  it("refuses what is not a list", () => {
+    expect(problem("near", OFFERED)).toBe("wrong_kind");
+    expect(problem(true, OFFERED)).toBe("wrong_kind");
+    expect(problem(["near"])).toBe("not_a_choice");
   });
 });

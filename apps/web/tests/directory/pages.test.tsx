@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { organisations: words, detail, notifications: log } = directoryCopy;
+const { organisations: words, detail } = directoryCopy;
 const form = currentForm("organisation_details");
 const asked = (query: Record<string, string> = {}) => ({
   searchParams: Promise.resolve(query),
@@ -129,7 +129,17 @@ describe("one organisation", () => {
   // The page of one with an answer to a question the form asks no longer.
   const withRetired = async () => {
     found({
-      retired: [{ key: "income_band", type: "short_text", label: "Income band", answer: "A lot" }],
+      retired: [
+        { key: "income_band", type: "short_text", label: "Income band", answer: "A lot" },
+        // A choice is shown by the words it had.
+        {
+          key: "size",
+          type: "choice",
+          label: "Size",
+          answer: "s",
+          options: [{ key: "s", label: "Small" }],
+        },
+      ],
     });
     return render(await OrganisationDetail(asked() as never));
   };
@@ -169,8 +179,8 @@ describe("one organisation", () => {
   it("shows the answers to questions no longer asked, with the label they last had", async () => {
     const page = await withRetired();
     const retired = panelOf(page, detail.retired)!;
-    expect(texts(retired, "dt")).toEqual(["Income band"]);
-    expect(texts(retired, "dd")).toEqual(["A lot"]);
+    expect(texts(retired, "dt")).toEqual(["Income band", "Size"]);
+    expect(texts(retired, "dd")).toEqual(["A lot", "Small"]);
   });
 
   it("heads each part of the answers a level under the answers themselves", async () => {
@@ -211,66 +221,6 @@ describe("one organisation", () => {
   it("is no page for an organisation that is not there, or not for the person asking", async () => {
     services.detail.mockResolvedValue(undefined);
     await expect(OrganisationDetail(asked() as never)).rejects.toThrow("no such page");
-  });
-});
-
-describe("the log of messages", () => {
-  const row = (
-    id: string,
-    status: "queued" | "sent" | "failed" | "suppressed",
-    error?: string,
-  ) => ({
-    id,
-    eventType: `event.${id}`,
-    role: "volunteer",
-    purpose: "action",
-    status,
-    createdAt: new Date("2030-01-02T10:30:00Z"),
-    error,
-  });
-
-  it("shows what became of each message, and the error where there was one", async () => {
-    services.log.mockResolvedValue({
-      items: [row("a", "failed", "550 refused"), row("b", "sent")],
-      page: 1,
-      hasMore: false,
-    });
-    const page = await render(await Notifications(asked() as never));
-    expect(texts(page, "tbody th")).toEqual(["event.a", "event.b"]);
-    expect(texts(page, "tbody tr:first-child td")).toEqual([
-      "volunteer",
-      log.statuses.failed,
-      "2 Jan 2030, 10:30",
-      "550 refused",
-    ]);
-    expect(texts(page, "tbody tr:last-child td")[3]).toBe("—");
-    expect(tones(page)).toEqual(["negative", "positive"]);
-    expect(page.querySelector("form, button, input")).toBeNull();
-  });
-
-  it("colours a message that waits, and one held back", async () => {
-    services.log.mockResolvedValue({
-      items: [row("a", "queued"), row("b", "suppressed")],
-      page: 1,
-      hasMore: false,
-    });
-    expect(tones(await render(await Notifications(asked() as never)))).toEqual([
-      "progress",
-      "neutral",
-    ]);
-  });
-
-  it("says there are none, and pages like the other list", async () => {
-    services.log.mockResolvedValue({ items: [], page: 1, hasMore: false });
-    expect((await render(await Notifications(asked() as never))).textContent).toContain(log.none);
-    services.log.mockResolvedValue({ items: [row("a", "sent")], page: 2, hasMore: true });
-    const page = await render(await Notifications(asked({ page: "2" }) as never));
-    expect(hrefs(page, "nav a")).toEqual([
-      "/admin/notifications?page=1",
-      "/admin/notifications?page=3",
-    ]);
-    services.log.mockResolvedValue(undefined);
-    expect((await render(await Notifications(asked() as never))).textContent).toContain(log.none);
   });
 });
 

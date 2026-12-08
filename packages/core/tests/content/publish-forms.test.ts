@@ -33,7 +33,7 @@ const [organisation] = currentForms();
 
 describe("publishing the forms", () => {
   it("has the app's forms to publish", () => {
-    expect(currentForms().map(({ key }) => key)).toEqual(["organisation_details"]);
+    expect(currentForms().map(({ key }) => key)).toEqual(["organisation_details", "placement"]);
   });
 
   it("locks first, then adds each form that is new", async () => {

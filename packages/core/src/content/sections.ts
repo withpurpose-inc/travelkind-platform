@@ -11,9 +11,11 @@ export type SectionState = (typeof SECTION_STATES)[number];
 // Not started when nothing in it is answered. Complete when every answer the
 // stage needs is there and each answer is a good one. Otherwise in progress.
 export function sectionState({ fields }: Section, answers: Answers, stage: Stage): SectionState {
-  const given = fields.flatMap(({ key, type }) => {
+  const given = fields.flatMap(({ key, type, options }) => {
     const answer = entryOf(answers, key);
-    return answer === undefined ? [] : [{ key, problem: FIELD_TYPE_RULES[type].problem(answer) }];
+    return answer === undefined
+      ? []
+      : [{ key, problem: FIELD_TYPE_RULES[type].problem(answer, options) }];
   });
   if (given.length === 0) return "not_started";
   const lacking = fields.some(

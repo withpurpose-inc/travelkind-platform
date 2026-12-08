@@ -34,7 +34,7 @@ export function saveSections(form: Form, saved: FilledForm, sent: Submission): S
   const answers = new Map(Object.entries(saved.answers));
   const findings: Finding[] = [];
   const saving = form.sections.filter(({ key }) => sent.sections.includes(key));
-  for (const { key, type, requiredFor } of saving.flatMap(({ fields }) => fields)) {
+  for (const { key, type, requiredFor, options } of saving.flatMap(({ fields }) => fields)) {
     const rules = FIELD_TYPE_RULES[type];
     const answer = rules.read(entryOf(sent.entries, key));
     if (answer === undefined) {
@@ -44,7 +44,7 @@ export function saveSections(form: Form, saved: FilledForm, sent: Submission): S
       answers.delete(key);
       continue;
     }
-    const problem = rules.problem(answer);
+    const problem = rules.problem(answer, options);
     if (problem) findings.push({ key, problem });
     answers.set(key, answer);
   }

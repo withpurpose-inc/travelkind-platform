@@ -26,6 +26,7 @@ export const formsCopy = {
     unreadable_characters: "[This answer has characters that can't be read.]",
     not_an_email_address: "[Enter one email address, such as name@example.com.]",
     not_a_web_address: "[Enter a web address that starts with https://.]",
+    not_a_choice: "[Choose from the options shown.]",
   } satisfies Record<Problem | "required", string>,
   stale: {
     stale:

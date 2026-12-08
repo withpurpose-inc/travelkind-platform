@@ -59,13 +59,15 @@ export const MESSAGES = DELIVERIES.map((delivery) => {
 // one was signed for by the Host member above.
 const organisationId = (number: number) => savedId(200 + number);
 
-// What an answer of each type is made up as.
-const MADE_UP_ANSWERS: Record<FieldType, Answer> = {
-  short_text: "[Fictional] Something short",
-  long_text: "[Fictional] Something longer, made up for the seed.",
-  email_address: address("host"),
-  web_address: "https://example.test",
-  tick_box: true,
+// What an answer of each type is made up as, given the keys the field offers.
+const MADE_UP_ANSWERS: Record<FieldType, (offered: string[]) => Answer> = {
+  short_text: () => "[Fictional] Something short",
+  long_text: () => "[Fictional] Something longer, made up for the seed.",
+  email_address: () => address("host"),
+  web_address: () => "https://example.test",
+  tick_box: () => true,
+  choice: ([first]) => first,
+  multi_choice: (offered) => offered.slice(0, 1),
 };
 
 // The details with a name, and, for one that is to be ready to sign, every answer
@@ -75,7 +77,12 @@ function details(name: string, complete: boolean): Answers {
     ({ requiredFor }) => requiredFor === "signing",
   );
   const answers = complete
-    ? Object.fromEntries(required.map(({ key, type }) => [key, MADE_UP_ANSWERS[type]]))
+    ? Object.fromEntries(
+        required.map(({ key, type, options = [] }) => [
+          key,
+          MADE_UP_ANSWERS[type](options.map((option) => option.key)),
+        ]),
+      )
     : {};
   return { ...answers, organisation_name: `[Fictional] ${name}` };
 }

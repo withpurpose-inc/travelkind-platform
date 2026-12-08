@@ -64,6 +64,8 @@ describe("an answer of each type", () => {
     email_address: ["host@example.test", "host@example.test"],
     web_address: ["https://example.test", "https://example.test"],
     tick_box: [true, formsCopy.yes],
+    choice: ["a", "a"],
+    multi_choice: [["a"], "a"],
   } as const;
 
   it.each(FIELD_TYPES)("is shown as it is: %s", async (type) => {

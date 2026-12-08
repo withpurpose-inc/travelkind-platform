@@ -177,6 +177,22 @@ describe("answers to questions no longer asked", () => {
     ).toEqual([]);
   });
 
+  it("carry what the question offered, for an answer that was a choice", () => {
+    const options = [{ key: "low", label: "Low" }];
+    const asked = {
+      ...older,
+      sections: [
+        {
+          ...older.sections[0],
+          fields: [{ ...older.sections[0].fields.at(-1)!, type: "choice" as const, options }],
+        },
+      ],
+    };
+    expect(retiredAnswers({ income_band: "low" }, current, [asked])).toMatchObject([
+      { type: "choice", answer: "low", options },
+    ]);
+  });
+
   it("take a name every object has as no answer", () => {
     expect(retiredAnswers({}, current, [older])).toEqual([]);
   });

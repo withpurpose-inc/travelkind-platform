@@ -46,6 +46,17 @@ describe("the organisation form's sections", () => {
     expect(submission.recordVersion).toBeUndefined();
   });
 
+  it("send a name given several times, as ticked choices are, as one entry", async () => {
+    organisations.save.mockResolvedValue({ outcome: "saved" });
+    const form = sent(SECTION);
+    for (const value of ["", "one", "two"]) form.append("areas", value);
+    await submitSection(form);
+    expect(organisations.save.mock.calls[0][1].entries).toEqual({
+      name: "Trust",
+      areas: "\none\ntwo",
+    });
+  });
+
   it.each(["", "-1", "1.5", "abc"])(
     "name no form version when the form says %j",
     async (version) => {

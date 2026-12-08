@@ -144,8 +144,40 @@ describe("a version that is published", () => {
   });
 });
 
-describe("the app's own forms", () => {
-  it("can be published to a database that has none", () => {
-    expect(publicationOf(currentForm("organisation_details"), [])).toEqual({ outcome: "publish" });
+describe("a choice a field offered before", () => {
+  const picking = (number: number, ...keys: ReadonlyArray<string | [string, "retired"]>) =>
+    version(
+      number,
+      section("about", {
+        key: "mode",
+        type: "choice",
+        wording: { label: "[Mode]" },
+        options: keys.map((given) => {
+          const [key, retired] = [given].flat();
+          return { key, label: `[${key}]`, retired: retired === "retired" };
+        }),
+      }),
+    );
+  const first = picking(1, "near", "far");
+
+  it("may be retired, and others added", () => {
+    expect(reasons(picking(2, "near", ["far", "retired"], "new"), [first])).toBe("publish");
   });
+
+  it("may not be dropped, even versions later", () => {
+    const refusal =
+      "application version 3: the field mode has dropped the choice far: mark it retired instead";
+    expect(reasons(picking(3, "near"), [first])).toEqual([refusal]);
+    // Whatever the latest version holds: an older one's answers are kept too.
+    expect(reasons(picking(3, "near"), [first, picking(2, "near")])).toEqual([refusal]);
+  });
+});
+
+describe("the app's own forms", () => {
+  it.each(["organisation_details", "placement"] as const)(
+    "%s can be published to a database that has none",
+    (key) => {
+      expect(publicationOf(currentForm(key), [])).toEqual({ outcome: "publish" });
+    },
+  );
 });

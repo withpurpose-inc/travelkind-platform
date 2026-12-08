@@ -2,7 +2,14 @@
 // each can be saved and come back to (docs/03 §4).
 "use client";
 
-import type { Answers, Problem, Section, Stage } from "@travelkind/core";
+import {
+  joinEntries,
+  type Answer,
+  type Answers,
+  type Problem,
+  type Section,
+  type Stage,
+} from "@travelkind/core";
 import { useActionState } from "react";
 import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage } from "@/ui/form/fault";
@@ -29,6 +36,13 @@ type Props = Readonly<{
 }>;
 
 const problemId = (key: string) => `${fieldId(key)}-problem`;
+
+// A saved answer as the form would send it. A tick is drawn from the answer
+// itself.
+const entryFor = (answer: Answer | undefined) => {
+  if (typeof answer === "string") return answer;
+  return typeof answer === "object" ? joinEntries(answer) : undefined;
+};
 
 export function SectionForm({
   section,
@@ -72,7 +86,7 @@ export function SectionForm({
         </div>
       )}
       {section.wording.guidance && <p className="mb-4 text-note">{section.wording.guidance}</p>}
-      {section.fields.map(({ key, type, wording, requiredFor }) => {
+      {section.fields.map(({ key, type, wording, requiredFor, options }) => {
         const typed = state.entries ? state.entries[key] : undefined;
         const saved = Object.hasOwn(answers, key) ? answers[key] : undefined;
         const problem = Object.hasOwn(problems, key) ? problems[key] : undefined;
@@ -83,7 +97,8 @@ export function SectionForm({
               name: key,
               label: requiredFor === stage ? label : `${label} ${formsCopy.optional}`,
               hint: wording.guidance,
-              value: typed ?? (typeof saved === "string" ? saved : undefined),
+              value: typed ?? entryFor(saved),
+              options,
               ticked: state.entries ? typed !== undefined : saved === true,
               fault: problem ? problemId(key) : undefined,
               required: requiredFor === stage,

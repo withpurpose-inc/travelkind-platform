@@ -62,9 +62,9 @@ export default async function OrganisationDetail({
         {retired.length > 0 && (
           <Card title={detail.retired} level={3}>
             <DetailsList
-              details={retired.map(({ label, type, answer }) => ({
+              details={retired.map(({ label, type, answer, options }) => ({
                 term: label,
-                value: FIELD_DISPLAYS[type](answer),
+                value: FIELD_DISPLAYS[type](answer, options),
               }))}
             />
           </Card>

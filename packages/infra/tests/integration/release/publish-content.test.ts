@@ -65,23 +65,26 @@ const forms = () =>
 
 const V1 = { key: "organisation_details", version: 1 };
 const V2 = { key: "organisation_details", version: 2 };
+const PLACEMENT = { key: "placement", version: 1 };
+// The versions here are one form's: this publishes only its first.
+const publishFirst = () => publishContent(server.url, [ORGANISATION]);
 
 describe("publishing the forms", () => {
   it("keeps the current version of each, once", async () => {
     await expect(publishContent(server.url)).resolves.toMatchObject({
-      forms: ["organisation_details 1"],
+      forms: ["organisation_details 1", "placement 1"],
     });
     await expect(publishContent(server.url)).resolves.toMatchObject({ forms: [] });
-    expect(await forms()).toEqual([V1]);
-    const [{ definition }] = await query<{ definition: object }>(
+    expect(await forms()).toEqual([V1, PLACEMENT]);
+    const stored = await query<{ definition: object }>(
       server.url,
-      "SELECT definition FROM field_set",
+      "SELECT definition FROM field_set ORDER BY key",
     );
-    expect(definition).toEqual(ORGANISATION);
+    expect(stored.map(({ definition }) => definition)).toEqual(currentForms());
   });
 
   it("adds a new version beside the old", async () => {
-    await publishContent(server.url);
+    await publishFirst();
     await expect(publishContent(server.url, [NEXT])).resolves.toMatchObject({
       forms: ["organisation_details 2"],
     });
@@ -89,9 +92,9 @@ describe("publishing the forms", () => {
   });
 
   it("takes a rollback to an earlier build, which finds its version there", async () => {
-    await publishContent(server.url);
+    await publishFirst();
     await publishContent(server.url, [NEXT]);
-    await expect(publishContent(server.url, currentForms())).resolves.toMatchObject({ forms: [] });
+    await expect(publishFirst()).resolves.toMatchObject({ forms: [] });
     expect(await forms()).toEqual([V1, V2]);
   });
 
@@ -117,7 +120,7 @@ describe("publishing the forms", () => {
     ],
     ["an older version never published", [{ ...NEXT, version: 0 }], "older than version 2"],
   ])("refuses %s, and publishes nothing", async (_, refused, reason) => {
-    await publishContent(server.url);
+    await publishFirst();
     await publishContent(server.url, [NEXT]);
     await query(server.url, "DELETE FROM content_block");
     await expect(publishContent(server.url, refused)).rejects.toThrow(reason);
@@ -144,7 +147,7 @@ describe("the publish command", () => {
     await expect(publish(server.url)).resolves.toMatchObject({
       stdout: [
         `The wording is in place (${DEFAULTS.length} added).`,
-        "The forms are in place (new: organisation_details 1).",
+        "The forms are in place (new: organisation_details 1, placement 1).",
         "Organisations are up to date (status changed: 0).\n",
       ].join("\n"),
     });
@@ -162,7 +165,7 @@ describe("the publish command", () => {
     await Promise.all([publish(server.url), publish(server.url)]);
     expect(await wording()).toEqual(DEFAULTS);
     expect(await versions()).toBe(DEFAULTS.length);
-    expect(await forms()).toEqual([V1]);
+    expect(await forms()).toEqual([V1, PLACEMENT]);
   });
 
   it("fails, saying why, when a published version has other content", async () => {

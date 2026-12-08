@@ -40,6 +40,21 @@ function retyped(form: Form, published: ReadonlyArray<Form>) {
     .map(({ key }) => `the field ${key} has changed its type: use a new key`);
 }
 
+// An answer saved as a choice is shown by that choice's words, so none is
+// dropped from a field: it is marked retired instead.
+function dropped(form: Form, published: ReadonlyArray<Form>) {
+  const earlier = published.flatMap(fieldsOf);
+  return fieldsOf(form).flatMap(({ key, options }) => {
+    const kept = new Set(options?.map((choice) => choice.key));
+    const had = earlier.filter((one) => one.key === key).flatMap((one) => one.options ?? []);
+    return [...new Set(had.map((choice) => choice.key))]
+      .filter((choice) => !kept.has(choice))
+      .map(
+        (choice) => `the field ${key} has dropped the choice ${choice}: mark it retired instead`,
+      );
+  });
+}
+
 export function publicationOf(form: Form, published: ReadonlyArray<Form>): Publication {
   const refused = (...reasons: string[]): Publication => ({
     outcome: "refused",
@@ -57,6 +72,10 @@ export function publicationOf(form: Form, published: ReadonlyArray<Form>): Publi
   if (form.version < latest.version) {
     return refused(`older than version ${latest.version}, which is published: raise the version`);
   }
-  const reasons = [...returned(form, published, latest), ...retyped(form, published)];
+  const reasons = [
+    ...returned(form, published, latest),
+    ...retyped(form, published),
+    ...dropped(form, published),
+  ];
   return reasons.length > 0 ? refused(...reasons) : { outcome: "publish" };
 }

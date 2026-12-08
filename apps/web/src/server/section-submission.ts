@@ -1,7 +1,7 @@
 // What every form saved a section at a time shares: reading what was sent, and
 // saying what came of it. Which record it saves is the caller's.
 import "server-only";
-import type { RecordSaveResult, RecordSubmission } from "@travelkind/core";
+import { joinEntries, type RecordSaveResult, type RecordSubmission } from "@travelkind/core";
 import { refresh } from "next/cache";
 import { notFound } from "next/navigation";
 import { FORM_CONTROL, type SectionFormState } from "@/features/forms/state";
@@ -9,12 +9,14 @@ import { textOf } from "./form-text";
 
 const CONTROLS: ReadonlyArray<string> = Object.values(FORM_CONTROL);
 
-// Every entry that is text: a form can hold files too, which are no answer.
+// Every entry that is text: a form can hold files too, which are no answer. A
+// name sent more than once, as ticked choices are, is one entry.
 function entriesOf(form: FormData): Record<string, string> {
   const entries: Record<string, string> = {};
   if (!(form instanceof FormData)) return entries;
   for (const [name, value] of form.entries()) {
-    if (typeof value === "string" && !CONTROLS.includes(name)) entries[name] = value;
+    if (typeof value !== "string" || CONTROLS.includes(name)) continue;
+    entries[name] = Object.hasOwn(entries, name) ? joinEntries([entries[name], value]) : value;
   }
   return entries;
 }
