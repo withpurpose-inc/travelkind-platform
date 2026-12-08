@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { authenticatorCode } from "../../../../tools/authenticator";
 import { accountCopy } from "../../src/features/account/copy";
 import { rolesCopy } from "../../src/features/roles/copy";
-import { AREAS, button, copy, expect, test } from "./account";
+import { AREAS, button, callFromOwnAddress, copy, expect, steps, test } from "./account";
 import { enrolledAdmin, field, newAdmin, otherThan, start } from "./admin";
 import { drawnWell, heading, shown, takenOver, tooSmall, visit } from "./fixtures";
 import { join } from "./people";
@@ -138,15 +138,20 @@ test("asks an Admin for a name as the second step is set up", async ({ page, mai
 });
 
 test("signs other devices out, keeping this one", async ({ page, browser, mail, person }) => {
-  await join({ person, mail });
-  // The same sign-in, copied to another browser.
-  const other = await browser.newContext({ storageState: await page.context().storageState() });
+  const email = await join({ person, mail });
+  // Another device, signed in to the same account with a code of its own.
+  const other = await browser.newContext();
+  await callFromOwnAddress(other);
   const there = await other.newPage();
-  await visit(there, "/account");
-  await expect(there.getByRole("main").getByText(own.joined)).toBeVisible();
+  const elsewhere = steps(there, true);
+  await elsewhere.askToSignIn(email);
+  await elsewhere.enter(await mail.nextCode(email));
+  await elsewhere.signedIn();
   await visit(page, "/account");
   await page.getByRole("button", { name: own.signOutOthers }).click();
   await expect(page.getByRole("status")).toHaveText(own.othersSignedOut);
+  await there.goto("/account");
+  await expect(there).toHaveURL(/\/sign-in\?next=%2Faccount$/);
   await page.reload();
   await expect(page.getByRole("main").getByText(own.joined)).toBeVisible();
   await other.close();

@@ -2,7 +2,7 @@
 // the steps a person takes.
 import { SIGN_IN_CODE, type RegistrationRole, type Role } from "@travelkind/core";
 import { randomBytes, randomInt } from "node:crypto";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { accountCopy } from "../../src/features/account/copy";
 import { AREAS } from "../../src/features/roles/areas";
 import { mailMatching, type CaughtMail } from "../../../../tools/mail-catcher";
@@ -62,7 +62,8 @@ export const codeField = (page: Page) => field(page, accountCopy.code.label);
 // What a form says is wrong. Next.js has an alert of its own, outside the page.
 export const alert = (page: Page) => page.getByRole("main").getByRole("alert");
 
-function steps(page: Page, scripts: boolean) {
+// The steps, taken on a page of the caller's choosing.
+export function steps(page: Page, scripts: boolean) {
   const open = async (path: string) => {
     await page.goto(path);
     if (scripts) await takenOver(page);
@@ -125,15 +126,18 @@ export type Fixtures = {
   caller: void;
 };
 
+// Gives a browser an address of its own, as a proxy would tell the app, so that
+// no test uses up another's limits.
+export async function callFromOwnAddress(context: BrowserContext) {
+  const part = () => randomInt(1, 255);
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": `10.${part()}.${part()}.${part()}` });
+}
+
 export const test = base.extend<Fixtures>({
-  // Each test calls from an address of its own, as a proxy would tell the app, so
-  // that no test uses up another's limits.
+  // Each test calls from an address of its own.
   caller: [
     async ({ context }, provide) => {
-      const part = () => randomInt(1, 255);
-      await context.setExtraHTTPHeaders({
-        "x-forwarded-for": `10.${part()}.${part()}.${part()}`,
-      });
+      await callFromOwnAddress(context);
       await provide();
     },
     { auto: true },
