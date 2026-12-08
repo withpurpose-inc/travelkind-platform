@@ -36,7 +36,8 @@ export const sectionSent = (form: FormData): RecordSubmission => ({
 });
 
 type Outcome =
-  Readonly<{ outcome: "saved" | "denied" }> | Exclude<RecordSaveResult, { outcome: "saved" }>;
+  | Readonly<{ outcome: "saved" | "denied" | "locked" }>
+  | Exclude<RecordSaveResult, { outcome: "saved" }>;
 
 export function sectionAnswer(result: Outcome, { entries }: RecordSubmission): SectionFormState {
   if (result.outcome === "denied") notFound();
@@ -44,6 +45,8 @@ export function sectionAnswer(result: Outcome, { entries }: RecordSubmission): S
     const problems = Object.fromEntries(result.findings.map(({ key, problem }) => [key, problem]));
     return { problems, entries };
   }
+  // Not shown afresh: that would take away the form and what is typed in it.
+  if (result.outcome === "locked") return { stale: "locked", entries };
   refresh();
   if (result.outcome === "saved") return { saved: true };
   return { stale: result.outcome, entries };

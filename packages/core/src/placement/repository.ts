@@ -21,6 +21,8 @@ export type PlacementQuery = Readonly<{
   offset: number;
 }>;
 
+export type PlacementCounts = Partial<Record<PlacementStatus, number>>;
+
 export interface PlacementRepository {
   // A new draft, with the next number.
   create(
@@ -39,6 +41,8 @@ export interface PlacementRepository {
     scope: PlacementScope,
     query: PlacementQuery,
   ): Promise<ReadonlyArray<Placement>>;
+  // How many of those within the scope are in each status that any is in.
+  countByStatus(context: TransactionContext, scope: PlacementScope): Promise<PlacementCounts>;
   // Refused as a stale write when the placement changed after it was read.
   update(context: TransactionContext, read: Placement, change: PlacementChange): Promise<Placement>;
   addSubmission(context: TransactionContext, draft: SubmissionDraft): Promise<PlacementSubmission>;

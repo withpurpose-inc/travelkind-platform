@@ -31,5 +31,6 @@ export const held = (status: OrganisationStatus, details: object = {}): Organisa
   status,
   details: details as Organisation["details"],
   detailsFormVersion: 1,
-  memberIds: [],
+  // The Host the guard answers for.
+  memberIds: ["u1"],
 });

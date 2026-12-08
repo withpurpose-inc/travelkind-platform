@@ -1,12 +1,7 @@
 // The wording of Admin's views of the organisations and the messages. Bracketed
 // text is a placeholder: TravelKind writes the words.
 import type { NotificationStatus } from "@travelkind/core";
-
-const pager = {
-  previous: "[Previous page]",
-  next: "[Next page]",
-  at: (page: number) => `[Page ${page}]`,
-};
+import { pagerWords } from "@/features/site/copy";
 
 export const directoryCopy = {
   organisations: {
@@ -17,7 +12,7 @@ export const directoryCopy = {
     country: "Country / region",
     status: "Status",
     unnamed: "[Not named yet]",
-    pager: { label: "[Pages of organisations]", ...pager },
+    pager: { label: "[Pages of organisations]", ...pagerWords },
   },
   detail: {
     back: "Organisations",
@@ -34,7 +29,7 @@ export const directoryCopy = {
     status: "Status",
     created: "Saved",
     error: "Error",
-    pager: { label: "[Pages of messages]", ...pager },
+    pager: { label: "[Pages of messages]", ...pagerWords },
     statuses: {
       queued: "[Waiting]",
       sent: "[Sent]",

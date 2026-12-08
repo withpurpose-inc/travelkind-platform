@@ -10,6 +10,7 @@ import { wordingCopy } from "@/features/wording/copy";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { organisationCopy } from "@/features/host/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
+import { placementsCopy } from "@/features/placements/copy";
 import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
 import { render, texts } from "../site/render";
@@ -38,8 +39,22 @@ vi.mock("@/server/services", () => ({
       notifications: async () => ({ items: [], page: 1, hasMore: false }),
     },
     wording: {
-      form: async () => currentForm("organisation_details"),
+      form: async (key: "organisation_details" | "placement") => currentForm(key),
       editable: async () => ({ outcome: "listed", sections: [] }),
+    },
+    placements: {
+      countOwn: async () => ({}),
+      listOwn: async () => ({ items: [], page: 1, hasMore: false }),
+      own: async () => ({
+        placement: {
+          id: "o1",
+          number: 1,
+          status: "draft",
+          answers: {},
+          updatedAt: new Date("2030-01-01T00:00:00Z"),
+        },
+        submissions: [],
+      }),
     },
     organisations: {
       signature: async () => undefined,
@@ -82,6 +97,8 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.hostOrganisation]: organisationCopy.title,
   [routes.hostReview]: organisationCopy.review.title,
   [routes.hostSign]: conditionsCopy.sign.title,
+  [routes.hostPlacements]: placementsCopy.title,
+  [routes.hostPlacementEdit]: placementsCopy.editor.title,
   [routes.adminConditions]: conditionsCopy.admin.title,
   [routes.adminFormWording]: wordingCopy.title,
   [routes.adminOrganisations]: directoryCopy.organisations.title,

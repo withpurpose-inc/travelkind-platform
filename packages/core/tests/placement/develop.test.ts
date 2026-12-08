@@ -87,14 +87,14 @@ describe("saving a placement", () => {
     expect(app.current(id).answers).toEqual({ title: "Second" });
   });
 
-  it("says stale, not locked, to an editor left open while it was published", async () => {
+  it("says locked, not stale, to an editor left open while it was published", async () => {
     const app = placements();
     const id = await app.drafted();
     const older = app.shown(id);
     await app.develop.submit(HOST, older);
     await app.review.approveAndPublish(ADMIN, app.shown(id), app.said);
     await expect(app.develop.save(HOST, older, app.sent({ title: "Late" }))).resolves.toEqual({
-      outcome: "stale",
+      outcome: "locked",
     });
   });
 

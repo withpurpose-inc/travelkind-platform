@@ -1,5 +1,5 @@
-// What every change to a placement goes through: may this person, was it the
-// placement as it now is, and does its status allow it.
+// What every change to a placement goes through: may this person, does its
+// status allow it, and was it the placement as it now is.
 import type { AuditLog } from "../audit";
 import type { Actor, Role } from "../identity";
 import { unlessStale, type Transaction, type TransactionContext, isRecordId } from "../ports";
@@ -61,9 +61,11 @@ export async function changePlacement<Result>(
         ? await placements.find(context, reach.scope, shown.id)
         : undefined;
       if (!found) return { outcome: "none" };
-      if (found.version !== shown.recordVersion) return { outcome: "stale" };
+      // Before the version: what can't be changed at all is said to be so, and
+      // not offered to be checked and sent again.
       const status = statusAfter(found.status, action);
       if (!status) return { outcome: "locked" };
+      if (found.version !== shown.recordVersion) return { outcome: "stale" };
       const write = async (change?: PlacementChange) => {
         const placement = await placements.update(context, found, { ...change, status });
         const by = { actorRole: role, actorUserId: actor.userId };

@@ -23,8 +23,12 @@ const displayedById = (id: string) =>
 function goTo(hash: string): void {
   const target = displayedById(hash.slice(1));
   if (!target) return;
-  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-  target.focus({ preventScroll: true });
+  // A part that is shut is opened, and the keyboard goes to what shuts it again.
+  const summary =
+    target instanceof HTMLDetailsElement ? target.querySelector("summary") : undefined;
+  if (summary) (target as HTMLDetailsElement).open = true;
+  else if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  (summary ?? target).focus({ preventScroll: true });
   target.scrollIntoView();
 }
 

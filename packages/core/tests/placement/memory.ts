@@ -8,6 +8,7 @@ import {
   toForm,
   type Organisation,
   type Placement,
+  type PlacementCounts,
   type PlacementRepository,
   type PlacementScope,
   type PlacementSubmission,
@@ -88,6 +89,13 @@ export function placements(...held: Organisation[]) {
         .filter((one) => !statuses || statuses.includes(one.status))
         .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
         .slice(offset, offset + limit);
+    },
+    async countByStatus(_, scope) {
+      const counts: PlacementCounts = {};
+      for (const one of saved.values()) {
+        if (reaches(scope, one)) counts[one.status] = (counts[one.status] ?? 0) + 1;
+      }
+      return counts;
     },
     async update(_, read, change) {
       if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();

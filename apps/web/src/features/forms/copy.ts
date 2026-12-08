@@ -29,6 +29,8 @@ export const formsCopy = {
     not_a_choice: "[Choose from the options shown.]",
   } satisfies Record<Problem | "required", string>,
   stale: {
+    locked:
+      "[Not saved: this can no longer be changed. Copy anything you want to keep, then reload the page.]",
     stale:
       "[Your details were changed somewhere else while you were typing. They are shown again below with what you typed. Check them, then save.]",
     other_version:

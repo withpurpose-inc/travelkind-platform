@@ -8,7 +8,12 @@ import { EYEBROW_LOOK } from "../eyebrow";
 import { PageLink, useLinkStatus } from "../page-link";
 import { Spinner } from "../spinner";
 
-type WorkspaceLink = Readonly<{ href: string; label: string }>;
+type WorkspaceLink = Readonly<{
+  href: string;
+  label: string;
+  // How many there are of what it leads to: left out, or none, nothing is shown.
+  count?: number;
+}>;
 
 type Props = Readonly<{
   label: string;
@@ -32,7 +37,7 @@ function List({ links, current }: Pick<Props, "links"> & Readonly<{ current: str
     current === href || (at > 0 && current.startsWith(`${href}/`));
   return (
     <ul className="flex flex-row flex-wrap gap-1 wide:flex-col">
-      {links.map(({ href, label }, at) => (
+      {links.map(({ href, label, count }, at) => (
         <li key={href} className="wide:w-full">
           {/* Not loaded ahead: once signed out they turn the visit away. */}
           <PageLink
@@ -42,6 +47,7 @@ function List({ links, current }: Pick<Props, "links"> & Readonly<{ current: str
             className={LINK}
           >
             {label}
+            {count ? <span className="ml-auto text-caption font-semibold">{count}</span> : null}
             <Pending />
           </PageLink>
         </li>

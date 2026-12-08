@@ -28,11 +28,6 @@ export const hostCopy = {
       body: "[Your details are complete. Check them, then sign the conditions.]",
       link: "Review organisation details",
     },
-    active: {
-      title: "Your organisation is active",
-      body: "[Thank you for signing the conditions.]",
-      link: "Review organisation details",
-    },
   },
   profile: {
     title: "Organisation profile",
@@ -41,12 +36,9 @@ export const hostCopy = {
     none: "Introduce your organisation.",
   },
   placements: {
-    title: "Placements",
+    title: "Your placements",
     about:
       "Once your organisation is active, develop placements around the expertise and contribution you need. TravelKind reviews each placement before publication.",
-    create: "Create placement",
-    active: "[Placements come next.]",
-    locked: "[Available when your organisation is active.]",
   },
   journey: {
     title: "Three stages of the Host journey",

@@ -5,6 +5,7 @@ import { Disclosure } from "@/ui/disclosure";
 import { PADDED_PANEL } from "@/ui/surface";
 import { Progress } from "@/ui/workspace/progress";
 import { formsCopy } from "./copy";
+import { sectionAnchor } from "./section-anchor";
 import { SectionForm } from "./section-form";
 import { SectionStatus } from "./section-status";
 import type { SectionAction } from "./state";
@@ -35,6 +36,7 @@ export function FormSections({ form, answers, stage, ...sending }: Props) {
       {form.sections.map((each, at) => (
         <Disclosure
           key={each.key}
+          id={sectionAnchor(each.key)}
           open={at === next}
           summary={formsCopy.section(at + 1, each.wording.label)}
           aside={

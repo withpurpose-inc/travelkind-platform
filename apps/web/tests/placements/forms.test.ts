@@ -1,0 +1,92 @@
+// What a Host's placement forms do when they are sent.
+import { cache, guard } from "../server-action-mocks";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPlacement, savePlacementSection } from "@/app/host/placements/actions";
+import { formWith } from "../form-data";
+
+const placements = vi.hoisted(() => ({ create: vi.fn(), save: vi.fn() }));
+vi.mock("@/server/services", () => ({ getServices: () => ({ placements }) }));
+
+const HOST = { userId: "u1", roles: ["host_member"], emailVerified: true };
+const sent = (more: Record<string, string> = {}) =>
+  formWith({
+    "tk.section": "overview",
+    "tk.form_version": "1",
+    "tk.record_version": "4",
+    title: "A title",
+    ...more,
+  });
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  guard.requireRole.mockResolvedValue(HOST);
+});
+
+describe("starting a placement", () => {
+  it("makes it as the Host signed in, and goes to develop it", async () => {
+    placements.create.mockResolvedValue({ outcome: "saved", placement: { id: "p9" } });
+    await expect(createPlacement()).rejects.toThrow("redirected to /host/placements/p9/edit");
+    expect(guard.requireRole).toHaveBeenCalledWith("host_member", "/host/placements");
+    expect(placements.create).toHaveBeenCalledWith(HOST);
+  });
+
+  it("is no page to someone who may not", async () => {
+    placements.create.mockResolvedValue({ outcome: "denied" });
+    await expect(createPlacement()).rejects.toThrow("no such page");
+  });
+});
+
+describe("saving a section", () => {
+  it("saves it to the placement the page is of, as it was shown", async () => {
+    placements.save.mockResolvedValue({ outcome: "saved" });
+    await expect(savePlacementSection("p1", {}, sent())).resolves.toEqual({ saved: true });
+    expect(guard.requireRole).toHaveBeenCalledWith("host_member", "/host/placements/p1/edit");
+    expect(placements.save).toHaveBeenCalledWith(
+      HOST,
+      { id: "p1", recordVersion: 4 },
+      { version: 1, sections: ["overview"], entries: { title: "A title" }, recordVersion: 4 },
+    );
+    expect(cache.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("names no placement version when the form says none", async () => {
+    placements.save.mockResolvedValue({ outcome: "stale" });
+    await savePlacementSection("p1", {}, sent({ "tk.record_version": "x" }));
+    expect(placements.save.mock.calls[0][1]).toEqual({ id: "p1", recordVersion: 0 });
+  });
+
+  it("shows the page afresh with what was typed when it changed meanwhile", async () => {
+    placements.save.mockResolvedValue({ outcome: "stale" });
+    await expect(savePlacementSection("p1", {}, sent())).resolves.toEqual({
+      stale: "stale",
+      entries: { title: "A title" },
+    });
+    expect(cache.refresh).toHaveBeenCalledOnce();
+  });
+
+  // Showing it afresh would take the form away, and what is typed with it.
+  it("leaves the form as it is, saying so, once it can't be changed", async () => {
+    placements.save.mockResolvedValue({ outcome: "locked" });
+    await expect(savePlacementSection("p1", {}, sent())).resolves.toEqual({
+      stale: "locked",
+      entries: { title: "A title" },
+    });
+    expect(cache.refresh).not.toHaveBeenCalled();
+  });
+
+  it("says what is wrong, and shows nothing afresh", async () => {
+    placements.save.mockResolvedValue({
+      outcome: "refused",
+      findings: [{ key: "title", problem: "too_long" }],
+    });
+    await expect(savePlacementSection("p1", {}, sent())).resolves.toMatchObject({
+      problems: { title: "too_long" },
+    });
+    expect(cache.refresh).not.toHaveBeenCalled();
+  });
+
+  it.each(["none", "denied"])("is no page when the answer is %s", async (outcome) => {
+    placements.save.mockResolvedValue({ outcome });
+    await expect(savePlacementSection("p1", {}, sent())).rejects.toThrow("no such page");
+  });
+});

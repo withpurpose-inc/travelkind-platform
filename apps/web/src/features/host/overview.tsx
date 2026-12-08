@@ -7,11 +7,16 @@ import {
   progressFor,
   type Agreement,
   type Organisation,
+  type Placement,
+  type PlacementCounts,
 } from "@travelkind/core";
 import { formsCopy } from "@/features/forms/copy";
 import { textOf } from "@/features/organisation/answer-text";
 import { AgreementDetails } from "@/features/organisation/agreement-details";
 import { recordCopy } from "@/features/organisation/copy";
+import { placementsCopy } from "@/features/placements/copy";
+import { CreatePlacement, type CreateAction } from "@/features/placements/create-button";
+import { totalsOf } from "@/features/placements/totals";
 import { OrganisationStatusBadge } from "@/features/organisation/status-badge";
 import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
@@ -26,16 +31,24 @@ import { EmptyState } from "@/ui/workspace/empty-state";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { Progress } from "@/ui/workspace/progress";
 import { RecordSection } from "@/ui/workspace/record-section";
+import { Stats } from "@/ui/workspace/stats";
 import { StatusBadge } from "@/ui/workspace/status-badge";
 import { Workspace } from "@/ui/workspace/workspace";
 import { WorkspaceNav } from "@/ui/workspace/workspace-nav";
 import { hostCopy, organisationCopy } from "./copy";
 import { HostJourney } from "./journey";
 import { hostLinks } from "./links";
+import { PlacementsSection } from "./placements-section";
 
 type Props = Readonly<{
   organisation?: Organisation;
   signature?: Agreement;
+  // The placements, once the organisation can have any.
+  developing?: Readonly<{
+    counts: PlacementCounts;
+    latest: ReadonlyArray<Placement>;
+    create: CreateAction;
+  }>;
 }>;
 
 // The organisation's name and country, and how far its details have come.
@@ -87,27 +100,43 @@ function Header({ organisation }: Readonly<{ organisation?: Organisation }>) {
   );
 }
 
-export function HostOverview({ organisation, signature }: Props) {
-  const status = organisation?.status ?? "none";
-  const action = hostCopy.actions[status];
-  const href =
-    status === "none" || status === "draft" ? routes.hostOrganisation : routes.hostReview;
+// The one thing to do next: the organisation's own steps, then placements.
+function NextAction({ organisation, developing }: Omit<Props, "signature">) {
+  const eyebrow = hostCopy.nextAction;
+  if (developing) {
+    const control = <CreatePlacement action={developing.create} />;
+    return <ActionPanel eyebrow={eyebrow} {...placementsCopy.nextAction} control={control} />;
+  }
+  const saved = organisation?.status === "draft" ? "draft" : "ready_to_sign";
+  const status = organisation ? saved : "none";
+  const { title, body, link } = hostCopy.actions[status];
+  const href = status === "ready_to_sign" ? routes.hostReview : routes.hostOrganisation;
+  return <ActionPanel eyebrow={eyebrow} title={title} body={body} action={{ href, label: link }} />;
+}
+
+export function HostOverview({ organisation, signature, developing }: Props) {
   // An active Host is asked for what the form has come to require.
   const missing =
     organisation?.status === "active" &&
     findingsFor(currentForm("organisation_details"), organisation.details, "signing").length > 0;
-  const { newlyRequired, placements, journey, profile } = hostCopy;
+  const { newlyRequired, journey, profile } = hostCopy;
+  const totals = developing && totalsOf(developing.counts);
+  const links = hostLinks({ saved: !!organisation, placements: totals?.total });
+  const { stats } = placementsCopy;
   return (
-    <Workspace
-      nav={<WorkspaceNav label={AREAS.host_member.eyebrow} links={hostLinks(!!organisation)} />}
-    >
+    <Workspace nav={<WorkspaceNav label={AREAS.host_member.eyebrow} links={links} />}>
       <Header organisation={organisation} />
-      <ActionPanel
-        eyebrow={hostCopy.nextAction}
-        title={action.title}
-        body={action.body}
-        action={{ href, label: action.link }}
-      />
+      <NextAction organisation={organisation} developing={developing} />
+      {totals && totals.total > 0 && (
+        <Stats
+          label={stats.label}
+          stats={[
+            { label: stats.total, value: totals.total, href: routes.hostPlacements },
+            { label: stats.awaiting, value: totals.awaiting, href: routes.hostPlacements },
+            { label: stats.published, value: totals.published, href: routes.hostPlacements },
+          ]}
+        />
+      )}
       {missing && (
         <div role="note" className="mt-5">
           <Card title={newlyRequired.title}>
@@ -126,17 +155,9 @@ export function HostOverview({ organisation, signature }: Props) {
           </div>
         </RecordSection>
       )}
-      <RecordSection title={placements.title}>
-        <EmptyState>
-          <p className="mb-2">{placements.about}</p>
-          <p>
-            <span className="font-semibold">{placements.create}</span>{" "}
-            {status === "active" ? placements.active : placements.locked}
-          </p>
-        </EmptyState>
-      </RecordSection>
+      <PlacementsSection latest={developing?.latest} />
       <RecordSection title={journey.title} note={journey.note}>
-        <HostJourney active={status === "active"} />
+        <HostJourney active={organisation?.status === "active"} />
       </RecordSection>
     </Workspace>
   );

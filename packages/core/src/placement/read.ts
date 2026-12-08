@@ -10,7 +10,7 @@ import {
 } from "../ports";
 import type { Placement, PlacementSubmission } from "./model";
 import { mayReadOwnPlacements } from "./policy";
-import type { PlacementRepository } from "./repository";
+import type { PlacementCounts, PlacementRepository } from "./repository";
 import { QUEUED_STATUSES, type PlacementStatus } from "./state";
 import { asAdmin, asHost, type Organisations, type Within } from "./within";
 
@@ -79,6 +79,10 @@ export function readPlacements({ transaction, placements, organisations }: Depen
     own: (actor: Actor | undefined, id: string) => record(actor, "host", id),
     forReview: (actor: Actor | undefined, id: string) => record(actor, "admin", id),
     listOwn: (actor: Actor | undefined, page: number) => list(actor, "host", page),
+    countOwn: (actor: Actor | undefined) =>
+      asking<PlacementCounts>(actor, "host", (context, { scope }) =>
+        placements.countByStatus(context, scope),
+      ),
     // Never a draft, whatever status is asked for.
     queue: (actor: Actor | undefined, page: number, status?: PlacementStatus) =>
       list(

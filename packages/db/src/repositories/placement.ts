@@ -5,7 +5,7 @@ import type {
   PlacementScope,
   PlacementSubmission,
 } from "@travelkind/core";
-import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { placement, placementSubmission } from "../schema/placement";
 import { sessionOf } from "../transaction";
 import { updateVersioned } from "../versioned-update";
@@ -66,6 +66,14 @@ export const createPlacementRepository = (): PlacementRepository => ({
       .limit(limit)
       .offset(offset);
     return rows.map(toPlacement);
+  },
+  async countByStatus(context, scope) {
+    const rows = await sessionOf(context)
+      .select({ status: placement.status, held: count() })
+      .from(placement)
+      .where(within(scope))
+      .groupBy(placement.status);
+    return Object.fromEntries(rows.map(({ status, held }) => [status, held]));
   },
   async update(context, read, { formVersion, ...change }) {
     const row = await updateVersioned(sessionOf(context), placement, {

@@ -146,6 +146,19 @@ describe("PageLink", () => {
     expect(document.activeElement).toBe(section);
   });
 
+  it("opens a part that is shut, and takes the keyboard to its summary", () => {
+    visit(`${SITE}/form`);
+    const part = document.body.appendChild(document.createElement("details"));
+    part.id = "section-two";
+    part.innerHTML = "<summary>Two</summary><p>Inside</p>";
+    part.scrollIntoView = scrolled;
+    followLink("#section-two", { preventDefault });
+    expect(part.open).toBe(true);
+    expect(document.activeElement).toBe(part.querySelector("summary"));
+    expect(part.hasAttribute("tabindex")).toBe(false);
+    expect(scrolled).toHaveBeenCalledOnce();
+  });
+
   it("is the only way the app makes a link", () => {
     const components = sources.filter((file) => file.endsWith(".tsx"));
     const own = components.filter((file) =>

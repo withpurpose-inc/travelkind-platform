@@ -3,6 +3,7 @@
 import { conditionsCopy } from "../../src/features/conditions/copy";
 import { hostCopy, organisationCopy } from "../../src/features/host/copy";
 import { recordCopy } from "../../src/features/organisation/copy";
+import { placementsCopy } from "../../src/features/placements/copy";
 import { query } from "../../../../tools/test-database";
 import { alert, expect, test } from "./account";
 import { enrolledAdmin } from "./admin";
@@ -82,7 +83,7 @@ test.describe("signing the conditions", () => {
     await expect(page.getByRole("heading", { name: recordCopy.agreement.title })).toBeVisible();
     await expect(page.getByText("A. Person, lead")).toBeVisible();
     await expect(page.getByText("Sign v1", { exact: true })).toBeVisible();
-    await expect(page.getByText(hostCopy.placements.active)).toBeVisible();
+    await expect(page.getByRole("button", { name: placementsCopy.create })).toBeVisible();
     // The message about the details, then the one about being active.
     await mail.nextText(email);
     expect(await mail.nextText(email)).toContain("/host");

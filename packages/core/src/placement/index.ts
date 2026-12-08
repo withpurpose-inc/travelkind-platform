@@ -19,7 +19,12 @@ export {
 export { mayDevelopPlacements, mayReadOwnPlacements, mayReviewPlacements } from "./policy";
 export { referenceOf, slugFor } from "./reference";
 export { placementForm } from "./form";
-export type { PlacementQuery, PlacementRepository, PlacementScope } from "./repository";
+export type {
+  PlacementCounts,
+  PlacementQuery,
+  PlacementRepository,
+  PlacementScope,
+} from "./repository";
 export type { PlacementRefusal, Shown } from "./change";
 export {
   developPlacements,

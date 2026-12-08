@@ -15,6 +15,22 @@ describe("a Host reading", () => {
     expect(titles(await app.read.listOwn(HOST, 1))).toEqual(["Two", "One"]);
   });
 
+  it("counts their own placements by status", async () => {
+    const app = placements();
+    await app.drafted("One");
+    await app.drafted("Two");
+    await app.submittedOne();
+    await app.drafted("Theirs", OTHER_HOST);
+    await expect(app.read.countOwn(HOST)).resolves.toEqual({ draft: 2, submitted: 1 });
+  });
+
+  it.each([
+    ["nobody signed in", undefined],
+    ["an Admin who is not a Host", ADMIN],
+  ])("counts nothing for %s", async (_, who) => {
+    await expect(placements().read.countOwn(who)).resolves.toBeUndefined();
+  });
+
   it("sees a decision's message, and never the internal note", async () => {
     const app = placements();
     const id = await app.submittedOne();

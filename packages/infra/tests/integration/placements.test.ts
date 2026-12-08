@@ -169,6 +169,16 @@ describe("a placement through the services", () => {
     }
   });
 
+  it("counts an organisation's own placements by status", async () => {
+    await submitted();
+    await create();
+    await create(otherHost);
+    await expect(services.placements.countOwn(host)).resolves.toEqual({
+      draft: 1,
+      submitted: 1,
+    });
+  });
+
   it("lists the latest changed first", async () => {
     const first = await create();
     const second = await create();
@@ -214,7 +224,11 @@ describe("a placement through the services", () => {
       services.placements.submit(host, page),
       services.placements.submit(host, page),
     ]);
-    expect(results.map(({ outcome }) => outcome).sort()).toEqual(["stale", "submitted"]);
+    const outcomes = results.map(({ outcome }) => outcome);
+    expect(outcomes.filter((outcome) => outcome === "submitted")).toHaveLength(1);
+    // The other is out of date if it read before the first was saved, and
+    // locked if after.
+    expect(["stale", "locked"]).toContain(outcomes.find((outcome) => outcome !== "submitted"));
     await expect(rows("SELECT id FROM placement_submission")).resolves.toHaveLength(1);
   });
 });

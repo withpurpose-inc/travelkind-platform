@@ -4,6 +4,13 @@
 // this file.
 import { BRAND_NAME } from "@travelkind/core";
 
+// The words between the pages of any list.
+export const pagerWords = {
+  previous: "[Previous page]",
+  next: "[Next page]",
+  at: (page: number) => `[Page ${page}]`,
+};
+
 export const siteCopy = {
   brandName: BRAND_NAME,
   homeLabel: "TravelKind home",

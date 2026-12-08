@@ -6,12 +6,20 @@ import HostDashboard from "@/app/host/page";
 import { formsCopy } from "@/features/forms/copy";
 import { hostCopy, organisationCopy } from "@/features/host/copy";
 import { recordCopy } from "@/features/organisation/copy";
+import { placementsCopy } from "@/features/placements/copy";
 import { hrefs, panelOf, render, texts, tones } from "../site/render";
 import { COMPLETE, held } from "./organisation";
 
 const services = vi.hoisted(() => ({ own: vi.fn(), signature: vi.fn() }));
+// An organisation that can have placements has none yet.
+const placements = vi.hoisted(() => ({
+  countOwn: async () => ({}),
+  listOwn: async () => ({ items: [], page: 1, hasMore: false }),
+}));
 vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);
-vi.mock("@/server/services", () => ({ getServices: () => ({ organisations: services }) }));
+vi.mock("@/server/services", () => ({
+  getServices: () => ({ organisations: services, placements }),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/host",
   notFound: () => {
@@ -59,7 +67,7 @@ describe("the Host dashboard", () => {
   it.each([
     ["draft", "/host/organisation", "neutral"],
     ["ready_to_sign", "/host/organisation/review", "attention"],
-    ["active", "/host/organisation/review", "positive"],
+    ["active", undefined, "positive"],
   ] as const)("leads on, for an organisation that is %s, to its next step", async (...given) => {
     const [status, to, tone] = given;
     found(status, { ...COMPLETE, ...NAMED });
@@ -68,11 +76,14 @@ describe("the Host dashboard", () => {
       `${hostCopy.statusLabel}: ${recordCopy.statuses[status]}`,
     );
     expect(tones(page)).toEqual([tone]);
-    expect(texts(page, "h2")).toContain(hostCopy.actions[status].title);
+    expect(texts(page, "h2")).toContain(
+      status === "active" ? placementsCopy.nextAction.title : hostCopy.actions[status].title,
+    );
     expect(page.textContent).toContain(
       `Made-up Trust · ${status === "active" ? hostCopy.ready : hostCopy.toDo}`,
     );
-    expect(ways(page)).toEqual([to, "/host/organisation"]);
+    // Once active, the next thing is done with a button, not a link.
+    expect(ways(page)).toEqual(to ? [to, "/host/organisation"] : ["/host/organisation"]);
     // Complete details are edited, not completed.
     expect(texts(page, 'dl ~ a[href="/host/organisation"]')).toEqual([
       status === "draft" ? hostCopy.actions.draft.link : organisationCopy.review.edit,
@@ -81,6 +92,7 @@ describe("the Host dashboard", () => {
       "/host",
       "/host/organisation",
       "/host/organisation/review",
+      ...(status === "active" ? ["/host/placements"] : []),
     ]);
     expect(texts(page, "dd")).toEqual(["Made-up Trust", "Elsewhere"]);
   });
@@ -150,15 +162,6 @@ describe("the Host dashboard", () => {
       "A. Person",
       "2 Jan 2030",
     ]);
-  });
-
-  it("holds Create placement back until the organisation is active", async () => {
-    found("ready_to_sign", COMPLETE);
-    expect((await shown()).textContent).toContain(hostCopy.placements.locked);
-    found("active", COMPLETE);
-    const active = (await shown()).textContent;
-    expect(active).toContain(hostCopy.placements.active);
-    expect(active).not.toContain(hostCopy.placements.locked);
   });
 
   it("is no page to someone who may not have an organisation", async () => {

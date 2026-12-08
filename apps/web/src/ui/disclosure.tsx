@@ -5,6 +5,8 @@ import { useState, type ReactNode } from "react";
 import { PANEL } from "./surface";
 
 type Props = Readonly<{
+  // What a link goes to it by.
+  id?: string;
   summary: string;
   // Shown beside the summary, such as how far the part is filled in.
   aside?: ReactNode;
@@ -14,13 +16,13 @@ type Props = Readonly<{
   children: ReactNode;
 }>;
 
-export function Disclosure({ summary, aside, open = false, children }: Props) {
+export function Disclosure({ id, summary, aside, open = false, children }: Props) {
   // Once asked open it stays asked: a page drawn again must not close a part
   // that is being read, such as a section just saved.
   const [asked, setAsked] = useState(open);
   if (open && !asked) setAsked(true);
   return (
-    <details open={asked} className="group mb-3">
+    <details id={id} open={asked} className="group mb-3 scroll-mt-4">
       <summary
         className={`tap-target flex w-full cursor-pointer flex-wrap justify-between gap-3 px-5 py-3 text-small font-semibold hover:bg-sunken ${PANEL}`}
       >

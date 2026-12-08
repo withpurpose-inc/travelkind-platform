@@ -6,9 +6,10 @@ export type SectionFormState = Readonly<{
   saved?: boolean;
   // What is wrong, by the key of the field.
   problems?: Readonly<Record<string, Problem | "required">>;
-  // The form or the record changed while it was being filled in: it is shown
-  // afresh, with what was typed.
-  stale?: "stale" | "other_version";
+  // The form or the record changed while it was being filled in. It is shown
+  // afresh with what was typed, unless it can no longer be changed at all: then
+  // the form is left as it is, so that nothing typed is lost unseen.
+  stale?: "stale" | "other_version" | "locked";
   // What was typed, by the key of the field, to be shown again.
   entries?: Readonly<Record<string, string>>;
 }>;
