@@ -23,7 +23,7 @@ export function migratedDatabase() {
   // guards are set aside.
   beforeEach(async () => {
     const guards = (action: "DISABLE" | "ENABLE") =>
-      ["audit_event", "content_history", "host_agreement"]
+      ["audit_event", "content_history", "host_agreement", "placement_submission"]
         .map((table) => `ALTER TABLE ${table} ${action} TRIGGER ${table}_not_emptied;`)
         .join(" ");
     await query(

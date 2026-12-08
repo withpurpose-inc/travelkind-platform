@@ -1,0 +1,58 @@
+// Where placements are kept. packages/db implements this.
+import type { Scope } from "../identity";
+import type { TransactionContext } from "../ports";
+import type {
+  Placement,
+  PlacementChange,
+  PlacementSubmission,
+  Review,
+  SubmissionDraft,
+  Verdict,
+} from "./model";
+import type { PlacementStatus } from "./state";
+
+// A Volunteer's scope reaches no unpublished placement.
+export type PlacementScope = Extract<Scope, { kind: "host" | "admin" }>;
+
+export type PlacementQuery = Readonly<{
+  // Left out, whatever the status.
+  statuses?: ReadonlyArray<PlacementStatus>;
+  limit: number;
+  offset: number;
+}>;
+
+export interface PlacementRepository {
+  // A new draft, with the next number.
+  create(
+    context: TransactionContext,
+    values: Pick<Placement, "organisationId" | "formVersion">,
+  ): Promise<Placement>;
+  // Nothing for a placement outside the scope, as for one that isn't there.
+  find(
+    context: TransactionContext,
+    scope: PlacementScope,
+    id: string,
+  ): Promise<Placement | undefined>;
+  // Those within the scope, the latest changed first.
+  list(
+    context: TransactionContext,
+    scope: PlacementScope,
+    query: PlacementQuery,
+  ): Promise<ReadonlyArray<Placement>>;
+  // Refused as a stale write when the placement changed after it was read.
+  update(context: TransactionContext, read: Placement, change: PlacementChange): Promise<Placement>;
+  addSubmission(context: TransactionContext, draft: SubmissionDraft): Promise<PlacementSubmission>;
+  // Writes what was said, and decided if anything was, on the latest submission
+  // of a placement that has one. What is left out is emptied.
+  reviewLatest(
+    context: TransactionContext,
+    placement: Placement,
+    review: Review & Partial<Verdict>,
+  ): Promise<PlacementSubmission>;
+  // The submissions of a placement within the scope, the latest first.
+  submissionsOf(
+    context: TransactionContext,
+    scope: PlacementScope,
+    placementId: string,
+  ): Promise<ReadonlyArray<PlacementSubmission>>;
+}

@@ -1,0 +1,173 @@
+// Placements and their submissions kept in memory, beside the organisations of
+// the organisation tests, and the people and form these tests share.
+import {
+  developPlacements,
+  readPlacements,
+  reviewPlacements,
+  StaleWriteError,
+  toForm,
+  type Organisation,
+  type Placement,
+  type PlacementRepository,
+  type PlacementScope,
+  type PlacementSubmission,
+} from "../../src";
+import { ADMIN, HOST, idOf, inMemory, organisation, OTHER_HOST } from "../organisation/memory";
+
+export {
+  actor,
+  ADMIN,
+  HOST,
+  idOf,
+  organisation,
+  OTHER_HOST,
+  VOLUNTEER,
+} from "../organisation/memory";
+
+const FORM = toForm({
+  key: "placement",
+  version: 2,
+  sections: [
+    {
+      key: "overview",
+      wording: { label: "[Overview]" },
+      fields: [
+        {
+          key: "title",
+          type: "short_text",
+          requiredFor: "placement_submission",
+          wording: { label: "[Title]" },
+        },
+        { key: "summary", type: "long_text", wording: { label: "[Summary]" } },
+      ],
+    },
+  ],
+});
+
+export const OURS = organisation({ id: idOf(1), status: "active" });
+const THEIRS = organisation({
+  id: idOf(2),
+  status: "active",
+  memberIds: [OTHER_HOST.userId],
+});
+
+export function placements(...held: Organisation[]) {
+  const base = inMemory(...(held.length ? held : [OURS, THEIRS]));
+  const saved = new Map<string, Placement>();
+  const submitted: PlacementSubmission[] = [];
+  let ticks = 0;
+  const now = () => new Date(Date.UTC(2030, 0, 1, 0, 0, ++ticks));
+  const reaches = (scope: PlacementScope, placement: Placement) =>
+    scope.kind === "admin" || scope.organisationId === placement.organisationId;
+  const find = (scope: PlacementScope, id: string) => {
+    // The database fails on what is no ID.
+    if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error(`not an ID: ${id}`);
+    const found = saved.get(id);
+    return found && reaches(scope, found) ? found : undefined;
+  };
+
+  const repository: PlacementRepository = {
+    async create(_, values) {
+      const number = saved.size + 1;
+      const made: Placement = {
+        ...values,
+        id: idOf(100 + number),
+        version: 1,
+        number,
+        status: "draft",
+        answers: {},
+        updatedAt: now(),
+      };
+      saved.set(made.id, made);
+      return made;
+    },
+    find: async (_, scope, id) => find(scope, id),
+    async list(_, scope, { statuses, limit, offset }) {
+      return [...saved.values()]
+        .filter((one) => reaches(scope, one))
+        .filter((one) => !statuses || statuses.includes(one.status))
+        .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+        .slice(offset, offset + limit);
+    },
+    async update(_, read, change) {
+      if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();
+      const changed = { ...read, ...change, version: read.version + 1, updatedAt: now() };
+      saved.set(read.id, changed);
+      return changed;
+    },
+    async addSubmission(_, draft) {
+      const made = { ...draft, id: idOf(200 + submitted.length), submittedAt: now() };
+      submitted.push(made);
+      return made;
+    },
+    async reviewLatest(_, { currentSubmissionId }, review) {
+      const at = submitted.findIndex(({ id }) => id === currentSubmissionId);
+      const reviewed: PlacementSubmission = {
+        ...submitted[at],
+        messageToHost: review.messageToHost,
+        internalNote: review.internalNote,
+        decision: review.decision,
+        decidedBy: review.decidedBy,
+        decidedAt: review.decision ? now() : undefined,
+      };
+      submitted[at] = reviewed;
+      return reviewed;
+    },
+    async submissionsOf(_, scope, placementId) {
+      if (!find(scope, placementId)) return [];
+      return submitted.filter((one) => one.placementId === placementId).reverse();
+    },
+  };
+
+  const { transaction, organisations, audit } = base;
+  const dependencies = { transaction, placements: repository, organisations, audit };
+  const develop = developPlacements({ ...dependencies, form: FORM });
+  const review = reviewPlacements(dependencies);
+  const read = readPlacements(dependencies);
+
+  const current = (id: string) => saved.get(id)!;
+  // As a page would send it: the placement as it now is.
+  const shown = (id: string) => ({ id, recordVersion: current(id).version });
+  const sent = (entries: Record<string, string>) => ({
+    version: FORM.version,
+    sections: ["overview"],
+    entries,
+  });
+
+  // A draft of ours, with a title.
+  async function drafted(title = "A made-up placement", by = HOST) {
+    const made = await develop.create(by);
+    if (made.outcome !== "saved") throw new Error(`no placement: ${made.outcome}`);
+    const { id } = made.placement;
+    await develop.save(by, shown(id), sent({ title }));
+    return id;
+  }
+  async function submittedOne(title?: string) {
+    const id = await drafted(title);
+    await develop.submit(HOST, shown(id));
+    return id;
+  }
+  const said = { message: "[Message]", note: "[Note]" };
+  async function publishedOne(title?: string) {
+    const id = await submittedOne(title);
+    await review.approveAndPublish(ADMIN, shown(id), said);
+    return id;
+  }
+
+  return {
+    ...base,
+    repository,
+    develop,
+    review,
+    read,
+    saved,
+    submitted,
+    current,
+    shown,
+    sent,
+    said,
+    drafted,
+    submittedOne,
+    publishedOne,
+  };
+}

@@ -8,6 +8,7 @@ import * as identity from "../../../src/schema/identity";
 import * as invitations from "../../../src/schema/invitation";
 import * as notifications from "../../../src/schema/notification";
 import * as organisations from "../../../src/schema/organisation";
+import * as placements from "../../../src/schema/placement";
 import * as rateLimits from "../../../src/schema/rate-limit";
 
 const MODULES = [
@@ -18,6 +19,7 @@ const MODULES = [
   invitations,
   notifications,
   organisations,
+  placements,
   rateLimits,
 ];
 

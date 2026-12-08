@@ -30,7 +30,8 @@ const ACTIONS = {
 // A column's default, written as PostgreSQL reports it.
 const defaultOf = (column: PgColumn) => {
   const { default: value, hasDefault } = column;
-  if (!hasDefault) return "no-default";
+  // An identity column has a sequence rather than a default.
+  if (!hasDefault || column.generatedIdentity) return "no-default";
   if (is(value, SQL)) return new PgDialect().sqlToQuery(value).sql;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   const text = typeof value === "string" ? value : JSON.stringify(value);

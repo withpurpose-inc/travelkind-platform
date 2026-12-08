@@ -28,6 +28,7 @@ import { wordingUseCases } from "./wording";
 import { invitationUseCases } from "./invitations";
 import { operatorUseCases } from "./operator";
 import { organisationUseCases } from "./organisations";
+import { placementUseCases } from "./placements";
 import { createAuthProvider } from "./auth-provider";
 import { createEmailSender } from "./email-sender";
 import { ConfigError, type Config } from "./load-config";
@@ -134,6 +135,8 @@ export function createServices(
       jobs,
       onMessageQueued: () => afterResponse(runJobsSoon),
     }),
+    // Placements: what Hosts develop and what Admin reviews.
+    placements: placementUseCases({ transaction }),
     // What an operator's commands do.
     operator: operatorUseCases({ auth, transaction }),
     // For the `worker` command.

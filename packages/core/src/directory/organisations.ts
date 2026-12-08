@@ -1,6 +1,5 @@
 // What Admin reads of the Host organisations (docs/04): all of them, and each
 // with its answers and its signature. Nothing here changes any.
-import { z } from "zod";
 import type { Form, FormRepository } from "../content";
 import { holdsRole, type Actor } from "../identity";
 import {
@@ -11,7 +10,7 @@ import {
   type OrganisationRepository,
   type OrganisationStatus,
 } from "../organisation";
-import { pageQuery, toPage, type Page, type Transaction } from "../ports";
+import { pageQuery, toPage, type Page, type Transaction, isRecordId } from "../ports";
 import type { manageWording } from "../wording";
 import { retiredAnswers, type RetiredAnswer } from "./retired";
 
@@ -59,7 +58,7 @@ export function organisationDirectory({
     },
     // Nothing for anyone but Admin, or for an ID that is none, or names nothing.
     async detail(actor: Actor | undefined, id: string): Promise<OrganisationDetail | undefined> {
-      if (!holdsRole(actor, "admin") || !z.guid().safeParse(id).success) return undefined;
+      if (!holdsRole(actor, "admin") || !isRecordId(id)) return undefined;
       const form = await wording.form("organisation_details");
       return transaction.run(async (context) => {
         const organisation = await organisations.find(context, { kind: "admin" }, id);

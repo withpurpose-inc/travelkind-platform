@@ -12,6 +12,7 @@ import { organisationMember } from "../../../src/schema/organisation";
 import type { Session } from "../../../src/transaction";
 import { migratedDatabase } from "./migrated";
 import { addAgreement, addOrganisation } from "./organisation-rows";
+import { addSubmission } from "./placement-rows";
 import { TABLES } from "./tables";
 
 const database = migratedDatabase();
@@ -50,6 +51,20 @@ const REFERENCES: Readonly<Record<string, Naming>> = {
   },
   host_agreement_signed_by_user_id_user_id_fk: (session, signedByUserId) =>
     addAgreement(session, { signedByUserId }),
+  placement_submission_submitted_by_user_id_fk: (session, submittedBy) =>
+    addSubmission(session, { submittedBy }),
+  placement_submission_decided_by_user_id_fk: async (session, decidedBy) => {
+    const [submitter] = await session
+      .insert(user)
+      .values({ email: "submitter@example.test" })
+      .returning();
+    return addSubmission(session, {
+      submittedBy: submitter.id,
+      decision: "approved",
+      decidedBy,
+      decidedAt: new Date("2030-01-01T00:00:00Z"),
+    });
+  },
   content_block_updated_by_user_id_fk: (session, updatedBy) =>
     session.insert(contentBlock).values({ key: "home.lead", body: "[placeholder]", updatedBy }),
   content_history_changed_by_user_id_fk: (session, changedBy) =>

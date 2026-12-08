@@ -1,7 +1,7 @@
 // Reading organisations, each as far as the person may (docs/04).
-import { z } from "zod";
 import { holdsRole, type Actor } from "../identity";
 import type { Transaction, TransactionContext } from "../ports";
+import { isRecordId } from "../ports";
 import type { Organisation } from "./model";
 import { mayCreateOrganisation, mayEditDetails, mayReadOrganisation } from "./policy";
 import type { OrganisationRepository, OrganisationScope } from "./repository";
@@ -44,7 +44,7 @@ export function readOrganisation({ transaction, organisations }: Dependencies) {
 
   return async (actor: Actor | undefined, id: string): Promise<Organisation | undefined> => {
     // An ID comes from an address, which anyone can write.
-    if (!actor || !z.guid().safeParse(id).success) return undefined;
+    if (!actor || !isRecordId(id)) return undefined;
     return transaction.run(async (context) => {
       const scope = await scopeOf(context, actor);
       const found = scope && (await organisations.find(context, scope, id));

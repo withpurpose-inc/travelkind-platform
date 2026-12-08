@@ -13,5 +13,6 @@ export * from "./notification";
 export * from "./operator";
 export * from "./organisation";
 export * from "./placeholder";
+export * from "./placement";
 export * from "./ports";
 export * from "./privacy";
