@@ -141,7 +141,7 @@ describe("a placement with images through the services", () => {
         message: "",
         note: "",
       }),
-    ).rejects.toThrow();
+    ).resolves.toEqual({ outcome: "images_missing" });
     // The transaction was undone: it is still waiting for a decision.
     expect(
       await rows(

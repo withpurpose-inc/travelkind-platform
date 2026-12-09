@@ -83,6 +83,11 @@ export function DecisionForm({ action, recordVersion, saved, sendingLabel }: Pro
           {review.stale[state.stale]}
         </p>
       )}
+      {state.unpublished && (
+        <p role="alert" className="text-note font-semibold text-danger">
+          {review.unpublished[state.unpublished]}
+        </p>
+      )}
       <div className="grid gap-2 rounded-control bg-sunken p-4">
         <Audience tone="private">{review.noteOnly}</Audience>
         {box("note", review.note, review.noteHint)}

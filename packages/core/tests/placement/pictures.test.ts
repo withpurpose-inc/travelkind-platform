@@ -127,11 +127,15 @@ describe("approving with images", () => {
     expect(current(second).status).toBe("published");
   });
 
-  it("is not done, and nothing is published, when a file is missing", async () => {
-    const { develop, shown, id, review, said, files, one, current } = await withImages();
+  it("is not done, and nothing is published or told, when a file is missing", async () => {
+    const { develop, shown, id, review, said, files, one, current, onPublished } =
+      await withImages();
     await develop.submit(HOST, shown(id));
     files.held.delete(`media/${one}/medium.jpg`);
-    await expect(review.approveAndPublish(ADMIN, shown(id), said)).rejects.toThrow();
+    await expect(review.approveAndPublish(ADMIN, shown(id), said)).resolves.toEqual({
+      outcome: "images_missing",
+    });
+    expect(onPublished).not.toHaveBeenCalled();
     expect(current(id).status).toBe("submitted");
     expect(current(id).publishedSubmissionId).toBeUndefined();
   });

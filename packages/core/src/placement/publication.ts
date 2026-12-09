@@ -1,7 +1,7 @@
 // Approving a submission and publishing it: two steps, taken together in the
 // MVP so that they can be parted later (O17).
 import { sharedKeys, type ImageSnapshot } from "../media";
-import { ObjectExistsError, type ObjectStorage } from "../ports";
+import { ObjectExistsError, ObjectMissingError, type ObjectStorage } from "../ports";
 import type { Placement, PlacementChange, PlacementSubmission, Verdict } from "./model";
 import { slugFor } from "./reference";
 
@@ -14,6 +14,14 @@ export function publication(placement: Placement, approved: PlacementSubmission)
     publishedSubmissionId: approved.id,
     slug: placement.slug ?? slugFor(String(approved.answers.title ?? ""), placement.number),
   };
+}
+
+// A file an approved submission's image is made of is no longer there.
+export class ImagesMissingError extends Error {
+  constructor() {
+    super("A file of an image to publish is missing");
+    this.name = "ImagesMissingError";
+  }
 }
 
 // The files of the images it was sent with go where a visitor can reach them.
@@ -30,6 +38,7 @@ export async function sharePublicly(
     try {
       await storage.copyToPublic(key);
     } catch (error) {
+      if (error instanceof ObjectMissingError) throw new ImagesMissingError();
       if (!(error instanceof ObjectExistsError)) throw error;
     }
   }

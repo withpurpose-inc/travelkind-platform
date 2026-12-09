@@ -111,6 +111,15 @@ describe("deciding on a placement", () => {
     expect(cache.refresh).not.toHaveBeenCalled();
   });
 
+  it("says nothing was decided when an image to publish is gone, keeping what was typed", async () => {
+    review.approveAndPublish.mockResolvedValue({ outcome: "images_missing" });
+    await expect(decide(sent({ "tk.intent": "approve" }))).resolves.toEqual({
+      unpublished: "images_missing",
+      typed: { message: "Public.", note: "Private." },
+    });
+    expect(cache.refresh).not.toHaveBeenCalled();
+  });
+
   it.each([{ outcome: "none" }, { outcome: "denied" }])("is no page for %j", async (result) => {
     review.saveNote.mockResolvedValue(result);
     await expect(decide()).rejects.toThrow("no such page");

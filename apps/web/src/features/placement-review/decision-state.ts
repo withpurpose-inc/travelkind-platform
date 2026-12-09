@@ -12,6 +12,8 @@ export type ReviewState = Readonly<{
   problems?: Readonly<Partial<Record<"message" | "note", Problem | "required">>>;
   // The placement changed meanwhile, or was decided: nothing was saved.
   stale?: "stale" | "locked";
+  // Approving was not done, and nothing was decided: an image to publish is gone.
+  unpublished?: "images_missing";
   // What was typed, to be shown again.
   typed?: Readonly<{ message: string; note: string }>;
 }>;

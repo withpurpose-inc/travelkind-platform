@@ -47,6 +47,7 @@ export async function submitReview(id: string, form: FormData): Promise<ReviewSt
   }
   // Not shown afresh: that would take away what was typed.
   if (result.outcome === "locked") return { stale: "locked", typed };
+  if (result.outcome === "images_missing") return { unpublished: "images_missing", typed };
   refresh();
   if (result.outcome === "stale") return { stale: "stale", typed };
   return { saved: intent === "note" };

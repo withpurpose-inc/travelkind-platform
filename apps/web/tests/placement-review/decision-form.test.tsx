@@ -75,6 +75,18 @@ describe("the decision form", () => {
     ).toContain("problem");
   });
 
+  it("says why nothing was decided when an image to publish is gone, keeping what was typed", async () => {
+    const shown = await draw({
+      unpublished: "images_missing",
+      typed: { message: "Kept typing.", note: "" },
+    }).page;
+    await press(shown, review.saveNote);
+    expect(texts(shown, "[role=alert]")).toEqual([review.unpublished.images_missing]);
+    expect(shown.querySelector<HTMLTextAreaElement>('textarea[name="message"]')?.value).toBe(
+      "Kept typing.",
+    );
+  });
+
   it.each(["stale", "locked"] as const)(
     "says why nothing was saved when it is %s",
     async (stale) => {

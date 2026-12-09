@@ -10,7 +10,7 @@ import {
   type Shown,
 } from "./change";
 import type { Placement, PlacementChange, PlacementSubmission, Review, Verdict } from "./model";
-import { approval, publication, sharePublicly } from "./publication";
+import { approval, ImagesMissingError, publication, sharePublicly } from "./publication";
 import type { PlacementAction } from "./state";
 import type { Decided } from "./tell-decided";
 import { asAdmin } from "./within";
@@ -22,7 +22,11 @@ type Reviewed = Readonly<{ outcome: "reviewed"; placement: Placement }>;
 
 type Made = Reviewed | Readonly<{ outcome: "refused"; findings: ReadonlyArray<Finding> }>;
 
-export type ReviewResult = Made | PlacementRefusal;
+// The images to publish are not all there: nothing was decided, and the Host has
+// to send them again.
+type ImagesMissing = Readonly<{ outcome: "images_missing" }>;
+
+export type ReviewResult = Made | PlacementRefusal | ImagesMissing;
 
 const rules = FIELD_TYPE_RULES.long_text;
 
@@ -95,7 +99,8 @@ export function reviewPlacements(dependencies: Dependencies) {
       // Where the message to the Host leads: left out, none is sent.
       linkTo?: LinkTo,
     ): Promise<ReviewResult> =>
-      changePlacement<Made>(dependencies, {
+      // The decision is undone with the transaction that was to write it.
+      changePlacement<Made | ImagesMissing>(dependencies, {
         ...admin,
         actor,
         shown,
@@ -119,6 +124,9 @@ export function reviewPlacements(dependencies: Dependencies) {
           }
           return { outcome: "reviewed", placement };
         },
+      }).catch((error: unknown) => {
+        if (error instanceof ImagesMissingError) return { outcome: "images_missing" } as const;
+        throw error;
       });
 
   return {

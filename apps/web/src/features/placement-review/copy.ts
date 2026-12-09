@@ -60,6 +60,10 @@ export const reviewCopy = {
       locked:
         "[This placement has been decided, so nothing was saved. Copy anything you want to keep, then reload the page.]",
     },
+    unpublished: {
+      images_missing:
+        "[A picture of this placement can no longer be found, so nothing was decided. Ask the Host to add it again: request changes, and say so.]",
+    },
     closed: "[This placement is not awaiting a decision.]",
   },
 } as const;
