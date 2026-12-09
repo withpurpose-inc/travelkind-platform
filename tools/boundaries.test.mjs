@@ -23,6 +23,7 @@ const STUBS = [
   "next",
   "zod",
   "@aws-sdk/client-s3",
+  "sharp",
 ];
 let root;
 let violations;

@@ -19,10 +19,12 @@ let made_up = {
   "packages/infra/tests/config/accepted.test.ts": ["b", "p%40ss", "smtp-pass"],
   "packages/infra/tests/config/refused.test.ts": ["b", "hunter2", "secret"],
   "packages/infra/tests/config/settings.ts": ["db-pass", "smtp-pass"],
+  "packages/infra/tests/config/storage.test.ts": ["pass"],
   "packages/infra/tests/integration/email/smtp.test.ts": ["smtp-pass", "wrong"],
   "packages/infra/tests/integration/operator.test.ts": ["secret"],
   "packages/infra/tests/integration/release/app-account.test.ts": ["made-up-password"],
   "packages/infra/tests/integration/seed.test.ts": ["smtp-pass"],
+  "packages/infra/tests/integration/storage/prepare-command.test.ts": ["pass"],
   "packages/infra/tests/stack/coolify.test.ts": ["made-up", "made-up-password"],
   "tools/authenticator.test.mjs": ["GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],
   "tools/failing-database.ts": ["none"]

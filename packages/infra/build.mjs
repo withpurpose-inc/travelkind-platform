@@ -15,5 +15,5 @@ await build({
   ],
   outdir: "dist",
   // The setup runs pg-boss's own command, which it finds in the installed package.
-  external: ["pg-boss"],
+  external: [...NODE_BUNDLE.external, "pg-boss"],
 });

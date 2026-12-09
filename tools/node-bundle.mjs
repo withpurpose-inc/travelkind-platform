@@ -17,5 +17,8 @@ export const NODE_BUNDLE = {
   // As the packages' TypeScript settings have it.
   jsx: "automatic",
   banner: { js: REQUIRE },
+  // Native, so it is installed beside the bundle rather than inside it, and
+  // loaded only by what reads an image.
+  external: ["sharp"],
   logLevel: "info",
 };

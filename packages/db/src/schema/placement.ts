@@ -40,6 +40,8 @@ export const placement = pgTable(
   },
   (table) => [
     index("placement_by_organisation").on(table.organisationId),
+    // What an image of the placement refers to, to be of the same organisation.
+    unique("placement_of_organisation").on(table.id, table.organisationId),
     check("placement_status_known", holdsOneOf(table.status, PLACEMENT_STATUSES)),
     check(
       "placement_submitted_unless_draft",

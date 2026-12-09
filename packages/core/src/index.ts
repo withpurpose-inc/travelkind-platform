@@ -9,6 +9,7 @@ export * from "./directory";
 export * from "./wording";
 export * from "./identity";
 export * from "./invitation";
+export * from "./media";
 export * from "./notification";
 export * from "./operator";
 export * from "./organisation";

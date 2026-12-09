@@ -14,7 +14,7 @@ const LEVELS = [
   ["invitation"],
   // The Host conditions, which Admin writes and Hosts sign.
   ["conditions", "wording"],
-  ["identity", "content", "notification", "audit"],
+  ["identity", "content", "notification", "audit", "media"],
   ["ports", "privacy", "placeholder", "brand"],
 ];
 

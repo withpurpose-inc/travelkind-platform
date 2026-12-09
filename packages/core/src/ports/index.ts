@@ -9,6 +9,12 @@ export {
   type SentCookies,
   type SignInAttempt,
 } from "./auth-provider";
+export {
+  UnreadableImageError,
+  type ImageFacts,
+  type ImageProcessor,
+  type RenderedImage,
+} from "./image-processor";
 export { EMAIL_ADDRESS_LENGTH, isEmailAddress } from "./email-address";
 export { RecipientNotAllowedError, type EmailMessage, type EmailSender } from "./email-sender";
 export {

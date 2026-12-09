@@ -10,6 +10,7 @@ import { adminInvitation } from "../../../src/schema/invitation";
 import { notification } from "../../../src/schema/notification";
 import { organisationMember } from "../../../src/schema/organisation";
 import type { Session } from "../../../src/transaction";
+import { addMedia } from "./media-rows";
 import { migratedDatabase } from "./migrated";
 import { addAgreement, addOrganisation } from "./organisation-rows";
 import { addSubmission } from "./placement-rows";
@@ -64,6 +65,10 @@ const REFERENCES: Readonly<Record<string, Naming>> = {
       decidedBy,
       decidedAt: new Date("2030-01-01T00:00:00Z"),
     });
+  },
+  placement_media_uploaded_by_user_id_fk: async (session, uploadedBy) => {
+    const { id: organisationId } = await addOrganisation(session);
+    return addMedia(session, { kind: "logo", organisationId, uploadedBy });
   },
   content_block_updated_by_user_id_fk: (session, updatedBy) =>
     session.insert(contentBlock).values({ key: "home.lead", body: "[placeholder]", updatedBy }),

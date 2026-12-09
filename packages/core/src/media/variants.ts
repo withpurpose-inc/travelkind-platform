@@ -1,0 +1,25 @@
+// The sizes each image is kept in, and where. Every size is made when an upload
+// is finished, so a page asks for the one that fits and a phone on a slow
+// connection is not sent a photograph made for a wall.
+import { MEDIA_TYPES, type MediaType } from "./rules";
+
+// Widest first. Nothing is made larger than the image is.
+export const MEDIA_WIDTHS = { large: 1600, medium: 800, thumb: 320 } as const;
+
+export type MediaWidth = keyof typeof MEDIA_WIDTHS;
+
+// "original" is the image at the size it was given, turned upright and with what
+// it records of where and how it was taken left out.
+export const MEDIA_VARIANTS = ["original", ...Object.keys(MEDIA_WIDTHS)] as ReadonlyArray<
+  "original" | MediaWidth
+>;
+
+export type MediaVariant = (typeof MEDIA_VARIANTS)[number];
+
+// Where an upload waits, as given, until it is checked. It is never public and
+// never kept.
+export const uploadKey = (id: string) => `media/${id}/upload`;
+
+// Where one size of an image is kept.
+export const variantKey = (id: string, variant: MediaVariant, type: MediaType) =>
+  `media/${id}/${variant}.${MEDIA_TYPES[type]}`;

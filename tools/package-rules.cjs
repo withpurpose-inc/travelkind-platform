@@ -12,6 +12,7 @@ const PROVIDER_LIBS = {
   "email/mailgun": "mailgun\\.js",
   "email/smtp": "nodemailer",
   "storage/r2": "@aws-sdk/[^/]+",
+  "images/sharp": "sharp|@img/[^/]+",
   "jobs/pg-boss": "pg-boss",
 };
 

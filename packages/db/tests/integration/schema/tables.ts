@@ -6,6 +6,7 @@ import * as auth from "../../../src/schema/auth";
 import * as content from "../../../src/schema/content";
 import * as identity from "../../../src/schema/identity";
 import * as invitations from "../../../src/schema/invitation";
+import * as media from "../../../src/schema/media";
 import * as notifications from "../../../src/schema/notification";
 import * as organisations from "../../../src/schema/organisation";
 import * as placements from "../../../src/schema/placement";
@@ -17,6 +18,7 @@ const MODULES = [
   content,
   identity,
   invitations,
+  media,
   notifications,
   organisations,
   placements,

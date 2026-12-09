@@ -32,6 +32,7 @@
     "pg": "catalog:",
     "pg-boss": "catalog:",
     "react": "catalog:",
+    "sharp": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:"
   },

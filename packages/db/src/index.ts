@@ -9,6 +9,7 @@ export { createContentRepository } from "./repositories/content";
 export { createWordingRepository } from "./repositories/wording";
 export { createFormRepository } from "./repositories/form";
 export { createInvitationRepository } from "./repositories/invitation";
+export { createMediaRepository } from "./repositories/media";
 export { createNotificationRepository } from "./repositories/notification";
 export { createOrganisationRepository } from "./repositories/organisation";
 export { createPlacementRepository } from "./repositories/placement";
