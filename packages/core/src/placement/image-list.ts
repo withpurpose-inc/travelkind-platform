@@ -1,7 +1,7 @@
 // What a Host sees of the images of a placement: where they are developed, and
 // once they can no longer be changed.
 import type { Actor } from "../identity";
-import { SHOWN_LINK_SECONDS, variantKey, type Media } from "../media";
+import { signedAddress, variantKey, type Media } from "../media";
 import { isRecordId } from "../ports";
 import type { Dependencies, ImageRefusal, PlacementImages, ShownImage } from "./image-types";
 import { mayDevelopPlacements } from "./policy";
@@ -34,9 +34,8 @@ export function listImages({ transaction, placements, organisations, media, work
       work
         ? {
             ...image,
-            thumbUrl: await work.storage.signedReadUrl(
+            thumbUrl: await signedAddress(work.storage)(
               variantKey(image.id, "thumb", image.contentType),
-              SHOWN_LINK_SECONDS,
             ),
           }
         : image;

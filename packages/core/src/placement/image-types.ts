@@ -40,11 +40,15 @@ export type Taken =
   | ImageInvalid
   | ImageRefusal;
 
-export type ImageInvalid = Readonly<{
+// What is said of an image is not in order: what it shows, or that it may be used.
+export type AltTextInvalid = Readonly<{
   outcome: "invalid";
-  field: "altText" | "permission";
-  problem: AltTextProblem | "unconfirmed";
+  field: "altText";
+  problem: AltTextProblem;
 }>;
+
+export type ImageInvalid =
+  AltTextInvalid | Readonly<{ outcome: "invalid"; field: "permission"; problem: "unconfirmed" }>;
 
 // An image with where to see it: a thumbnail, for as long as the link lasts.
 // There is none where no storage is set up.

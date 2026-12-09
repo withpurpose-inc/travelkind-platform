@@ -24,6 +24,7 @@ import { statusAfter } from "./state";
 import { listImages } from "./image-list";
 import type {
   Dependencies,
+  AltTextInvalid,
   ImageInvalid,
   ImageRefusal,
   ImageTarget,
@@ -239,7 +240,7 @@ export function placementImages(dependencies: Dependencies) {
       actor: Actor | undefined,
       target: ImageTarget,
       altText: string,
-    ): Promise<Readonly<{ outcome: "described" }> | ImageInvalid | ImageRefusal> {
+    ): Promise<Readonly<{ outcome: "described" }> | AltTextInvalid | ImageRefusal> {
       return reaching(actor, target, async (context, reached) => {
         const image = await held(context, reached);
         if (!image) return { outcome: "none" } as const;

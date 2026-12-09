@@ -1,5 +1,10 @@
 // What a Host is told of an image they gave, and how a form names where it goes.
-import type { MediaProblem, PhotoSlot, UploadProblem } from "@travelkind/core";
+import {
+  MEDIA_TYPES,
+  type MediaProblem,
+  type PhotoSlot,
+  type UploadProblem,
+} from "@travelkind/core";
 
 // The logo, or one of the two photo places. It is what a form is bound to.
 export type ImageSlot = "logo" | PhotoSlot;
@@ -38,6 +43,9 @@ export type ImageStart =
       headers: Readonly<Record<string, string>>;
     }>
   | Readonly<{ ok: false; problem: ImageProblem }>;
+
+// The kinds of file a browser offers to choose: those that are taken.
+export const IMAGE_ACCEPT = Object.keys(MEDIA_TYPES).join(",");
 
 // What a form sends along with the file.
 export const IMAGE_FIELD = { file: "image", altText: "altText", permission: "permission" } as const;

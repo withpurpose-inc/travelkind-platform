@@ -40,6 +40,7 @@ export { VOLUNTEER_FEE_BLOCK, volunteerFeeNote } from "./fee-note";
 export { readPlacements, type PlacementRecord, type PublicPlacement } from "./read";
 export { placementImages } from "./images";
 export type {
+  AltTextInvalid,
   ImageInvalid,
   ImageRefusal,
   ImageTarget,

@@ -9,12 +9,11 @@ import { PendingButton } from "@/ui/form/pending-button";
 import { TextField } from "@/ui/form/text-field";
 import { TickBox } from "@/ui/form/tick-box";
 import { placementsCopy } from "../copy";
-import { IMAGE_FIELD, type SlotActions } from "../image-state";
+import { IMAGE_ACCEPT, IMAGE_FIELD, type SlotActions } from "../image-state";
 import { ImageMessage } from "./image-message";
 import { useImageUpload } from "./use-image-upload";
 
 const { images } = placementsCopy;
-const ACCEPT = "image/jpeg,image/png,image/webp";
 
 type Props = Readonly<{ actions: SlotActions; replacing: boolean }>;
 
@@ -49,7 +48,7 @@ export function ImageUploadForm({ actions, replacing }: Props) {
         label={images.fileLabel}
         prompt={images.choose}
         chosen={images.selected}
-        accept={ACCEPT}
+        accept={IMAGE_ACCEPT}
         fault={fault.of("file")}
       />
       <TextField

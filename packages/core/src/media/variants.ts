@@ -10,9 +10,10 @@ export type MediaWidth = keyof typeof MEDIA_WIDTHS;
 
 // "original" is the image at the size it was given, turned upright and with what
 // it records of where and how it was taken left out.
-export const MEDIA_VARIANTS = ["original", ...Object.keys(MEDIA_WIDTHS)] as ReadonlyArray<
-  "original" | MediaWidth
->;
+// The sizes made from it, the widest first.
+export const MEDIA_SIZES = Object.keys(MEDIA_WIDTHS) as ReadonlyArray<MediaWidth>;
+
+export const MEDIA_VARIANTS: ReadonlyArray<"original" | MediaWidth> = ["original", ...MEDIA_SIZES];
 
 export type MediaVariant = (typeof MEDIA_VARIANTS)[number];
 

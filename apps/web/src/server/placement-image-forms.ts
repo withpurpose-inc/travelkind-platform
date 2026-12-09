@@ -1,7 +1,13 @@
 // What a Host's image forms do. The rules are core's: this says who asks, reads
 // what was sent, and says what came of it.
 import "server-only";
-import { declaredProblem, type ImageRefusal, type ImageTarget, type Taken } from "@travelkind/core";
+import {
+  declaredProblem,
+  type AltTextProblem,
+  type ImageRefusal,
+  type ImageTarget,
+  type Taken,
+} from "@travelkind/core";
 import { refresh } from "next/cache";
 import { notFound } from "next/navigation";
 import {
@@ -25,14 +31,20 @@ function refusal(result: ImageRefusal): ImageProblem {
   return result.outcome;
 }
 
-const ALT_PROBLEMS = { missing: "altText_missing", too_long: "altText_too_long" } as const;
+const ALT_PROBLEMS = {
+  missing: "altText_missing",
+  too_long: "altText_too_long",
+} as const satisfies Record<AltTextProblem, ImageProblem>;
+
+// The Host who is editing this placement: the one who may change its images.
+const editor = (placementId: string) => requireRole("host_member", placementEditAt(placementId));
 
 // What came of taking an image in, in the words of a form.
 function problemOf(result: Exclude<Taken, { outcome: "added" }>): ImageProblem {
   if (result.outcome === "refused") return result.problem;
   if (result.outcome === "missing") return "missing";
   if (result.outcome !== "invalid") return refusal(result);
-  return result.field === "permission" ? "permission" : ALT_PROBLEMS[result.problem as "missing"];
+  return result.field === "permission" ? "permission" : ALT_PROBLEMS[result.problem];
 }
 
 const saidIn = (form: FormData) => ({
@@ -55,7 +67,7 @@ export async function uploadImageForm(
   slot: ImageSlot,
   form: FormData,
 ): Promise<ImageFormState> {
-  const actor = await requireRole("host_member", placementEditAt(placementId));
+  const actor = await editor(placementId);
   const said = saidIn(form);
   const file = form instanceof FormData ? form.get(IMAGE_FIELD.file) : null;
   if (!(file instanceof File) || file.size === 0)
@@ -81,7 +93,7 @@ export async function startImageUpload(
   asked: Readonly<{ contentType: string; size: number }>,
   form: FormData,
 ): Promise<ImageStart> {
-  const actor = await requireRole("host_member", placementEditAt(placementId));
+  const actor = await editor(placementId);
   const started = await getServices().placements.images.start(actor, targetOf(placementId, slot), {
     ...asked,
     ...saidIn(form),
@@ -98,7 +110,7 @@ export async function finishImageUpload(
   id: string,
   form: FormData,
 ): Promise<ImageFormState> {
-  const actor = await requireRole("host_member", placementEditAt(placementId));
+  const actor = await editor(placementId);
   const said = saidIn(form);
   const taken = await getServices().placements.images.finish(actor, targetOf(placementId, slot), {
     id,
@@ -112,7 +124,7 @@ export async function describeImage(
   slot: ImageSlot,
   form: FormData,
 ): Promise<ImageFormState> {
-  const actor = await requireRole("host_member", placementEditAt(placementId));
+  const actor = await editor(placementId);
   const altText = textOf(form, IMAGE_FIELD.altText);
   const result = await getServices().placements.images.describe(
     actor,
@@ -123,13 +135,12 @@ export async function describeImage(
     refresh();
     return { saved: true };
   }
-  if (result.outcome === "invalid")
-    return { problem: ALT_PROBLEMS[result.problem as "missing"], altText };
+  if (result.outcome === "invalid") return { problem: ALT_PROBLEMS[result.problem], altText };
   return { problem: refusal(result), altText };
 }
 
 export async function removeImage(placementId: string, slot: ImageSlot): Promise<ImageFormState> {
-  const actor = await requireRole("host_member", placementEditAt(placementId));
+  const actor = await editor(placementId);
   const result = await getServices().placements.images.remove(actor, targetOf(placementId, slot));
   if (result.outcome === "removed") {
     refresh();

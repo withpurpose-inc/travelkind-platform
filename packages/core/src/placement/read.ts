@@ -3,9 +3,10 @@ import { publicAnswers, type Answers, type Form } from "../content";
 import type { Actor } from "../identity";
 import {
   NO_PICTURES,
+  publicAddress,
   showPictures,
-  snapshotOf,
-  SHOWN_LINK_SECONDS,
+  signedAddress,
+  type AddressOf,
   type ImageSnapshot,
   type MediaRepository,
   type Pictures,
@@ -20,6 +21,7 @@ import {
   isRecordId,
 } from "../ports";
 import type { Placement, PlacementSubmission } from "./model";
+import { imagesOf } from "./images-of";
 import { mayReadOwnPlacements } from "./policy";
 import type { PlacementCounts, PlacementRepository } from "./repository";
 import { QUEUED_STATUSES, type PlacementStatus } from "./state";
@@ -76,7 +78,7 @@ export function readPlacements({
 }: Dependencies) {
   const shownIn = (
     images: ReadonlyArray<ImageSnapshot>,
-    addressBy: (storage: ObjectStorage) => (key: string) => Promise<string> | string,
+    addressBy: (storage: ObjectStorage) => AddressOf,
   ) => (storage ? showPictures(images, addressBy(storage)) : Promise.resolve(NO_PICTURES));
 
   // Nothing for someone who may not: an empty answer would read as "none yet".
@@ -105,18 +107,12 @@ export function readPlacements({
         role === "admin"
           ? (submissions[0]?.images ?? [])
           : media
-            ? snapshotOf(
-                await media.logoOf(context, placement.organisationId),
-                await media.photosOf(context, placement.id),
-              )
+            ? await imagesOf(media, context, placement)
             : [];
       return {
         placement,
         submissions: role === "admin" ? submissions : submissions.map(asHostSees),
-        pictures: await shownIn(
-          images,
-          (held) => (key) => held.signedReadUrl(key, SHOWN_LINK_SECONDS),
-        ),
+        pictures: await shownIn(images, signedAddress),
       };
     });
 
@@ -147,7 +143,7 @@ export function readPlacements({
           answers: publicAnswers(form, submission.answers),
           publishedAt: submission.decidedAt,
           host: typeof name === "string" ? name : undefined,
-          pictures: await shownIn(submission.images, (held) => (key) => held.publicUrl(key)),
+          pictures: await shownIn(submission.images, publicAddress),
         };
       }),
     own: (actor: Actor | undefined, id: string) => record(actor, "host", id),

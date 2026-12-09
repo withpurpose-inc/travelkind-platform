@@ -10,7 +10,7 @@ import {
   type Submission,
 } from "../content";
 import type { Actor } from "../identity";
-import { snapshotOf, type MediaRepository } from "../media";
+import type { MediaRepository } from "../media";
 import type { TransactionContext } from "../ports";
 import {
   changePlacement,
@@ -20,6 +20,7 @@ import {
 } from "./change";
 import { placementForm } from "./form";
 import { recordPlacement } from "./history";
+import { imagesOf } from "./images-of";
 import type { Placement } from "./model";
 import { mayDevelopPlacements } from "./policy";
 import type { SubmittedLinks, Submitting } from "./tell-submitted";
@@ -108,10 +109,7 @@ export function developPlacements(dependencies: Dependencies) {
               Object.entries(found.answers).filter(([key]) => asked.has(key)),
             ),
             formVersion: form.version,
-            images: snapshotOf(
-              await media.logoOf(context, found.organisationId),
-              await media.photosOf(context, found.id),
-            ),
+            images: await imagesOf(media, context, found),
           });
           const placement = await write({ currentSubmissionId: submission.id });
           if (onSubmitted && links) {

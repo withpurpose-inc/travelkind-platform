@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 // The form that takes an image in, with a script and without one.
+import { MEDIA_TYPES } from "@travelkind/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { placementsCopy } from "@/features/placements/copy";
-import type { ImageStart, SlotActions } from "@/features/placements/image-state";
+import { IMAGE_ACCEPT, type ImageStart, type SlotActions } from "@/features/placements/image-state";
 import { ImageUploadForm } from "@/features/placements/images/image-upload-form";
 import { act } from "react";
 import { click, put, render, texts } from "../site/render";
@@ -76,6 +77,16 @@ beforeEach(() => {
   vi.stubGlobal("XMLHttpRequest", FakeRequest);
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe("the file the form offers to choose", () => {
+  it("is of the kinds the app takes, as core names them, and no others", async () => {
+    const page = await draw(actions());
+    expect(page.querySelector<HTMLInputElement>('input[type="file"]')?.accept).toBe(
+      Object.keys(MEDIA_TYPES).join(","),
+    );
+    expect(IMAGE_ACCEPT.split(",")).toEqual(["image/jpeg", "image/png", "image/webp"]);
+  });
+});
 
 describe("sending an image with a script", () => {
   it("asks for a link, sends the file there, says how far it got, and tells the server it is there", async () => {

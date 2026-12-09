@@ -20,6 +20,7 @@ export {
 } from "./rules";
 export {
   MEDIA_VARIANTS,
+  MEDIA_SIZES,
   MEDIA_WIDTHS,
   SHOWN_LINK_SECONDS,
   uploadKey,
@@ -30,9 +31,12 @@ export {
 export type { Logo, Media, MediaDraft, Photo } from "./model";
 export {
   NO_PICTURES,
+  publicAddress,
   sharedKeys,
   showPictures,
+  signedAddress,
   snapshotOf,
+  type AddressOf,
   type ImageSnapshot,
   type Picture,
   type PictureSource,
