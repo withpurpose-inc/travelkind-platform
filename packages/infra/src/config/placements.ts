@@ -3,6 +3,7 @@ import {
   developPlacements,
   readPlacements,
   reviewPlacements,
+  tellChangesRequested,
   tellSubmitted,
   volunteerFeeNote,
   type JobQueue,
@@ -31,7 +32,9 @@ export function placementUseCases(dependencies: Dependencies) {
   const placements = createPlacementRepository();
   const organisations = createOrganisationRepository();
   const audit = createAuditLog();
-  const onSubmitted = tellSubmitted({ users: createUserRepository(), notifications, jobs });
+  const users = createUserRepository();
+  const onSubmitted = tellSubmitted({ users, notifications, jobs });
+  const onChangesRequested = tellChangesRequested({ users, notifications, jobs });
   const develop = developPlacements({
     transaction,
     placements,
@@ -39,6 +42,7 @@ export function placementUseCases(dependencies: Dependencies) {
     audit,
     onSubmitted,
   });
+  const review = reviewPlacements({ transaction, placements, audit, onChangesRequested });
   return {
     ...develop,
     async submit(...given: Parameters<typeof develop.submit>) {
@@ -47,7 +51,14 @@ export function placementUseCases(dependencies: Dependencies) {
       return result;
     },
     ...readPlacements({ transaction, placements, organisations }),
-    review: reviewPlacements({ transaction, placements, audit }),
+    review: {
+      ...review,
+      async requestChanges(...given: Parameters<typeof review.requestChanges>) {
+        const result = await review.requestChanges(...given);
+        if (result.outcome === "reviewed") onMessageQueued();
+        return result;
+      },
+    },
     feeNote: volunteerFeeNote({ transaction, content: createContentRepository() }),
   };
 }

@@ -1,5 +1,5 @@
-// What of a filled form anyone may see: the public fields that are answered, in
-// the form's order, so that a page can't leak a field by drawing it.
+// What of a filled form is shown, in the form's order: for anyone, the public
+// fields that are answered, so that a page can't leak a field by drawing it.
 import { entryOf, type Answers } from "./answers";
 import type { Answer } from "./field-types";
 import type { Field, Form, Section } from "./form";
@@ -10,15 +10,26 @@ export type ShownSection = Readonly<{
   fields: ReadonlyArray<Readonly<{ field: Field; answer: Answer }>>;
 }>;
 
-export const publicSections = (form: Form, answers: Answers): ReadonlyArray<ShownSection> =>
+const answered = (
+  form: Form,
+  answers: Answers,
+  shows: (field: Field) => boolean,
+): ReadonlyArray<ShownSection> =>
   form.sections
     .map(({ key, wording, fields }) => ({
       key,
       wording,
       fields: fields.flatMap((field) => {
-        if (field.visibility !== "public") return [];
-        const answer = entryOf(answers, field.key);
+        const answer = shows(field) ? entryOf(answers, field.key) : undefined;
         return answer === undefined ? [] : [{ field, answer }];
       }),
     }))
     .filter(({ fields }) => fields.length > 0);
+
+export const publicSections = (form: Form, answers: Answers) =>
+  answered(form, answers, ({ visibility }) => visibility === "public");
+
+// Everything answered, for those who review: what a visitor sees and what they
+// do not.
+export const answeredSections = (form: Form, answers: Answers) =>
+  answered(form, answers, () => true);

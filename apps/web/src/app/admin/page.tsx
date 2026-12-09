@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminOverview } from "@/features/admin/overview";
+import { totalsOf } from "@/features/placements/totals";
 import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
@@ -15,11 +16,18 @@ export const instant = false;
 export default async function AdminHome() {
   const actor = await requireRole("admin", routes.admin);
   const { organisations } = getServices().directory;
-  const [counts, newest] = await Promise.all([
+  const [counts, newest, queue] = await Promise.all([
     organisations.counts(actor),
     organisations.list(actor, 1),
+    getServices().placements.countQueue(actor),
   ]);
-  // Both are answered to an Admin, which the line above has made sure of.
-  if (!counts || !newest) throw new Error("The overview was refused to an Admin");
-  return <AdminOverview counts={counts} organisations={newest.items} />;
+  // All are answered to an Admin, which the line above has made sure of.
+  if (!counts || !newest || !queue) throw new Error("The overview was refused to an Admin");
+  return (
+    <AdminOverview
+      counts={counts}
+      organisations={newest.items}
+      awaiting={totalsOf(queue).awaiting}
+    />
+  );
 }

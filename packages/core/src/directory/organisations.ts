@@ -48,6 +48,14 @@ export function organisationDirectory({
       );
       return toPage(rows, page);
     },
+    // The organisations the IDs name. Nothing for anyone but Admin.
+    async named(
+      actor: Actor | undefined,
+      ids: ReadonlyArray<string>,
+    ): Promise<ReadonlyArray<Organisation> | undefined> {
+      if (!holdsRole(actor, "admin")) return undefined;
+      return transaction.run((context) => organisations.findMany(context, [...new Set(ids)]));
+    },
     // How many are in each status, none among them. Nothing for anyone but Admin.
     async counts(actor: Actor | undefined): Promise<OrganisationCounts | undefined> {
       if (!holdsRole(actor, "admin")) return undefined;

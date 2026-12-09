@@ -77,3 +77,7 @@ export const sectionHeadings = (page: ParentNode): (string | undefined)[] =>
   [...page.querySelectorAll(":scope > section")].map(
     (section) => section.querySelector("h1, h2")?.tagName,
   );
+
+// The button whose words include these.
+export const buttonWith = (scope: ParentNode, words: string): HTMLButtonElement | undefined =>
+  [...scope.querySelectorAll("button")].find((each) => each.textContent?.includes(words));

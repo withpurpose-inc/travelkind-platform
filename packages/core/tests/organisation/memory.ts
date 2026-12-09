@@ -74,6 +74,9 @@ export function inMemory(...held: Organisation[]) {
       saved.set(read.id, changed);
       return changed;
     },
+    async findMany(_, ids) {
+      return ids.flatMap((id) => saved.get(id) ?? []);
+    },
     async listPage(_, { limit, offset }) {
       return [...saved.values()].reverse().slice(offset, offset + limit);
     },

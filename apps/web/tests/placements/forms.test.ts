@@ -100,7 +100,7 @@ describe("saving a section", () => {
 describe("sending a placement to TravelKind", () => {
   const LINKS = {
     host_member: "http://localhost:3000/host/placements/p1",
-    admin: "http://localhost:3000/admin",
+    admin: "http://localhost:3000/admin/placements/p1",
   };
   const send = (form = formWith({ "tk.record_version": "4" })) => sendPlacement("p1", {}, form);
 

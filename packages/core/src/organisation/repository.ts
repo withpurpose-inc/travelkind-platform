@@ -26,6 +26,11 @@ export interface OrganisationRepository {
     scope: OrganisationScope,
     id: string,
   ): Promise<Organisation | undefined>;
+  // Those of the IDs that name an organisation, in no particular order.
+  findMany(
+    context: TransactionContext,
+    ids: ReadonlyArray<string>,
+  ): Promise<ReadonlyArray<Organisation>>;
   // A new organisation, with the person as its owner.
   create(
     context: TransactionContext,

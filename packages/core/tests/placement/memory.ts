@@ -132,7 +132,8 @@ export function placements(...held: Organisation[]) {
   const dependencies = { transaction, placements: repository, organisations, audit };
   const onSubmitted = vi.fn(async () => {});
   const develop = developPlacements({ ...dependencies, form: FORM, onSubmitted });
-  const review = reviewPlacements(dependencies);
+  const onChangesRequested = vi.fn(async () => {});
+  const review = reviewPlacements({ ...dependencies, onChangesRequested });
   const read = readPlacements(dependencies);
 
   const current = (id: string) => saved.get(id)!;
@@ -169,6 +170,7 @@ export function placements(...held: Organisation[]) {
     repository,
     develop,
     onSubmitted,
+    onChangesRequested,
     review,
     read,
     saved,

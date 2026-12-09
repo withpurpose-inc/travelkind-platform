@@ -1,0 +1,46 @@
+// What Admin's decision form does when it is sent. The rules are core's: this
+// reads the form, asks as the Admin signed in, and says what came of it.
+import "server-only";
+import { refresh } from "next/cache";
+import { notFound } from "next/navigation";
+import type { ReviewIntent, ReviewState } from "@/features/placement-review/decision-state";
+import { REVIEW_CONTROL } from "@/features/placement-review/decision-state";
+import { placementAt, reviewAt } from "@/features/site/routes";
+import { textOf } from "./form-text";
+import { requireRole } from "./guard";
+import { recordVersionOf } from "./section-submission";
+import { getServices } from "./services";
+
+const WAYS = {
+  note: "saveNote",
+  changes: "requestChanges",
+  approve: "approveAndPublish",
+} as const satisfies Record<ReviewIntent, string>;
+
+const intentOf = (form: FormData) => {
+  const asked = textOf(form, REVIEW_CONTROL.intent);
+  return (Object.keys(WAYS) as ReviewIntent[]).find((intent) => intent === asked);
+};
+
+export async function submitReview(id: string, form: FormData): Promise<ReviewState> {
+  const actor = await requireRole("admin", reviewAt(id));
+  const typed = { message: textOf(form, "message"), note: textOf(form, "note") };
+  const intent = intentOf(form);
+  // Sent by nothing that is a button of the form: nothing is decided.
+  if (!intent) return { typed };
+  const { app, placements } = getServices();
+  // A form that names no version was shown of none that exists.
+  const shown = { id, recordVersion: recordVersionOf(form) ?? 0 };
+  const link = new URL(placementAt(id), app.url).toString();
+  const result = await placements.review[WAYS[intent]](actor, shown, typed, link);
+  if (result.outcome === "none" || result.outcome === "denied") notFound();
+  if (result.outcome === "refused") {
+    const problems = Object.fromEntries(result.findings.map(({ key, problem }) => [key, problem]));
+    return { problems, typed };
+  }
+  // Not shown afresh: that would take away what was typed.
+  if (result.outcome === "locked") return { stale: "locked", typed };
+  refresh();
+  if (result.outcome === "stale") return { stale: "stale", typed };
+  return { saved: intent === "note" };
+}

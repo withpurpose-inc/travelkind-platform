@@ -4,9 +4,18 @@ import { SURFACE } from "../surface";
 
 type Stat = Readonly<{ label: string; value: number; href: string }>;
 
+// Side by side as far as they fit: written out whole, so that the stylesheet has them.
+const COLUMNS: Readonly<Record<number, string>> = {
+  3: "roomy:grid-cols-3",
+  4: "roomy:grid-cols-4",
+};
+
 export function Stats({ label, stats }: Readonly<{ label: string; stats: ReadonlyArray<Stat> }>) {
   return (
-    <ul aria-label={label} className="rise-in mt-5 grid gap-3 roomy:grid-cols-3">
+    <ul
+      aria-label={label}
+      className={`rise-in mt-5 grid gap-3 ${COLUMNS[stats.length] ?? "roomy:grid-cols-3"}`}
+    >
       {stats.map((stat) => (
         <li key={stat.label}>
           <PageLink

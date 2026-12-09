@@ -41,7 +41,7 @@ export { publicationOf, type Publication } from "./publication";
 export { progressFor, SECTION_STATES, sectionState, type SectionState } from "./sections";
 export { FormPublicationError, publishForms } from "./publish-forms";
 export type { ContentRepository, FormRepository } from "./repository";
-export { publicSections, type ShownSection } from "./visible";
+export { answeredSections, publicSections, type ShownSection } from "./visible";
 export {
   saveRecordSections,
   saveSections,

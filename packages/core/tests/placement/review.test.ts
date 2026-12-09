@@ -47,6 +47,27 @@ describe("asking for changes", () => {
     expect(app.events.at(-1)).toMatchObject({ actorRole: "admin", actorUserId: ADMIN.userId });
   });
 
+  it("tells the Host who submitted it, once, with where to read it", async () => {
+    const app = placements();
+    const id = await app.submittedOne();
+    await app.review.requestChanges(ADMIN, app.shown(id), app.said, "https://app.test/p");
+    expect(app.onChangesRequested).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      submissionId: app.submitted[0].id,
+      userId: HOST.userId,
+      link: "https://app.test/p",
+    });
+  });
+
+  it("tells no one without a link, when refused, or of anything else", async () => {
+    const app = placements();
+    const id = await app.submittedOne();
+    await app.review.requestChanges(ADMIN, app.shown(id), app.said);
+    await app.review.requestChanges(ADMIN, app.shown(id), { message: "", note: "" }, "https://x");
+    await app.review.saveNote(ADMIN, app.shown(id), app.said, "https://x");
+    await app.review.approveAndPublish(ADMIN, app.shown(id), app.said, "https://x");
+    expect(app.onChangesRequested).not.toHaveBeenCalled();
+  });
+
   it.each(["", "   \n "])("needs a message, not %j", async (message) => {
     const app = placements();
     const id = await app.submittedOne();

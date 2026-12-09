@@ -12,6 +12,7 @@ import {
 import type { Placement, PlacementChange, PlacementSubmission, Review, Verdict } from "./model";
 import { approval, publication } from "./publication";
 import type { PlacementAction } from "./state";
+import type { Decided } from "./tell-decided";
 import { asAdmin } from "./within";
 
 // What was typed: either box may be left empty.
@@ -50,6 +51,12 @@ function readReview(typed: TypedReview, needsMessage: boolean) {
   return { findings, review };
 }
 
+type Dependencies = ChangeDependencies &
+  Readonly<{
+    // Told that changes were asked for, as part of asking.
+    onChangesRequested?: (context: TransactionContext, decided: Decided) => Promise<void>;
+  }>;
+
 type Decision = Readonly<{
   action: PlacementAction;
   needsMessage?: boolean;
@@ -57,8 +64,8 @@ type Decision = Readonly<{
   then?: (placement: Placement, reviewed: PlacementSubmission) => PlacementChange;
 }>;
 
-export function reviewPlacements(dependencies: ChangeDependencies) {
-  const { placements } = dependencies;
+export function reviewPlacements(dependencies: Dependencies) {
+  const { placements, onChangesRequested } = dependencies;
   const admin = {
     role: "admin" as const,
     within: (_: TransactionContext, actor: Actor) => asAdmin(actor),
@@ -66,7 +73,13 @@ export function reviewPlacements(dependencies: ChangeDependencies) {
 
   const decide =
     ({ action, needsMessage = false, verdict, then }: Decision) =>
-    (actor: Actor | undefined, shown: Shown, typed: TypedReview): Promise<ReviewResult> =>
+    (
+      actor: Actor | undefined,
+      shown: Shown,
+      typed: TypedReview,
+      // Where the message to the Host leads, where there is one.
+      link?: string,
+    ): Promise<ReviewResult> =>
       changePlacement<Made>(dependencies, {
         ...admin,
         actor,
@@ -80,6 +93,13 @@ export function reviewPlacements(dependencies: ChangeDependencies) {
             ...verdict?.(by.userId),
           });
           const placement = await write(then?.(found, reviewed));
+          if (action === "request_changes" && onChangesRequested && link) {
+            await onChangesRequested(context, {
+              submissionId: reviewed.id,
+              userId: reviewed.submittedBy,
+              link,
+            });
+          }
           return { outcome: "reviewed", placement };
         },
       });

@@ -24,6 +24,25 @@ describe("a Host reading", () => {
     await expect(app.read.countOwn(HOST)).resolves.toEqual({ draft: 2, submitted: 1 });
   });
 
+  it("counts what is in the queue for an Admin, never a draft's, whoever's it is", async () => {
+    const app = placements();
+    await app.submittedOne();
+    await app.publishedOne();
+    await app.drafted("Draft", OTHER_HOST);
+    await expect(app.read.countQueue(ADMIN)).resolves.toEqual({
+      draft: 1,
+      submitted: 1,
+      published: 1,
+    });
+  });
+
+  it.each([
+    ["nobody signed in", undefined],
+    ["a Host", HOST],
+  ])("counts the queue for %s as nothing", async (_, who) => {
+    await expect(placements().read.countQueue(who)).resolves.toBeUndefined();
+  });
+
   it.each([
     ["nobody signed in", undefined],
     ["an Admin who is not a Host", ADMIN],

@@ -184,6 +184,20 @@ describe("the number of organisations", () => {
   });
 });
 
+describe("organisations by their IDs", () => {
+  const many = (ids: string[]) => database.run((context) => organisations.findMany(context, ids));
+
+  it("are those the IDs name, with their members, and none for no IDs or an ID that names none", async () => {
+    const one = await create(await addPerson("one"));
+    const two = await create(await addPerson("two"));
+    await create(await addPerson("three"));
+    const found = await many([two.id, one.id, "00000000-0000-4000-8000-000000000000"]);
+    expect(found.map(({ id }) => id).sort()).toEqual([one.id, two.id].sort());
+    expect(found.find(({ id }) => id === one.id)?.memberIds).toEqual(one.memberIds);
+    expect(await many([])).toEqual([]);
+  });
+});
+
 describe("a page of organisations", () => {
   const page = (limit: number, offset: number) =>
     database.run((context) => organisations.listPage(context, { limit, offset }));

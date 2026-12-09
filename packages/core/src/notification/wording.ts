@@ -13,6 +13,7 @@ const DESCRIPTIONS: Readonly<Record<NotificationEvent, string>> = {
   "organisation.details_completed": "the email after organisation details are completed",
   "host.activated": "the email after the Host conditions are signed",
   "placement.submitted": "the email after a placement is submitted for review",
+  "placement.changes_requested": "the email that tells a Host what TravelKind asked to change",
   "system.test_email": "the operator's test email",
 };
 

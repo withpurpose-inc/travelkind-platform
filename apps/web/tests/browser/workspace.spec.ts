@@ -29,9 +29,11 @@ test("each page of it is reached by its links, drawn whole and marked as open", 
   await expect(heading(page)).toHaveText(adminCopy.title);
   expect(await tooSmall(workspace(page).getByRole("link"))).toEqual([]);
   for (const { href, label } of ADMIN_LINKS) {
-    await workspace(page).getByRole("link", { name: label, exact: true }).click();
+    // A link may carry a count after its name, such as of what waits.
+    const named = new RegExp(`^${label}(\\s*\\d+)?$`);
+    await workspace(page).getByRole("link", { name: named }).click();
     await expect(page).toHaveURL(new RegExp(`${href}$`));
-    await expect(workspace(page).locator('[aria-current="page"]')).toHaveText(label);
+    await expect(workspace(page).locator('[aria-current="page"]')).toHaveText(named);
     await drawnWell(page);
   }
 });

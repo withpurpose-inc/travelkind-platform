@@ -7,7 +7,7 @@ import PreviewPlacement from "@/app/host/placements/[id]/preview/page";
 import { hostCopy } from "@/features/host/copy";
 import { placementsCopy } from "@/features/placements/copy";
 import { held } from "../host/organisation";
-import { hrefs, render, texts } from "../site/render";
+import { hrefs, render, texts, buttonWith } from "../site/render";
 import { requiredAnswers } from "../../../../tools/required-answers";
 import { placed } from "./placement";
 
@@ -26,8 +26,6 @@ const found = (status: PlacementStatus, answers = {}) =>
   });
 const shown = async () =>
   render(await PreviewPlacement({ params: Promise.resolve({ id: "p1" }) } as never));
-const button = (page: ParentNode, words: string) =>
-  [...page.querySelectorAll("button")].find((each) => each.textContent?.includes(words));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -73,7 +71,7 @@ describe("the preview of a placement", () => {
     )!;
     expect(panel.textContent).toContain("Made-up fee words.");
     for (const words of [preview.apply, preview.save]) {
-      expect(button(panel, words)?.hasAttribute("disabled")).toBe(true);
+      expect(buttonWith(panel, words)?.hasAttribute("disabled")).toBe(true);
     }
   });
 
@@ -108,14 +106,14 @@ describe("the preview of a placement", () => {
     expect(texts(note, "li")).toEqual(
       needed.map(({ label, in: where }) => `${label} ${preview.missingIn} ${where}`),
     );
-    expect(button(page, preview.submit)?.hasAttribute("disabled")).toBe(true);
+    expect(buttonWith(page, preview.submit)?.hasAttribute("disabled")).toBe(true);
   });
 
   it("offers to submit when nothing is missing, with the version it was shown", async () => {
     found("draft", requiredAnswers(form));
     const page = await shown();
     expect(page.querySelector("[role=note]")).toBeNull();
-    expect(button(page, preview.submit)?.hasAttribute("disabled")).toBe(false);
+    expect(buttonWith(page, preview.submit)?.hasAttribute("disabled")).toBe(false);
     expect(page.querySelector<HTMLInputElement>('input[name="tk.record_version"]')?.value).toBe(
       "4",
     );
@@ -129,7 +127,7 @@ describe("the preview of a placement", () => {
       found(status, requiredAnswers(form));
       const page = await shown();
       expect(texts(page, "a")).toContain(preview.edit);
-      expect(button(page, preview.submit)).toBeDefined();
+      expect(buttonWith(page, preview.submit)).toBeDefined();
     },
   );
 
@@ -139,7 +137,7 @@ describe("the preview of a placement", () => {
       found(status);
       const page = await shown();
       expect(texts(page, "a")).not.toContain(preview.edit);
-      expect(button(page, preview.submit)).toBeUndefined();
+      expect(buttonWith(page, preview.submit)).toBeUndefined();
       expect(page.querySelector("[role=note]")).toBeNull();
       expect(hrefs(page, "a")).toContain("/host/placements/p1");
     },

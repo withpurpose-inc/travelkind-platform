@@ -11,6 +11,7 @@ import { conditionsCopy } from "@/features/conditions/copy";
 import { organisationCopy } from "@/features/host/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { placementsCopy } from "@/features/placements/copy";
+import { reviewCopy } from "@/features/placement-review/copy";
 import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
 import { render, texts } from "../site/render";
@@ -25,6 +26,7 @@ vi.mock("@/server/services", () => ({
       organisations: {
         counts: async () => ({ draft: 0, ready_to_sign: 0, active: 0 }),
         list: async () => ({ items: [], page: 1, hasMore: false }),
+        named: async () => [],
         detail: async () => ({
           organisation: {
             id: "o1",
@@ -45,6 +47,20 @@ vi.mock("@/server/services", () => ({
     placements: {
       countOwn: async () => ({}),
       feeNote: async () => "Made-up fee words.",
+      countQueue: async () => ({}),
+      queue: async () => ({ items: [], page: 1, hasMore: false }),
+      forReview: async () => ({
+        placement: {
+          id: "o1",
+          version: 1,
+          number: 1,
+          organisationId: "o1",
+          status: "submitted",
+          answers: {},
+          updatedAt: new Date("2030-01-01T00:00:00Z"),
+        },
+        submissions: [],
+      }),
       listOwn: async () => ({ items: [], page: 1, hasMore: false }),
       own: async () => ({
         placement: {
@@ -92,6 +108,7 @@ const HEADINGS: Readonly<Record<string, string>> = {
   [routes.adminOrganisation]: "Named Trust",
   // Headed by the placement, which has no title yet.
   [routes.hostPlacementPreview]: placementsCopy.untitled,
+  [routes.adminPlacement]: placementsCopy.untitled,
 };
 
 // What a page that is not the start of its area is titled.
@@ -104,6 +121,8 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.hostPlacement]: placementsCopy.progress.title,
   [routes.hostPlacementEdit]: placementsCopy.editor.title,
   [routes.hostPlacementPreview]: placementsCopy.preview.eyebrow,
+  [routes.adminPlacements]: reviewCopy.queue.title,
+  [routes.adminPlacement]: reviewCopy.review.title,
   [routes.adminConditions]: conditionsCopy.admin.title,
   [routes.adminFormWording]: wordingCopy.title,
   [routes.adminOrganisations]: directoryCopy.organisations.title,

@@ -238,6 +238,43 @@ describe("a placement through the services", () => {
     ]);
   });
 
+  it("tells the Host who submitted it, when changes are asked for, and no one of other decisions", async () => {
+    const { id } = await create();
+    await services.placements.save(host, await shown(id), sent());
+    await services.placements.submit(host, await shown(id));
+    const told = () =>
+      rows(
+        `SELECT recipient_email, purpose, data->>'link' AS link FROM notification
+         WHERE event_type = 'placement.changes_requested'`,
+      );
+    await services.placements.review.saveNote(admin, await shown(id), SAID, "https://app.test/p");
+    expect(await told()).toEqual([]);
+    await services.placements.review.requestChanges(
+      admin,
+      await shown(id),
+      SAID,
+      "https://app.test/p",
+    );
+    expect(await told()).toEqual([
+      { recipient_email: "host@example.test", purpose: "action", link: "https://app.test/p" },
+    ]);
+  });
+
+  it("counts the queue for an Admin, and names the organisations in it", async () => {
+    const { id } = await create();
+    await services.placements.save(host, await shown(id), sent());
+    await services.placements.submit(host, await shown(id));
+    await create(otherHost);
+    await expect(services.placements.countQueue(admin)).resolves.toEqual({
+      draft: 1,
+      submitted: 1,
+    });
+    await expect(services.placements.countQueue(host)).resolves.toBeUndefined();
+    const placed = (await current(id)).placement;
+    const named = await services.directory.organisations.named(admin, [placed.organisationId]);
+    expect(named?.map(({ id: own }) => own)).toEqual([placed.organisationId]);
+  });
+
   it("reads the fee note as written, or as a database starts with it", async () => {
     await expect(services.placements.feeNote()).resolves.toContain("TravelKind to supply");
     await rows(`UPDATE content_block SET body = 'Written' WHERE key = 'placement.volunteer_fee'`);

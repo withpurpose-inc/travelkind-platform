@@ -29,6 +29,7 @@ const CATALOGUE: ReadonlyArray<[NotificationEvent, object, "code" | "link" | und
   ["organisation.details_completed", { host_member: "information" }, "link"],
   ["host.activated", { host_member: "information" }, "link"],
   ["placement.submitted", { host_member: "information", admin: "action" }, "link"],
+  ["placement.changes_requested", { host_member: "action" }, "link"],
   ["system.test_email", { admin: "information" }, undefined],
 ];
 

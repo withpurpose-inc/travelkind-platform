@@ -83,6 +83,11 @@ export function readPlacements({ transaction, placements, organisations }: Depen
       asking<PlacementCounts>(actor, "host", (context, { scope }) =>
         placements.countByStatus(context, scope),
       ),
+    // How many placements are in each status that any is in: those the queue holds.
+    countQueue: (actor: Actor | undefined) =>
+      asking<PlacementCounts>(actor, "admin", (context, { scope }) =>
+        placements.countByStatus(context, scope),
+      ),
     // Never a draft, whatever status is asked for.
     queue: (actor: Actor | undefined, page: number, status?: PlacementStatus) =>
       list(

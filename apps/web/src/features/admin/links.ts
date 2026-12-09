@@ -2,6 +2,7 @@
 // is named once, in its own feature.
 import { conditionsCopy } from "@/features/conditions/copy";
 import { directoryCopy } from "@/features/directory/copy";
+import { reviewCopy } from "@/features/placement-review/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { routes } from "@/features/site/routes";
 import { wordingCopy } from "@/features/wording/copy";
@@ -19,8 +20,14 @@ export const SETTINGS_LINKS = [
   { href: routes.adminNotifications, label: directoryCopy.notifications.link },
 ] as const;
 
-export const ADMIN_LINKS = [
-  { href: routes.admin, label: adminCopy.overviewLink },
-  ORGANISATIONS,
-  ...SETTINGS_LINKS,
-] as const;
+// `awaiting` is how many placements are waiting for review: left out, or none,
+// nothing is shown by the link.
+export const adminLinks = (awaiting?: number) =>
+  [
+    { href: routes.admin, label: adminCopy.overviewLink },
+    ORGANISATIONS,
+    { href: routes.adminPlacements, label: reviewCopy.link, count: awaiting },
+    ...SETTINGS_LINKS,
+  ] as const;
+
+export const ADMIN_LINKS = adminLinks();

@@ -21,6 +21,9 @@ export const routes = {
   adminOrganisations: "/admin/organisations",
   // One organisation, by the ID that stands for `[id]`.
   adminOrganisation: "/admin/organisations/[id]",
+  adminPlacements: "/admin/placements",
+  // One placement, by the ID that stands for `[id]`.
+  adminPlacement: "/admin/placements/[id]",
   adminNotifications: "/admin/notifications",
   adminConditions: "/admin/settings/conditions",
   adminFormWording: "/admin/settings/content/organisation",
@@ -44,6 +47,8 @@ export const organisationAt = withId(routes.adminOrganisation);
 
 // A placement's status, its editor and what a volunteer would see of it.
 export const placementAt = withId(routes.hostPlacement);
+// The same placement as Admin reviews it.
+export const reviewAt = withId(routes.adminPlacement);
 export const placementEditAt = withId(routes.hostPlacementEdit);
 export const placementPreviewAt = withId(routes.hostPlacementPreview);
 

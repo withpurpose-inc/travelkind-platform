@@ -10,7 +10,14 @@ import { currentVisitor } from "./visitor";
 // its title, which is sent along with a refusal. Refusing there would leave the
 // refusal unreadable without scripts.
 export const hasRole = async (role: Role): Promise<boolean> =>
-  entryTo(role, await currentVisitor()).to === "open";
+  (await actorWith(role)) !== undefined;
+
+// The one asking, if they have the role: for what a page may say, such as a
+// count, without sending anyone away.
+export async function actorWith(role: Role): Promise<Actor | undefined> {
+  const entry = entryTo(role, await currentVisitor());
+  return entry.to === "open" ? entry.actor : undefined;
+}
 
 // `path` is the page's own address, to come back to after signing in. Someone
 // without the role is told there is no such page.

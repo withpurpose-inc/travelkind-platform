@@ -2,7 +2,13 @@
 // filled section in order, with the fee panel and whatever the page offers beside
 // them. The same for the Host's preview, the public page and Admin's review.
 import type { ReactNode } from "react";
-import { publicSections, referenceOf, type Answers, type Form } from "@travelkind/core";
+import {
+  answeredSections,
+  publicSections,
+  referenceOf,
+  type Answers,
+  type Form,
+} from "@travelkind/core";
 import { FIELD_DISPLAYS } from "@/features/forms/inputs";
 import { AsideLayout } from "@/ui/aside-layout";
 import { DetailsList } from "@/ui/details-list";
@@ -22,8 +28,15 @@ type Props = Readonly<{
   number: number;
   // The organisation's name.
   host: string;
-  // What every placement says about applying and fees.
-  feeNote: string;
+  // What every placement says about applying and fees: a volunteer's panel, left
+  // out where the placement is being reviewed.
+  feeNote?: string;
+  // Everything answered, as one who reviews sees it, not only what a visitor may.
+  everything?: boolean;
+  // Above the title.
+  eyebrow?: string;
+  // Room beside it for a form, not only for a panel.
+  wide?: boolean;
   // Above the placement: a way back.
   top?: ReactNode;
   // Between what opens it and its sections: what the page has to say of it.
@@ -38,11 +51,14 @@ export function PlacementView({
   number,
   host,
   feeNote,
+  everything = false,
+  eyebrow = placementsCopy.preview.eyebrow,
+  wide,
   top,
   notice,
   actions,
 }: Props) {
-  const sections = publicSections(form, answers);
+  const sections = (everything ? answeredSections : publicSections)(form, answers);
   const opening = Object.fromEntries(
     Object.entries(OVERVIEW_FIELDS).map(([name, key]) => {
       const shown = sections.flatMap(({ fields }) => fields).find(({ field }) => field.key === key);
@@ -51,10 +67,11 @@ export function PlacementView({
   );
   return (
     <AsideLayout
+      wide={wide}
       aside={
         <aside>
           <div className="grid gap-4 roomy:sticky roomy:top-10">
-            <FeePanel note={feeNote} />
+            {feeNote !== undefined && <FeePanel note={feeNote} />}
             {actions}
           </div>
         </aside>
@@ -62,7 +79,7 @@ export function PlacementView({
     >
       {top}
       <header className="rise-in mb-8">
-        <Eyebrow>{placementsCopy.preview.eyebrow}</Eyebrow>
+        <Eyebrow>{eyebrow}</Eyebrow>
         <h1 className="max-w-152.5 text-heading font-medium leading-heading tracking-heading wide:text-title">
           {titleOf(answers)}
         </h1>

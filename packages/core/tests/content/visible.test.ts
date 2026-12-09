@@ -1,6 +1,6 @@
-// What of a filled form anyone may see.
+// What of a filled form is shown, to anyone and to those who review.
 import { describe, expect, it } from "vitest";
-import { publicSections, toForm } from "../../src";
+import { answeredSections, publicSections, toForm } from "../../src";
 
 const field = (key: string, visibility?: "public" | "admin_only") => ({
   key,
@@ -48,5 +48,19 @@ describe("what anyone may see", () => {
   it("is nothing when only what is private is answered, or nothing is", () => {
     expect(shown({ unsaid: "Hidden", note: "Hidden" })).toEqual([]);
     expect(shown({})).toEqual([]);
+  });
+});
+
+describe("what is shown to those who review", () => {
+  it("is every answer, the private among them, in the form's order", () => {
+    const all = answeredSections(form, { unsaid: "Seen", note: "Seen", title: "A title" });
+    expect(all.map(({ key, fields }) => [key, fields.map(({ field: each }) => each.key)])).toEqual([
+      ["first", ["title", "unsaid"]],
+      ["private", ["note"]],
+    ]);
+  });
+
+  it("is nothing when nothing is answered", () => {
+    expect(answeredSections(form, {})).toEqual([]);
   });
 });

@@ -59,6 +59,14 @@ export const createOrganisationRepository = (): OrganisationRepository => ({
     const within = scope.kind === "host" ? eq(organisation.id, scope.organisationId) : undefined;
     return findWhere(sessionOf(context), and(eq(organisation.id, id), within));
   },
+  async findMany(context, ids) {
+    if (ids.length === 0) return [];
+    const session = sessionOf(context);
+    return withMembers(
+      session,
+      await session.select().from(organisation).where(inArray(organisation.id, ids)),
+    );
+  },
   async listPage(context, { limit, offset }) {
     const session = sessionOf(context);
     const rows = await session

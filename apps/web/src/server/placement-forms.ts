@@ -5,7 +5,13 @@ import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import type { SectionFormState } from "@/features/forms/state";
 import type { SubmitState } from "@/features/placements/submit-state";
-import { placementAt, placementEditAt, placementPreviewAt, routes } from "@/features/site/routes";
+import {
+  placementAt,
+  placementEditAt,
+  placementPreviewAt,
+  reviewAt,
+  routes,
+} from "@/features/site/routes";
 import { requireRole } from "./guard";
 import { recordVersionOf, sectionAnswer, sectionSent } from "./section-submission";
 import { getServices } from "./services";
@@ -40,7 +46,7 @@ export async function submitPlacement(id: string, form: FormData): Promise<Submi
   const shown = { id, recordVersion: recordVersionOf(form) ?? 0 };
   const result = await placements.submit(actor, shown, {
     host_member: at(placementAt(id)),
-    admin: at(routes.admin),
+    admin: at(reviewAt(id)),
   });
   if (result.outcome === "none" || result.outcome === "denied") notFound();
   // Sent already, or no longer ready to be: the status page says where it is.

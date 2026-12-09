@@ -198,6 +198,25 @@ describe("answers to questions no longer asked", () => {
   });
 });
 
+describe("the organisations the IDs name", () => {
+  const held = [1, 2, 3].map((at) =>
+    organisation({ id: idOf(at), memberIds: [], status: "draft" }),
+  );
+
+  it("are read for an Admin, once each, and nothing is made of an ID that names none", async () => {
+    const found = await setUp(held).named(ADMIN, [idOf(1), idOf(3), idOf(1), idOf(9)]);
+    expect(found?.map(({ id }) => id)).toEqual([idOf(1), idOf(3)]);
+  });
+
+  it("are none when none is asked for", async () => {
+    await expect(setUp(held).named(ADMIN, [])).resolves.toEqual([]);
+  });
+
+  it.each(NOT_ADMIN)("are nothing to %s", async (_, who) => {
+    await expect(setUp(held).named(who, [idOf(1)])).resolves.toBeUndefined();
+  });
+});
+
 describe("how many organisations Admin is told of", () => {
   const held = (["draft", "draft", "active"] as const).map((status, at) =>
     organisation({ id: idOf(at + 1), memberIds: [], status }),

@@ -7,6 +7,7 @@ import { adminCopy } from "@/features/admin/copy";
 import { ADMIN_LINKS, SETTINGS_LINKS } from "@/features/admin/links";
 import { AdminOverview, NEWEST_SHOWN } from "@/features/admin/overview";
 import { directoryCopy } from "@/features/directory/copy";
+import { reviewCopy } from "@/features/placement-review/copy";
 import { recordCopy } from "@/features/organisation/copy";
 import { AREAS } from "@/features/roles/areas";
 import { hrefs, render, texts, tones } from "../site/render";
@@ -20,6 +21,9 @@ vi.mock("next/link", async (actual) => ({
   ...(await actual<typeof import("next/link")>()),
   useLinkStatus: linkStatus,
 }));
+
+const countQueue = vi.hoisted(() => vi.fn());
+vi.mock("@/server/services", () => ({ getServices: () => ({ placements: { countQueue } }) }));
 
 const { statuses } = recordCopy;
 
@@ -35,8 +39,8 @@ const organisation = (id: string, changes: Partial<Organisation> = {}): Organisa
 
 const COUNTS = { active: 4, ready_to_sign: 2, draft: 7 };
 
-const overview = (organisations: Organisation[] = [], counts = COUNTS) =>
-  render(<AdminOverview counts={counts} organisations={organisations} />);
+const overview = (organisations: Organisation[] = [], counts = COUNTS, awaiting = 0) =>
+  render(<AdminOverview counts={counts} organisations={organisations} awaiting={awaiting} />);
 
 const signedIn = (...roles: Role[]) =>
   visitor.mockResolvedValue({
@@ -48,6 +52,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   path.mockReturnValue("/admin");
   linkStatus.mockReturnValue({ pending: false });
+  countQueue.mockResolvedValue({});
 });
 
 describe("the overview", () => {
@@ -71,13 +76,32 @@ describe("the overview", () => {
   it("counts the organisations in each status, each count leading to them", async () => {
     const page = await overview();
     const counts = `ul[aria-label="${adminCopy.counts.label}"]`;
-    expect(texts(page, `${counts} strong`)).toEqual(["4", "2", "7"]);
+    expect(texts(page, `${counts} strong`)).toEqual(["0", "4", "2", "7"]);
     expect(texts(page, `${counts} strong + span`)).toEqual([
+      reviewCopy.stat,
       adminCopy.counts.active,
       statuses.ready_to_sign,
       statuses.draft,
     ]);
-    expect(hrefs(page, `${counts} a`)).toEqual(Array(3).fill("/admin/organisations"));
+    expect(hrefs(page, `${counts} a`)).toEqual([
+      "/admin/placements",
+      ...Array(3).fill("/admin/organisations"),
+    ]);
+  });
+
+  it.each([
+    [1, "1 placement is"],
+    [3, "3 placements are"],
+  ])("makes reviewing the next thing to do while %i wait", async (waiting, said) => {
+    const page = await overview([], COUNTS, waiting);
+    expect(texts(page, "h2")[0]).toBe(reviewCopy.next.title);
+    expect(page.textContent).toContain(said);
+    expect(page.textContent).not.toContain(adminCopy.next.body);
+    const next = [...page.querySelectorAll("a")].find(
+      (link) => link.textContent === `${reviewCopy.next.action}→`,
+    );
+    expect(next?.getAttribute("href")).toBe("/admin/placements");
+    expect(texts(page, "ul[aria-label] strong")[0]).toBe(String(waiting));
   });
 
   it("says there are no organisations where there are none", async () => {
@@ -140,6 +164,24 @@ describe("the links of Admin's workspace", () => {
     expect(page.querySelector("#held")).not.toBeNull();
   });
 
+  it("count the placements that wait for review by the link to them", async () => {
+    signedIn("admin");
+    countQueue.mockResolvedValue({
+      submitted: 2,
+      under_review: 1,
+      published: 5,
+      changes_requested: 4,
+    });
+    const page = await open();
+    expect(texts(page, 'aside a[href="/admin/placements"]')).toEqual([`${reviewCopy.link}3`]);
+    expect(countQueue).toHaveBeenCalledWith(expect.objectContaining({ userId: "one" }));
+  });
+
+  it("show no count where none wait", async () => {
+    signedIn("admin");
+    expect(texts(await open(), 'aside a[href="/admin/placements"]')).toEqual([reviewCopy.link]);
+  });
+
   it("say which is on its way, and nothing when none is", async () => {
     signedIn("admin");
     expect((await open()).querySelector("aside .animate-spin")).toBeNull();
@@ -152,6 +194,7 @@ describe("the links of Admin's workspace", () => {
     ["/admin", "/admin"],
     ["/admin/organisations", "/admin/organisations"],
     ["/admin/organisations/o1", "/admin/organisations"],
+    ["/admin/placements/p1", "/admin/placements"],
     ["/admin/settings/conditions", "/admin/settings/conditions"],
   ])("mark, at %s, the one for %s alone", async (at, marked) => {
     signedIn("admin");

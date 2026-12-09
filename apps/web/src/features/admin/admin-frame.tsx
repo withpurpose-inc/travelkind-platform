@@ -3,14 +3,19 @@
 import type { ReactNode } from "react";
 import { AreaFrame } from "@/features/roles/area-frame";
 import { AREAS } from "@/features/roles/areas";
-import { hasRole } from "@/server/guard";
+import { actorWith } from "@/server/guard";
+import { getServices } from "@/server/services";
+import { totalsOf } from "@/features/placements/totals";
 import { Workspace } from "@/ui/workspace/workspace";
 import { WorkspaceNav } from "@/ui/workspace/workspace-nav";
-import { ADMIN_LINKS } from "./links";
+import { adminLinks } from "./links";
 
 export async function AdminWorkspace({ children }: Readonly<{ children: ReactNode }>) {
-  if (!(await hasRole("admin"))) return children;
-  const nav = <WorkspaceNav label={AREAS.admin.eyebrow} links={ADMIN_LINKS} />;
+  const actor = await actorWith("admin");
+  if (!actor) return children;
+  const queue = await getServices().placements.countQueue(actor);
+  const links = adminLinks(queue && totalsOf(queue).awaiting);
+  const nav = <WorkspaceNav label={AREAS.admin.eyebrow} links={links} />;
   return <Workspace nav={nav}>{children}</Workspace>;
 }
 
