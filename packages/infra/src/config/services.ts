@@ -31,6 +31,7 @@ import { organisationUseCases } from "./organisations";
 import { placementUseCases } from "./placements";
 import { createAuthProvider } from "./auth-provider";
 import { createEmailSender } from "./email-sender";
+import { createObjectStorage } from "./storage-adapter";
 import { ConfigError, type Config } from "./load-config";
 
 // A worker runs maintenance as often as a queue can be gone over.
@@ -142,6 +143,8 @@ export function createServices(
       jobs,
       onMessageQueued: () => afterResponse(runJobsSoon),
     }),
+    // Where uploaded files are kept; none until STORAGE_PROVIDER is set.
+    storage: createObjectStorage(config.storage),
     // What an operator's commands do.
     operator: operatorUseCases({ auth, transaction }),
     // For the `worker` command.

@@ -66,6 +66,27 @@ services:
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
       - "127.0.0.1:${MAILPIT_WEB_PORT:-8025}:8025"
 
+  # An S3-compatible server for the files Hosts upload (docs/02, ADR-04), in place
+  # of Cloudflare R2 on a developer machine. SeaweedFS is Apache-2.0 and still
+  # released (MinIO's community edition is archived). The keys are in
+  # docker/seaweedfs/s3.json, and are for this machine's use only. The buckets are
+  # made by `pnpm storage:prepare`, which the integration tests also run.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=64
+    volumes:
+      - seaweedfs-data:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      # The S3 API. This machine only. If the port is taken, set STORAGE_LOCAL_PORT
+      # and change STORAGE_ENDPOINT to match.
+      - "127.0.0.1:${STORAGE_LOCAL_PORT:-8333}:8333"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/status"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
   # The release step, with the account that owns the tables. It makes the app's
   # own account too.
   release:
@@ -122,3 +143,4 @@ services:
 
 volumes:
   postgres-data:
+  seaweedfs-data:

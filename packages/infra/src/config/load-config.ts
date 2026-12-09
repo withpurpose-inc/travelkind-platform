@@ -8,6 +8,7 @@ import { emailSection } from "./email";
 import { errorReportingSection } from "./error-reporting";
 import { choice } from "./fields";
 import { jobsSection } from "./jobs";
+import { storageSection } from "./storage";
 import { APP_ENVS, policyFor } from "./policy";
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -44,6 +45,7 @@ export function loadConfig(environment: Environment) {
     database: databaseSection(policy),
     auth: authSection(policy),
     email: emailSection(policy),
+    storage: storageSection(policy),
     jobs: jobsSection,
     errorReporting: errorReportingSection,
   });

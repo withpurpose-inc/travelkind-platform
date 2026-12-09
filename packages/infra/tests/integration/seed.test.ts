@@ -218,6 +218,8 @@ describe("the seed command", () => {
       DATABASE_URL: `${app.url}?sslmode=require`,
       SMTP_USER: "mailer",
       SMTP_PASSWORD: "smtp-pass",
+      // None, whatever a developer's .env keeps for local files.
+      STORAGE_PROVIDER: "",
     });
     await expect(production).rejects.toMatchObject({
       code: 1,

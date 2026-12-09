@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "travelkind-local",
+      "credentials": [
+        {
+          "accessKey": "travelkind-local-key",
+          "secretKey": "travelkind-local-secret-never-use-elsewhere"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

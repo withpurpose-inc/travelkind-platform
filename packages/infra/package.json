@@ -12,6 +12,7 @@
   "scripts": {
     "build": "node build.mjs",
     "first-admin": "node --env-file-if-exists=../../.env dist/first-admin.js",
+    "prepare-storage": "node --env-file-if-exists=../../.env dist/prepare-storage.js",
     "publish-content": "node --env-file-if-exists=../../.env dist/publish-content.js",
     "reset-second-step": "node --env-file-if-exists=../../.env dist/reset-second-step.js",
     "seed": "node --env-file-if-exists=../../.env dist/seed.js",
@@ -20,6 +21,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "catalog:",
+    "@aws-sdk/s3-request-presigner": "catalog:",
     "@react-email/render": "catalog:",
     "@travelkind/core": "workspace:*",
     "@travelkind/db": "workspace:*",

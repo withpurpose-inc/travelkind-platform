@@ -19,6 +19,16 @@ describe("accepted settings", () => {
         requireTls: true,
         credentials: { user: "mailer", password: "smtp-pass" },
       },
+      storage: {
+        provider: "r2",
+        endpoint: "https://account.r2.example.test",
+        region: "auto",
+        accessKeyId: "storage-key-id",
+        secretAccessKey: "storage-secret",
+        privateBucket: "private-media",
+        publicBucket: "public-media",
+        publicBaseUrl: "https://media.example.test",
+      },
       jobs: {
         mode: "trigger",
         triggerSecret: PRODUCTION.JOB_TRIGGER_SECRET,
@@ -35,6 +45,7 @@ describe("accepted settings", () => {
       auth: { provider: "fake" },
       database: { url: LOCAL.DATABASE_URL, poolSize: 10 },
       email: { provider: "fake" },
+      storage: undefined,
       jobs: { mode: "worker" },
       errorReporting: {},
     });
@@ -129,7 +140,7 @@ describe("accepted settings", () => {
   });
 
   it("ignores settings for ports that do not exist yet", () => {
-    const later = { STORAGE_PROVIDER: "x", PAYMENT_PROVIDER: "x" };
+    const later = { PAYMENT_PROVIDER: "x" };
     expect(problemsWith({ ...LOCAL, ...later })).toEqual([]);
   });
 

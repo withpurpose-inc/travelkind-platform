@@ -6,6 +6,7 @@ await build({
   ...NODE_BUNDLE,
   entryPoints: [
     "bin/first-admin.ts",
+    "bin/prepare-storage.ts",
     "bin/publish-content.ts",
     "bin/reset-second-step.ts",
     "bin/send-test-email.ts",

@@ -16,6 +16,14 @@ export const PRODUCTION = {
   SMTP_PORT: "587",
   SMTP_USER: "mailer",
   SMTP_PASSWORD: "smtp-pass",
+  STORAGE_PROVIDER: "r2",
+  STORAGE_ENDPOINT: "https://account.r2.example.test",
+  STORAGE_REGION: "auto",
+  STORAGE_ACCESS_KEY_ID: "storage-key-id",
+  STORAGE_SECRET_ACCESS_KEY: "storage-secret",
+  STORAGE_PRIVATE_BUCKET: "private-media",
+  STORAGE_PUBLIC_BUCKET: "public-media",
+  STORAGE_PUBLIC_BASE_URL: "https://media.example.test",
   JOBS_MODE: "trigger",
   JOB_TRIGGER_SECRET: "trigger-secret-of-32-characters!",
   JOB_RUN_SECONDS: "45",
@@ -45,6 +53,16 @@ export const OPTIONAL = [
   "DATABASE_ALLOW_UNENCRYPTED",
   "JOB_RUN_SECONDS",
   "SENTRY_DSN",
+  // Storage is left unset until something needs it; set, it needs all of these
+  // (storage.test.ts).
+  "STORAGE_PROVIDER",
+  "STORAGE_ENDPOINT",
+  "STORAGE_REGION",
+  "STORAGE_ACCESS_KEY_ID",
+  "STORAGE_SECRET_ACCESS_KEY",
+  "STORAGE_PRIVATE_BUCKET",
+  "STORAGE_PUBLIC_BUCKET",
+  "STORAGE_PUBLIC_BASE_URL",
 ];
 
 export type Settings = Readonly<Record<string, string | undefined>>;

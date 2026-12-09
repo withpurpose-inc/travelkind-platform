@@ -34,6 +34,7 @@
     "content:publish": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra publish-content",
     "admin:first": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra first-admin",
     "admin:reset-second-step": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra reset-second-step",
+    "storage:prepare": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra prepare-storage",
     "mail:test": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra send-test-email",
     "release": "pnpm db:migrate && pnpm jobs:setup && pnpm content:publish && pnpm db:app-account",
     "test:integration": "node tools/measured-run.mjs --config vitest.integration.config.mjs",

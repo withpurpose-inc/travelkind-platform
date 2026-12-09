@@ -20,6 +20,14 @@ describe(".env.example", () => {
     const names = problemsWith({ ...example, APP_ENV: "production" }).map(
       (problem) => problem.split(":")[0],
     );
-    expect(names).toEqual(["APP_URL", "DATABASE_URL", "AUTH_SECRET", "SMTP_USER", "SMTP_PASSWORD"]);
+    expect(names).toEqual([
+      "APP_URL",
+      "DATABASE_URL",
+      "AUTH_SECRET",
+      "SMTP_USER",
+      "SMTP_PASSWORD",
+      "STORAGE_ENDPOINT",
+      "STORAGE_PUBLIC_BASE_URL",
+    ]);
   });
 });
