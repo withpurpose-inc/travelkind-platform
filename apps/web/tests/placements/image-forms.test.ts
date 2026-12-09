@@ -127,7 +127,7 @@ describe("sending an image by script", () => {
       expiresAt: new Date(0),
     });
     await expect(
-      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }),
+      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }, said()),
     ).resolves.toEqual({
       ok: true,
       id: "i1",
@@ -138,23 +138,44 @@ describe("sending an image by script", () => {
     expect(images.start).toHaveBeenCalledWith(
       HOST,
       { kind: "photo", placementId: "p1", slot: 1 },
-      { contentType: "image/png", size: 9 },
+      { contentType: "image/png", size: 9, altText: " A team ", permission: true },
     );
   });
 
   it("says why a file is refused, and when no link can be given", async () => {
     images.start.mockResolvedValue({ outcome: "refused", problem: "too_large" });
     await expect(
-      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }),
+      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }, said()),
     ).resolves.toEqual({ ok: false, problem: "too_large" });
     images.start.mockResolvedValue({ outcome: "locked" });
     await expect(
-      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }),
+      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }, said()),
     ).resolves.toEqual({ ok: false, problem: "locked" });
     images.start.mockResolvedValue({ outcome: "none" });
     await expect(
-      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }),
+      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }, said()),
     ).rejects.toThrow("no such page");
+  });
+
+  it("says what is wrong with what was said of the file, before any link is given", async () => {
+    images.start.mockResolvedValue({
+      outcome: "invalid",
+      field: "permission",
+      problem: "unconfirmed",
+    });
+    await expect(
+      startPlacementImage(
+        "p1",
+        1,
+        { contentType: "image/png", size: 9 },
+        formWith({ altText: "A" }),
+      ),
+    ).resolves.toEqual({ ok: false, problem: "permission" });
+    expect(images.start.mock.calls[0][2]).toMatchObject({ altText: "A", permission: false });
+    images.start.mockResolvedValue({ outcome: "invalid", field: "altText", problem: "too_long" });
+    await expect(
+      startPlacementImage("p1", 1, { contentType: "image/png", size: 9 }, said()),
+    ).resolves.toEqual({ ok: false, problem: "altText_too_long" });
   });
 
   it("finishes the image under its ID, with what was said", async () => {

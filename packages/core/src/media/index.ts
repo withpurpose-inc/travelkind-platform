@@ -21,6 +21,7 @@ export {
 export {
   MEDIA_VARIANTS,
   MEDIA_WIDTHS,
+  SHOWN_LINK_SECONDS,
   uploadKey,
   variantKey,
   type MediaVariant,

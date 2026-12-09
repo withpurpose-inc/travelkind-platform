@@ -6,7 +6,15 @@ import { PlacementEditor } from "@/features/placements/editor";
 import { placementEditAt } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
-import { savePlacementSection } from "../../actions";
+import { ImageSection } from "@/features/placements/images/image-section";
+import {
+  describePlacementImage,
+  finishPlacementImage,
+  removePlacementImage,
+  savePlacementSection,
+  startPlacementImage,
+  uploadPlacementImage,
+} from "../../actions";
 
 // The title too is only for a Host: a refused visitor is otherwise sent it.
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,12 +30,28 @@ export default async function EditPlacement({ params }: PageProps<"/host/placeme
   // Another organisation's placement is no page, as is an ID that names none.
   if (!record) notFound();
   const form = await getServices().wording.form("placement");
+  const listed = await getServices().placements.images.list(actor, id);
+  // Told of already: the placement was found just now, and a Host may.
+  if (listed.outcome !== "listed") notFound();
   return (
     <PlacementEditor
       form={form}
       record={record}
       action={savePlacementSection.bind(null, id)}
       sendingLabel={accountCopy.sending}
+      images={
+        <ImageSection
+          placementId={id}
+          listed={listed}
+          actions={{
+            upload: uploadPlacementImage,
+            describe: describePlacementImage,
+            remove: removePlacementImage,
+            start: startPlacementImage,
+            finish: finishPlacementImage,
+          }}
+        />
+      }
     />
   );
 }

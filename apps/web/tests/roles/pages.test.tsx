@@ -45,6 +45,14 @@ vi.mock("@/server/services", () => ({
       editable: async () => ({ outcome: "listed", sections: [] }),
     },
     placements: {
+      images: {
+        list: async () => ({
+          outcome: "listed",
+          photos: [],
+          editable: true,
+          uploadsAvailable: true,
+        }),
+      },
       countOwn: async () => ({}),
       feeNote: async () => "Made-up fee words.",
       countQueue: async () => ({}),

@@ -98,7 +98,7 @@ test.describe("with somewhere to report errors", () => {
       await visitEverything(page);
       const answer = await page.goto("/");
       const policy = answer?.headers()["content-security-policy"];
-      expect(policy).toContain(`connect-src 'self' ${new URL(service.dsn).origin};`);
+      expect(policy).toContain(`connect-src 'self' ${new URL(service.dsn).origin}`);
       // The reporting library is fetched after the page, so errors are thrown
       // until one arrives.
       await expect(async () => {

@@ -24,6 +24,17 @@ x-app-settings: &app-settings
   SMTP_PORT: "1025"
   JOBS_MODE: worker
   SENTRY_DSN: ${SENTRY_DSN:-}
+  # The file store of this machine, by the name the other containers know it by.
+  # A browser cannot reach it there, so images are sent through the server here;
+  # the keys are the ones docker/seaweedfs/s3.json holds, for this machine's use.
+  STORAGE_PROVIDER: r2
+  STORAGE_ENDPOINT: http://seaweedfs:8333
+  STORAGE_REGION: us-east-1
+  STORAGE_ACCESS_KEY_ID: travelkind-local-key
+  STORAGE_SECRET_ACCESS_KEY: travelkind-local-secret-never-use-elsewhere
+  STORAGE_PRIVATE_BUCKET: travelkind-private-media
+  STORAGE_PUBLIC_BUCKET: travelkind-public-media
+  STORAGE_PUBLIC_BASE_URL: http://seaweedfs:8333/travelkind-public-media
 
 x-app: &app
   image: ${APP_IMAGE:-travelkind-app}
@@ -99,6 +110,20 @@ services:
       postgres:
         condition: service_healthy
 
+  # Makes the buckets in the file store, as `pnpm storage:prepare` does outside the
+  # image. A deployment's buckets are made by the operator, not by the release.
+  storage-prepare:
+    <<: *app
+    command: sh -c "cd release && node dist/prepare-storage.js"
+    # The command makes buckets only on a local server, and takes APP_ENV=local to
+    # say this is one.
+    environment:
+      <<: *app-settings
+      APP_ENV: local
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+
   web:
     <<: *app
     # A server that fails, as on starting while the database is away, is started
@@ -125,6 +150,8 @@ services:
     depends_on:
       release:
         condition: service_completed_successfully
+      storage-prepare:
+        condition: service_completed_successfully
       mailpit:
         condition: service_started
 
@@ -137,6 +164,8 @@ services:
     stop_grace_period: 40s
     depends_on:
       release:
+        condition: service_completed_successfully
+      storage-prepare:
         condition: service_completed_successfully
       mailpit:
         condition: service_started

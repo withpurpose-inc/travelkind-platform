@@ -44,6 +44,10 @@ const EXPERTISE_AREAS: ReadonlyArray<Choice> = ["first", "second", "third"].map(
   label: toBeSupplied("Expertise area", which),
 }));
 
+// The section that holds the placement's images, which the app draws beside its
+// questions (docs/03 §2).
+export const PLACEMENT_IMAGE_SECTION = "organisation";
+
 export const PLACEMENT: FormDefinition = {
   key: "placement",
   version: 1,
@@ -55,7 +59,7 @@ export const PLACEMENT: FormDefinition = {
       needed("short_summary", "long_text", "Short summary"),
       shown("expertise_areas", "multi_choice", "Expertise areas", { options: EXPERTISE_AREAS }),
     ]),
-    section("organisation", "Organisation and images", "Introduce your organisation.", [
+    section(PLACEMENT_IMAGE_SECTION, "Organisation and images", "Introduce your organisation.", [
       shown("organisation_context", "long_text", "Organisation and work-relevant context"),
     ]),
     section(

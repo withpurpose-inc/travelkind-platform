@@ -25,3 +25,7 @@ export const uploadKey = (organisationId: string, id: string) =>
 // Where one size of an image is kept.
 export const variantKey = (id: string, variant: MediaVariant, type: MediaType) =>
   `media/${id}/${variant}.${MEDIA_TYPES[type]}`;
+
+// How long the link that shows a thumbnail to the one who owns it lasts: longer
+// than a page is open, so that it is not found broken part way through.
+export const SHOWN_LINK_SECONDS = 3600;

@@ -73,20 +73,20 @@ export async function uploadImageForm(
   return stateOf(taken, said.altText);
 }
 
-// For a script that sends the file to the storage itself: the link to send it to.
+// For a script that sends the file to the storage itself: the link to send it to,
+// given once what was said of the file is in order.
 export async function startImageUpload(
   placementId: string,
   slot: ImageSlot,
   asked: Readonly<{ contentType: string; size: number }>,
+  form: FormData,
 ): Promise<ImageStart> {
   const actor = await requireRole("host_member", placementEditAt(placementId));
-  const started = await getServices().placements.images.start(
-    actor,
-    targetOf(placementId, slot),
-    asked,
-  );
-  if (started.outcome === "refused") return { ok: false, problem: started.problem };
-  if (started.outcome !== "started") return { ok: false, problem: refusal(started) };
+  const started = await getServices().placements.images.start(actor, targetOf(placementId, slot), {
+    ...asked,
+    ...saidIn(form),
+  });
+  if (started.outcome !== "started") return { ok: false, problem: problemOf(started) };
   const { id, url, method, headers } = started;
   return { ok: true, id, url, method, headers };
 }

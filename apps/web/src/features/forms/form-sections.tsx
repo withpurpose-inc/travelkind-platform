@@ -1,6 +1,7 @@
 // A form to fill in: how far it has got, then each section to open and save by
 // itself. The section to carry on with is open.
 import { progressFor, sectionState, type Answers, type Form, type Stage } from "@travelkind/core";
+import type { ReactNode } from "react";
 import { Disclosure } from "@/ui/disclosure";
 import { PADDED_PANEL } from "@/ui/surface";
 import { Progress } from "@/ui/workspace/progress";
@@ -21,9 +22,11 @@ type Props = Readonly<{
   action: SectionAction;
   // What a button says while a section is on its way.
   sendingLabel: string;
+  // What the app draws under the questions of a section, by its key.
+  beside?: Readonly<Record<string, ReactNode>>;
 }>;
 
-export function FormSections({ form, answers, stage, ...sending }: Props) {
+export function FormSections({ form, answers, stage, beside = {}, ...sending }: Props) {
   const states = form.sections.map((each) => sectionState(each, answers, stage));
   const { done, total } = progressFor(form, answers, stage);
   // Where to carry on: the first section with questions that is not complete.
@@ -37,7 +40,9 @@ export function FormSections({ form, answers, stage, ...sending }: Props) {
         <Disclosure
           key={each.key}
           id={sectionAnchor(each.key)}
-          open={at === next}
+          // What the app draws beside the questions is open too: a form sent with
+          // no script comes back with the sections shut, and its answer is there.
+          open={at === next || beside[each.key] !== undefined}
           summary={formsCopy.section(at + 1, each.wording.label)}
           aside={
             <>
@@ -58,6 +63,7 @@ export function FormSections({ form, answers, stage, ...sending }: Props) {
               stage={stage}
               formVersion={form.version}
             />
+            {beside[each.key]}
           </div>
         </Disclosure>
       ))}

@@ -10,6 +10,7 @@ const services = vi.hoisted(() => ({
     listOwn: vi.fn(),
     feeNote: vi.fn(),
     submit: vi.fn(),
+    images: { list: vi.fn() },
   },
   wording: { form: vi.fn() },
 }));

@@ -50,8 +50,9 @@ export async function startPlacementImage(
   id: string,
   slot: ImageSlot,
   asked: { contentType: string; size: number },
+  said: FormData,
 ): Promise<ImageStart> {
-  return startImageUpload(id, slot, asked);
+  return startImageUpload(id, slot, asked, said);
 }
 
 export async function finishPlacementImage(

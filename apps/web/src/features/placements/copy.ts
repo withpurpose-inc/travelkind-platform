@@ -1,6 +1,7 @@
 // The wording of a Host's placement pages. PROVISIONAL: headings and short names
 // are the wireframe's (handoff dist/placements/); bracketed text is a placeholder.
 import type { PlacementStatus } from "@travelkind/core";
+import type { ImageProblem, ImageSlot } from "./image-state";
 import { pagerWords } from "@/features/site/copy";
 
 export const placementsCopy = {
@@ -53,6 +54,50 @@ export const placementsCopy = {
     preview: "Preview placement",
     previewHint: "Preview shows your saved answers.",
     previewUnsaved: "Unsaved typing is kept here, but not shown in the preview until you save.",
+  },
+  // The images of a placement. The names of the places are the wireframe's;
+  // the rest is bracketed: it is for TravelKind to word.
+  images: {
+    heading: "[Images]",
+    intro: "[Add a logo and up to two photos. JPEG, PNG or WebP, up to 5 MB each.]",
+    slots: {
+      logo: "Organisation logo (optional)",
+      1: "Placement photo (optional)",
+      2: "Additional placement photo (optional)",
+    } satisfies Record<ImageSlot, string>,
+    empty: "[No image yet.]",
+    choose: "[Choose a file, or drop it here]",
+    selected: "[Selected:]",
+    fileLabel: "[Image file]",
+    altText: "Photo description",
+    altHint: "[Say what the image shows, for people who cannot see it.]",
+    permission: "[I have the right to use this image, and TravelKind may show it.]",
+    upload: "[Upload image]",
+    replace: "[Replace image]",
+    uploading: "[Uploading…]",
+    progress: (percent: number) => `[Uploading: ${percent}%]`,
+    remove: "[Remove image]",
+    removing: "[Removing…]",
+    saveText: "[Save description]",
+    saving: "[Saving…]",
+    saved: "[Saved.]",
+    locked: "[Images cannot be changed while the placement is with TravelKind.]",
+    unavailable: "[Image uploads are not set up yet.]",
+    problems: {
+      empty: "[The file is empty.]",
+      too_large: "[The file is over 5 MB.]",
+      unsupported_type: "[Only JPEG, PNG and WebP images are taken.]",
+      mismatched_type: "[The file is not the kind of image it says it is.]",
+      unreadable: "[The file could not be read as an image.]",
+      altText_missing: "[Describe the image.]",
+      altText_too_long: "[The description is over 250 characters.]",
+      permission: "[Tick to confirm you may use this image.]",
+      no_file: "[Choose an image file first.]",
+      locked: "[This placement can no longer be changed.]",
+      unavailable: "[Image uploads are not set up yet.]",
+      missing: "[The file did not arrive. Try again.]",
+      upload_failed: "[The upload did not finish. Try again.]",
+    } satisfies Record<ImageProblem, string>,
   },
   // What a volunteer would see, checked before it is submitted (docs/11).
   preview: {

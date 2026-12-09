@@ -20,6 +20,7 @@ async function upload(target: ImageTarget, file: Uint8Array, type = "image/jpeg"
   const started = await services.placements.images.start(actor, target, {
     contentType: type,
     size: file.length,
+    ...SAID,
   });
   if (started.outcome !== "started") throw new Error(JSON.stringify(started));
   const sentTo = await fetch(started.url, {
@@ -70,6 +71,7 @@ describe("a photo through the services", () => {
     const started = await services.placements.images.start(host, target, {
       contentType: "image/png",
       size: file.length,
+      ...SAID,
     });
     if (started.outcome !== "started") throw new Error("no link");
     const bigger = new Uint8Array(file.length + 10);
@@ -138,7 +140,11 @@ describe("where no storage is set up", () => {
     try {
       const target = await photo();
       expect(
-        await none.placements.images.start(host, target, { contentType: "image/png", size: 9 }),
+        await none.placements.images.start(host, target, {
+          contentType: "image/png",
+          size: 9,
+          ...SAID,
+        }),
       ).toEqual({
         outcome: "unavailable",
       });

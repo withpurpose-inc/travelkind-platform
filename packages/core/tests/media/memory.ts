@@ -52,7 +52,14 @@ function memoryStorage() {
       assertStorageKey(key);
       held.delete(key);
     },
-  } as Pick<ObjectStorage, "presignUpload" | "stat" | "read" | "write" | "delete">;
+    async signedReadUrl(key, seconds) {
+      assertStorageKey(key);
+      return `https://storage.example.test/shown/${key}?for=${seconds}`;
+    },
+  } as Pick<
+    ObjectStorage,
+    "presignUpload" | "stat" | "read" | "write" | "delete" | "signedReadUrl"
+  >;
   return {
     storage: storage as ObjectStorage,
     held,

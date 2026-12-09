@@ -1,5 +1,17 @@
 // What a Host sends to place an image, and what is said of how it went.
-import type { AltTextProblem, Media, PhotoSlot, UploadProblem } from "../media";
+import type { AuditLog } from "../audit";
+import type { Role } from "../identity";
+import type {
+  AltTextProblem,
+  Media,
+  MediaRepository,
+  MediaWork,
+  PhotoSlot,
+  UploadProblem,
+} from "../media";
+import type { Transaction } from "../ports";
+import type { PlacementRepository } from "./repository";
+import type { Organisations } from "./within";
 
 // Where an image goes: the organisation's logo, or a place on one placement.
 export type ImageTarget =
@@ -32,4 +44,29 @@ export type ImageInvalid = Readonly<{
   outcome: "invalid";
   field: "altText" | "permission";
   problem: AltTextProblem | "unconfirmed";
+}>;
+
+// An image with where to see it: a thumbnail, for as long as the link lasts.
+// There is none where no storage is set up.
+export type ShownImage = Media & Readonly<{ thumbUrl?: string }>;
+
+// What a Host sees of the images of a placement: the organisation's logo and the
+// photos in their places, and whether they can be changed.
+export type PlacementImages = Readonly<{
+  outcome: "listed";
+  logo?: ShownImage;
+  photos: ReadonlyArray<ShownImage>;
+  editable: boolean;
+  // Whether images can be taken in here: not where no storage is set up.
+  uploadsAvailable: boolean;
+}>;
+
+export type Dependencies = Readonly<{
+  transaction: Transaction;
+  placements: PlacementRepository;
+  organisations: Organisations;
+  media: MediaRepository;
+  audit: AuditLog<Role>;
+  // Left out where no storage is set up: nothing is then taken in.
+  work?: MediaWork;
 }>;

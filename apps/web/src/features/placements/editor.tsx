@@ -1,6 +1,13 @@
 // A placement being developed: what TravelKind asked, then the form section by
 // section with a way to each. Once it can't be changed, what it holds.
-import { sectionState, statusAfter, type Form, type PlacementRecord } from "@travelkind/core";
+import {
+  PLACEMENT_IMAGE_SECTION,
+  sectionState,
+  statusAfter,
+  type Form,
+  type PlacementRecord,
+} from "@travelkind/core";
+import type { ReactNode } from "react";
 import { FormReview } from "@/features/forms/form-review";
 import { FormSections } from "@/features/forms/form-sections";
 import { SectionRail } from "@/features/forms/section-rail";
@@ -26,9 +33,11 @@ type Props = Readonly<{
   record: PlacementRecord;
   action: SectionAction;
   sendingLabel: string;
+  // The images, drawn under the questions of the section that holds them.
+  images: ReactNode;
 }>;
 
-export function PlacementEditor({ form, record, action, sendingLabel }: Props) {
+export function PlacementEditor({ form, record, action, sendingLabel, images }: Props) {
   const { placement, submissions } = record;
   const editable = statusAfter(placement.status, "save") !== undefined;
   const asked =
@@ -83,6 +92,7 @@ export function PlacementEditor({ form, record, action, sendingLabel }: Props) {
             recordVersion={placement.version}
             action={action}
             sendingLabel={sendingLabel}
+            beside={{ [PLACEMENT_IMAGE_SECTION]: images }}
           />
           <StickyActionBar>
             <PageLink

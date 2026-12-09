@@ -23,6 +23,12 @@ const rail = (page: ParentNode) => page.querySelector(`nav[aria-label="${editor.
 beforeEach(() => {
   vi.resetAllMocks();
   services.wording.form.mockResolvedValue(form);
+  services.placements.images.list.mockResolvedValue({
+    outcome: "listed",
+    photos: [],
+    editable: true,
+    uploadsAvailable: true,
+  });
 });
 
 describe("developing a placement", () => {
@@ -117,5 +123,22 @@ describe("developing a placement", () => {
     services.placements.own.mockResolvedValue(undefined);
     await expect(shown()).rejects.toThrow("no such page");
     expect(services.wording.form).not.toHaveBeenCalled();
+  });
+});
+
+describe("the images on the page", () => {
+  it("are drawn in the section that holds them, and in no other", async () => {
+    found("draft", []);
+    const page = await shown();
+    const sections = [...page.querySelectorAll("details")];
+    const withImages = sections.filter((each) => each.querySelector("#images-heading"));
+    expect(withImages.map(({ id }) => id)).toEqual(["section-organisation"]);
+    expect(services.placements.images.list).toHaveBeenCalledWith(expect.anything(), "p1");
+  });
+
+  it.each(["denied", "none"])("are no page when they are %s to the Host", async (outcome) => {
+    found("draft", []);
+    services.placements.images.list.mockResolvedValue({ outcome });
+    await expect(shown()).rejects.toThrow("no such page");
   });
 });

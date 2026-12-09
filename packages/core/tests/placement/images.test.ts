@@ -115,8 +115,25 @@ describe("a Host adding a photo", () => {
     const refused = await images.start(HOST, photo(), {
       contentType: "image/jpeg",
       size: MAX_MEDIA_BYTES + 1,
+      ...SAID,
     });
     expect(refused).toEqual({ outcome: "refused", problem: "too_large" });
+  });
+
+  it("is not given a link for want of a description or the tick, so that no file is sent for nothing", async () => {
+    const { images, photo, files } = await setUp();
+    const asked = { contentType: "image/png", size: 9 };
+    expect(await images.start(HOST, photo(), { ...asked, ...SAID, altText: " " })).toEqual({
+      outcome: "invalid",
+      field: "altText",
+      problem: "missing",
+    });
+    expect(await images.start(HOST, photo(), { ...asked, ...SAID, permission: false })).toEqual({
+      outcome: "invalid",
+      field: "permission",
+      problem: "unconfirmed",
+    });
+    expect(files.keys()).toEqual([]);
   });
 });
 
@@ -129,7 +146,9 @@ describe("whose images, and when", () => {
   ])("are not changed by %s", async (_, who) => {
     const { images, photo, media } = await setUp();
     const actor = who as Parameters<typeof images.start>[0];
-    expect(await images.start(actor, photo(), { contentType: "image/png", size: 9 })).toEqual({
+    expect(
+      await images.start(actor, photo(), { contentType: "image/png", size: 9, ...SAID }),
+    ).toEqual({
       outcome: "denied",
     });
     expect(
@@ -142,7 +161,9 @@ describe("whose images, and when", () => {
 
   it("are found for a placement of the Host's own organisation only", async () => {
     const { images, photo } = await setUp();
-    expect(await images.start(OTHER_HOST, photo(), { contentType: "image/png", size: 9 })).toEqual({
+    expect(
+      await images.start(OTHER_HOST, photo(), { contentType: "image/png", size: 9, ...SAID }),
+    ).toEqual({
       outcome: "none",
     });
   });
@@ -162,7 +183,11 @@ describe("whose images, and when", () => {
       placementId: target.placementId === "OWN" ? placementId : target.placementId,
     };
     expect(
-      await images.start(HOST, asked as ImageTarget, { contentType: "image/png", size: 9 }),
+      await images.start(HOST, asked as ImageTarget, {
+        contentType: "image/png",
+        size: 9,
+        ...SAID,
+      }),
     ).toEqual({ outcome: "none" });
   });
 
@@ -172,7 +197,9 @@ describe("whose images, and when", () => {
     const id = await drafted();
     const target: ImageTarget = { kind: "photo", placementId: id, slot: 1 };
     await develop.submit(HOST, shown(id));
-    expect(await images.start(HOST, target, { contentType: "image/png", size: 9 })).toEqual({
+    expect(
+      await images.start(HOST, target, { contentType: "image/png", size: 9, ...SAID }),
+    ).toEqual({
       outcome: "locked",
     });
     expect(await images.remove(HOST, target)).toEqual({ outcome: "locked" });
@@ -192,7 +219,7 @@ describe("whose images, and when", () => {
       await images.start(
         HOST,
         { kind: "photo", placementId: id, slot: 1 },
-        { contentType: "image/png", size: 9 },
+        { contentType: "image/png", size: 9, ...SAID },
       ),
     ).toEqual({ outcome: "locked" });
   });
@@ -226,7 +253,9 @@ describe("whose images, and when", () => {
 
   it("cannot be taken in where no storage is set up", async () => {
     const { images, photo } = await setUp({ storage: false });
-    expect(await images.start(HOST, photo(), { contentType: "image/png", size: 9 })).toEqual({
+    expect(
+      await images.start(HOST, photo(), { contentType: "image/png", size: 9, ...SAID }),
+    ).toEqual({
       outcome: "unavailable",
     });
     expect(

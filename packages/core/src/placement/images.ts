@@ -1,8 +1,7 @@
 // What a Host does with the images of a placement: its logo and two photos
 // (docs/03 §2). What an image must be is for core/src/media to say; this says
 // who may add one where, and what that leaves recorded.
-import type { AuditLog } from "../audit";
-import type { Actor, Role } from "../identity";
+import type { Actor } from "../identity";
 import {
   altTextProblem,
   discardFiles,
@@ -12,30 +11,26 @@ import {
   startUpload,
   type Media,
   type MediaDraft,
-  type MediaRepository,
   type Finished,
   type MediaWork,
   type PhotoSlot,
   type Started,
 } from "../media";
 import type { Organisation } from "../organisation";
-import { isRecordId, type Transaction, type TransactionContext } from "../ports";
+import { isRecordId, type TransactionContext } from "../ports";
 import type { Placement } from "./model";
 import { mayDevelopPlacements } from "./policy";
-import type { PlacementRepository } from "./repository";
 import { statusAfter } from "./state";
-import type { ImageInvalid, ImageRefusal, ImageTarget, Said, Taken } from "./image-types";
-import { asHost, type Organisations } from "./within";
-
-type Dependencies = Readonly<{
-  transaction: Transaction;
-  placements: PlacementRepository;
-  organisations: Organisations;
-  media: MediaRepository;
-  audit: AuditLog<Role>;
-  // Left out where no storage is set up: nothing is then taken in.
-  work?: MediaWork;
-}>;
+import { listImages } from "./image-list";
+import type {
+  Dependencies,
+  ImageInvalid,
+  ImageRefusal,
+  ImageTarget,
+  Said,
+  Taken,
+} from "./image-types";
+import { asHost } from "./within";
 
 // Whom the images are for, and for a photo the placement and the place.
 type Reached = Readonly<{ organisation: Organisation; placement?: Placement; slot?: PhotoSlot }>;
@@ -184,15 +179,20 @@ export function placementImages(dependencies: Dependencies) {
   }
 
   return {
-    // A link to send the file to, once the type and size it says are checked.
+    // A link to send the file to, once the type and size it says are checked, and
+    // what is said of it: a file is not sent for want of what was to come with it.
     async start(
       actor: Actor | undefined,
       target: ImageTarget,
-      asked: Readonly<{ contentType: string; size: number }>,
-    ): Promise<Started | ImageRefusal> {
-      const found = await ready(actor, target);
-      if (refusedAs(found)) return found;
-      return startUpload(found.work, { organisationId: found.organisationId, ...asked });
+      asked: Readonly<{ contentType: string; size: number }> & Said,
+    ): Promise<Started | ImageInvalid | ImageRefusal> {
+      const prepared = await prepare(actor, target, asked);
+      if (!("work" in prepared)) return prepared;
+      return startUpload(prepared.work, {
+        organisationId: prepared.organisationId,
+        contentType: asked.contentType,
+        size: asked.size,
+      });
     },
 
     // Checks the file that was sent to the link, and keeps it in place of what
@@ -231,6 +231,8 @@ export function placementImages(dependencies: Dependencies) {
         ? keep(prepared.actor, target, prepared.work, { ...said, id: received.id }, received)
         : received;
     },
+
+    list: listImages(dependencies),
 
     // Rewrites what an image is said to show.
     async describe(

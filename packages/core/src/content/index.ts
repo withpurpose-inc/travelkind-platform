@@ -37,6 +37,7 @@ export {
   OVERRIDE_TARGETS,
   type ContentBlock,
 } from "./model";
+export { PLACEMENT_IMAGE_SECTION } from "./field-sets/placement";
 export { publicationOf, type Publication } from "./publication";
 export { progressFor, SECTION_STATES, sectionState, type SectionState } from "./sections";
 export { FormPublicationError, publishForms } from "./publish-forms";

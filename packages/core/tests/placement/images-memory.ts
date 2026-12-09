@@ -90,7 +90,11 @@ export function placementsWithImages(options: Options = {}) {
     file = picture("image/jpeg"),
     type = "image/jpeg",
   ) {
-    const started = await images.start(actor, target, { contentType: type, size: file.length });
+    const started = await images.start(actor, target, {
+      contentType: type,
+      size: file.length,
+      ...SAID,
+    });
     if (started.outcome !== "started") throw new Error(`no link: ${JSON.stringify(started)}`);
     // The link's path is the key, as the stub signs it.
     const key = started.url.replace("https://storage.example.test/", "");
