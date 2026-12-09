@@ -9,9 +9,11 @@ export {
   type WordingEdit,
 } from "./manage";
 export {
+  AUDIENCE_OF,
   PARTS_OF,
   WORDING_PARTS,
   type EditableWording,
+  type WordingAudience,
   type WordingOverride,
   type WordingPart,
   type WordingProblem,

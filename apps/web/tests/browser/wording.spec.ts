@@ -16,7 +16,9 @@ const { parts, errors } = wordingCopy;
 // The wording is the same for every test, and these change it: they run one at a
 // time, on one screen size, and leave none behind. No other test names this field.
 runAlone("the wording");
-test.afterEach(() => query(database(), "DELETE FROM content_override"));
+test.afterEach(() =>
+  query(database(), "DELETE FROM content_override WHERE field_set_key = 'organisation_details'"),
+);
 
 const FIELD = { label: "Mission / focus", prompt: "Mission and areas of focus" };
 
@@ -49,7 +51,9 @@ test.describe("the wording of the organisation form", () => {
   }, testInfo) => {
     await hostAndAdmin(page, { person, mail });
     const form = await formOfField(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(wordingCopy.title);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      wordingCopy.forms.organisation_details.title,
+    );
     expect(await violations(page)).toEqual([]);
     await piece(form, parts.label).fill("Our focus");
     await piece(form, parts.prompt).fill("What do you focus on?");

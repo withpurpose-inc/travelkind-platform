@@ -14,6 +14,16 @@ export const WORDING_PARTS = ["label", "prompt", "guidance"] as const;
 
 export type WordingPart = (typeof WORDING_PARTS)[number];
 
+// Who sees a piece: a label is read wherever the answer is (previews, review, the
+// public page), a prompt and guidance only where the answer is typed.
+export type WordingAudience = "shared" | "entry";
+
+export const AUDIENCE_OF: Readonly<Record<WordingPart, WordingAudience>> = {
+  label: "shared",
+  prompt: "entry",
+  guidance: "entry",
+};
+
 // What an override holds: a piece left out keeps the default.
 export type WordingValues = Readonly<Partial<Record<WordingPart, string>>>;
 

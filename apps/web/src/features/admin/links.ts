@@ -16,7 +16,8 @@ const ORGANISATIONS = {
 export const SETTINGS_LINKS = [
   { href: routes.adminUsers, label: invitationsCopy.link },
   { href: routes.adminConditions, label: conditionsCopy.admin.link },
-  { href: routes.adminFormWording, label: wordingCopy.link },
+  { href: routes.adminFormWording, label: wordingCopy.forms.organisation_details.link },
+  { href: routes.adminPlacementWording, label: wordingCopy.forms.placement.link },
   { href: routes.adminNotifications, label: directoryCopy.notifications.link },
 ] as const;
 

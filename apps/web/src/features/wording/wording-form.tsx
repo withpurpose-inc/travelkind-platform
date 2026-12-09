@@ -2,15 +2,23 @@
 // saved and reset by itself.
 "use client";
 
-import { WORDING_LIMITS, PARTS_OF, type EditableWording } from "@travelkind/core";
+import {
+  AUDIENCE_OF,
+  WORDING_LIMITS,
+  PARTS_OF,
+  type EditableWording,
+  type WordingAudience,
+} from "@travelkind/core";
 import { useActionState } from "react";
 import { accountCopy } from "@/features/account/copy";
 import { QUIET_STYLE, SECONDARY_STYLE } from "@/ui/action-style";
+import { CharacterCount } from "@/ui/form/character-count";
 import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage, useFormFault } from "@/ui/form/fault";
 import { PendingButton } from "@/ui/form/pending-button";
 import { TextArea } from "@/ui/form/text-area";
 import { TextField } from "@/ui/form/text-field";
+import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
 import { wordingCopy } from "./copy";
 import { NOTHING_SENT, WORDING_CONTROL, WORDING_INTENT, type WordingAction } from "./states";
 
@@ -21,6 +29,12 @@ type Props = Readonly<{
   // Where the form is sent: each form of the app has its own.
   action: WordingAction;
 }>;
+
+// A shared label stands out from what only Hosts typing see.
+const AUDIENCE_TONE = { shared: "progress", entry: "neutral" } as const satisfies Record<
+  WordingAudience,
+  Tone
+>;
 
 const changedFrom = ({ current, defaults }: EditableWording) =>
   current.label !== defaults.label ||
@@ -45,19 +59,32 @@ export function WordingForm({ item, title, action }: Props) {
           // After a change or a reset the boxes are drawn again, with the wording
           // as it now is. Otherwise what was typed stays, whatever else changed.
           const key = state.done ? `${part}-${state.done}-${version}` : part;
+          const value = state.typed?.[part] ?? current[part] ?? "";
+          const id = `${target.target}-${target.targetKey}-${part}`;
           const shared = {
+            id,
             name: part,
             label: wordingCopy.parts[part],
             hint: defaults[part] ? wordingCopy.defaultIs(defaults[part]) : wordingCopy.noDefault,
             // What was typed comes back after a refusal: the page resets a form once it is sent.
-            defaultValue: state.typed?.[part] ?? current[part] ?? "",
+            defaultValue: value,
             maxLength: WORDING_LIMITS[part],
             fault: state.error && state.part === part ? fault.id : undefined,
           };
-          return part === "guidance" ? (
-            <TextArea key={key} {...shared} />
-          ) : (
-            <TextField key={key} {...shared} />
+          return (
+            <div key={key}>
+              {part === "guidance" ? <TextArea {...shared} /> : <TextField {...shared} />}
+              <p className="-mt-2 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-note">
+                <StatusBadge tone={AUDIENCE_TONE[AUDIENCE_OF[part]]}>
+                  {wordingCopy.audience[AUDIENCE_OF[part]]}
+                </StatusBadge>
+                <CharacterCount
+                  of={id}
+                  initial={value.length}
+                  say={(typed) => wordingCopy.count(typed, WORDING_LIMITS[part])}
+                />
+              </p>
+            </div>
           );
         })}
         <FaultMessage id={fault.id}>{state.error && wordingCopy.errors[state.error]}</FaultMessage>
