@@ -2,7 +2,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { footerLinks, headerLinks, homeSections, routes } from "@/features/site/routes";
+import {
+  footerLinks,
+  headerLinks,
+  homeSections,
+  publicPlacementAt,
+  routes,
+} from "@/features/site/routes";
 import { webRoot } from "../brand/css";
 
 const app = path.join(webRoot, "src/app");
@@ -34,5 +40,10 @@ describe("routes", () => {
       ...Object.values(homeSections).map((id) => `${routes.home}#${id}`),
     ]);
     expect(linked.filter((href) => !known.has(href))).toEqual([]);
+  });
+
+  it("addresses a published placement by its slug, keeping what is not a slug from the address", () => {
+    expect(publicPlacementAt("records-7")).toBe("/placements/records-7");
+    expect(publicPlacementAt("a/b?c#d")).toBe("/placements/a%2Fb%3Fc%23d");
   });
 });

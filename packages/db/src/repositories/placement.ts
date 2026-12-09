@@ -106,6 +106,19 @@ export const createPlacementRepository = (): PlacementRepository => ({
     if (!row) throw new Error("The placement has no submission to review");
     return toSubmission(row);
   },
+  async findPublished(context, slug) {
+    const session = sessionOf(context);
+    const [row] = await session
+      .select()
+      .from(placement)
+      .where(and(eq(placement.slug, slug), eq(placement.status, "published")));
+    if (!row?.publishedSubmissionId) return undefined;
+    const [approved] = await session
+      .select()
+      .from(placementSubmission)
+      .where(eq(placementSubmission.id, row.publishedSubmissionId));
+    return approved && { placement: toPlacement(row), submission: toSubmission(approved) };
+  },
   async submissionsOf(context, scope, placementId) {
     const rows = await sessionOf(context)
       .select(getTableColumns(placementSubmission))

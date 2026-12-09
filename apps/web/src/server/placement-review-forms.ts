@@ -2,10 +2,11 @@
 // reads the form, asks as the Admin signed in, and says what came of it.
 import "server-only";
 import { refresh } from "next/cache";
+import type { LinkTo } from "@travelkind/core";
 import { notFound } from "next/navigation";
 import type { ReviewIntent, ReviewState } from "@/features/placement-review/decision-state";
 import { REVIEW_CONTROL } from "@/features/placement-review/decision-state";
-import { placementAt, reviewAt } from "@/features/site/routes";
+import { placementAt, publicPlacementAt, reviewAt } from "@/features/site/routes";
 import { textOf } from "./form-text";
 import { requireRole } from "./guard";
 import { recordVersionOf } from "./section-submission";
@@ -31,8 +32,14 @@ export async function submitReview(id: string, form: FormData): Promise<ReviewSt
   const { app, placements } = getServices();
   // A form that names no version was shown of none that exists.
   const shown = { id, recordVersion: recordVersionOf(form) ?? 0 };
-  const link = new URL(placementAt(id), app.url).toString();
-  const result = await placements.review[WAYS[intent]](actor, shown, typed, link);
+  // Where the Host is told to look: the public page of what was published, and
+  // else the status page, where TravelKind's message is read.
+  const linkTo: LinkTo = ({ slug }) =>
+    new URL(
+      intent === "approve" && slug ? publicPlacementAt(slug) : placementAt(id),
+      app.url,
+    ).toString();
+  const result = await placements.review[WAYS[intent]](actor, shown, typed, linkTo);
   if (result.outcome === "none" || result.outcome === "denied") notFound();
   if (result.outcome === "refused") {
     const problems = Object.fromEntries(result.findings.map(({ key, problem }) => [key, problem]));

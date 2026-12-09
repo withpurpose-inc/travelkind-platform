@@ -21,6 +21,12 @@ export type PlacementQuery = Readonly<{
   offset: number;
 }>;
 
+// A placement that is published, with the approved submission the public sees.
+export type PublishedPlacement = Readonly<{
+  placement: Placement;
+  submission: PlacementSubmission;
+}>;
+
 export type PlacementCounts = Partial<Record<PlacementStatus, number>>;
 
 export interface PlacementRepository {
@@ -53,6 +59,9 @@ export interface PlacementRepository {
     placement: Placement,
     review: Review & Partial<Verdict>,
   ): Promise<PlacementSubmission>;
+  // Only a placement that is published: one never published, or taken down, is
+  // none, whoever asks.
+  findPublished(context: TransactionContext, slug: string): Promise<PublishedPlacement | undefined>;
   // The submissions of a placement within the scope, the latest first.
   submissionsOf(
     context: TransactionContext,

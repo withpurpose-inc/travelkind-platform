@@ -96,6 +96,21 @@ describe("a placement's progress", () => {
     expect(texts(page, "a")).not.toContain(editor.preview);
   });
 
+  it("leads a published placement to its public page, and no other to one", async () => {
+    found("published", [sentIn()], { slug: "records-7" });
+    const link = [...(await shown()).querySelectorAll("a")].find(
+      ({ textContent }) => textContent === words.publicPage,
+    );
+    expect(link?.getAttribute("href")).toBe("/placements/records-7");
+    for (const status of ["submitted", "archived"] as const) {
+      found(status, [sentIn()], { slug: "records-7" });
+      expect((await shown()).textContent).not.toContain(words.publicPage);
+    }
+    // Published with no address: nothing to lead to.
+    found("published");
+    expect((await shown()).textContent).not.toContain(words.publicPage);
+  });
+
   it("sets TravelKind's message apart, once there is one", async () => {
     found("changes_requested", [
       sentIn({ decision: "changes_requested", messageToHost: "Say more.\nAnd why." }),

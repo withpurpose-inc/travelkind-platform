@@ -1,7 +1,7 @@
 // Reading placements: whose, and how much of them (docs/04).
 import { describe, expect, it } from "vitest";
 import { PAGE_SIZE } from "../../src";
-import { ADMIN, HOST, idOf, organisation, OTHER_HOST, placements, VOLUNTEER } from "./memory";
+import { ADMIN, FORM, HOST, idOf, organisation, OTHER_HOST, placements, VOLUNTEER } from "./memory";
 
 const titles = (page?: { items: ReadonlyArray<{ answers: Record<string, unknown> }> }) =>
   page?.items.map(({ answers }) => answers.title);
@@ -135,5 +135,61 @@ describe("an Admin reading", () => {
     const id = await app.submittedOne();
     await expect(app.read.forReview(who, id)).resolves.toBeUndefined();
     await expect(app.read.queue(who, 1)).resolves.toBeUndefined();
+  });
+});
+
+describe("anyone reading a published placement", () => {
+  it("gets the approved answers to public fields, its number, host and when it was approved", async () => {
+    const app = placements();
+    const id = await app.drafted("Records");
+    await app.develop.save(
+      HOST,
+      app.shown(id),
+      app.sent({ title: "Records", summary: "Private." }),
+    );
+    await app.develop.submit(HOST, app.shown(id));
+    await app.review.approveAndPublish(ADMIN, app.shown(id), app.said);
+    const { slug, number } = app.current(id);
+    const found = await app.read.published(slug!, FORM);
+    expect(found).toEqual({
+      number,
+      slug,
+      answers: { title: "Records" },
+      publishedAt: app.submitted[0].decidedAt,
+      host: "Made-up Trust",
+    });
+    expect(JSON.stringify(found)).not.toContain("Private.");
+  });
+
+  it("gets what was approved, not what the Host has saved since", async () => {
+    const app = placements();
+    const id = await app.publishedOne("Approved");
+    await app.review.archive(ADMIN, app.shown(id));
+    const published = await app.publishedOne("Second");
+    // As a revision will leave it (the Host cannot save a published one yet).
+    app.saved.set(published, { ...app.current(published), answers: { title: "Edited" } });
+    const found = await app.read.published(app.current(published).slug!, FORM);
+    expect(found?.answers).toEqual({ title: "Second" });
+  });
+
+  it("gets nothing for an address that is none, a placement not yet published, or one taken down", async () => {
+    const app = placements();
+    const taken = await app.publishedOne("Taken");
+    const { slug } = app.current(taken);
+    await expect(app.read.published(slug!, FORM)).resolves.toBeDefined();
+    await app.review.archive(ADMIN, app.shown(taken));
+    await expect(app.read.published(slug!, FORM)).resolves.toBeUndefined();
+    const waiting = await app.submittedOne("Waiting");
+    await expect(
+      app.read.published(`waiting-${app.current(waiting).number}`, FORM),
+    ).resolves.toBeUndefined();
+    await expect(app.read.published("none", FORM)).resolves.toBeUndefined();
+  });
+
+  it("names no host that has no name", async () => {
+    const app = placements(organisation({ id: idOf(1), status: "active" }));
+    const id = await app.publishedOne("Nameless");
+    const found = await app.read.published(app.current(id).slug!, FORM);
+    expect(found?.host).toBeUndefined();
   });
 });

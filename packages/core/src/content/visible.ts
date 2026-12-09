@@ -29,6 +29,14 @@ const answered = (
 export const publicSections = (form: Form, answers: Answers) =>
   answered(form, answers, ({ visibility }) => visibility === "public");
 
+// Only the answers to public fields: what may leave core for a page anyone reads.
+export const publicAnswers = (form: Form, answers: Answers): Answers =>
+  Object.fromEntries(
+    publicSections(form, answers).flatMap(({ fields }) =>
+      fields.map(({ field, answer }) => [field.key, answer]),
+    ),
+  );
+
 // Everything answered, for those who review: what a visitor sees and what they
 // do not.
 export const answeredSections = (form: Form, answers: Answers) =>

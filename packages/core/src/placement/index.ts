@@ -24,6 +24,7 @@ export type {
   PlacementQuery,
   PlacementRepository,
   PlacementScope,
+  PublishedPlacement,
 } from "./repository";
 export type { PlacementRefusal, Shown } from "./change";
 export {
@@ -32,8 +33,8 @@ export {
   type SavePlacementResult,
   type SubmitPlacementResult,
 } from "./develop";
-export { reviewPlacements, type ReviewResult, type TypedReview } from "./review";
-export { tellChangesRequested } from "./tell-decided";
+export { reviewPlacements, type LinkTo, type ReviewResult, type TypedReview } from "./review";
+export { tellChangesRequested, tellPublished } from "./tell-decided";
 export { tellSubmitted, type SubmittedLinks } from "./tell-submitted";
 export { VOLUNTEER_FEE_BLOCK, volunteerFeeNote } from "./fee-note";
-export { readPlacements, type PlacementRecord } from "./read";
+export { readPlacements, type PlacementRecord, type PublicPlacement } from "./read";

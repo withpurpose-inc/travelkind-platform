@@ -26,7 +26,7 @@ export {
   VOLUNTEER,
 } from "../organisation/memory";
 
-const FORM = toForm({
+export const FORM = toForm({
   key: "placement",
   version: 2,
   sections: [
@@ -37,16 +37,26 @@ const FORM = toForm({
         {
           key: "title",
           type: "short_text",
+          visibility: "public",
           requiredFor: "placement_submission",
           wording: { label: "[Title]" },
         },
-        { key: "summary", type: "long_text", wording: { label: "[Summary]" } },
+        {
+          key: "summary",
+          type: "long_text",
+          visibility: "admin_only",
+          wording: { label: "[Summary]" },
+        },
       ],
     },
   ],
 });
 
-export const OURS = organisation({ id: idOf(1), status: "active" });
+export const OURS = organisation({
+  id: idOf(1),
+  status: "active",
+  details: { organisation_name: "Made-up Trust" },
+});
 const THEIRS = organisation({
   id: idOf(2),
   status: "active",
@@ -122,6 +132,13 @@ export function placements(...held: Organisation[]) {
       submitted[at] = reviewed;
       return reviewed;
     },
+    async findPublished(_, slug) {
+      const found = [...saved.values()].find((one) => one.slug === slug);
+      const submission = submitted.find(({ id }) => id === found?.publishedSubmissionId);
+      return found?.status === "published" && submission
+        ? { placement: found, submission }
+        : undefined;
+    },
     async submissionsOf(_, scope, placementId) {
       if (!find(scope, placementId)) return [];
       return submitted.filter((one) => one.placementId === placementId).reverse();
@@ -133,7 +150,8 @@ export function placements(...held: Organisation[]) {
   const onSubmitted = vi.fn(async () => {});
   const develop = developPlacements({ ...dependencies, form: FORM, onSubmitted });
   const onChangesRequested = vi.fn(async () => {});
-  const review = reviewPlacements({ ...dependencies, onChangesRequested });
+  const onPublished = vi.fn(async () => {});
+  const review = reviewPlacements({ ...dependencies, onChangesRequested, onPublished });
   const read = readPlacements(dependencies);
 
   const current = (id: string) => saved.get(id)!;
@@ -171,6 +189,7 @@ export function placements(...held: Organisation[]) {
     develop,
     onSubmitted,
     onChangesRequested,
+    onPublished,
     review,
     read,
     saved,

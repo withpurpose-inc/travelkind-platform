@@ -74,12 +74,20 @@ export const placementsCopy = {
         "[This placement was changed somewhere else, so it was not submitted. It is shown again: check it, then submit.]",
     },
   },
+  // A published placement, as anyone reads it.
+  public: {
+    back: "Placement search",
+    published: "Published",
+    // What a page says of itself where the placement has no summary.
+    shared: "[A professional volunteering placement with TravelKind.]",
+  },
   // Where a placement stands, and what comes next.
   progress: {
     eyebrow: "Individual placement",
     title: "Placement progress",
     intro: "Your placement status, TravelKind feedback and next action.",
     next: "What happens next",
+    publicPage: "View public page",
     message: "Message from TravelKind",
     activity: "Activity",
     stages: "[Stages]",

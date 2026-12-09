@@ -1,6 +1,5 @@
 // An Admin finds a submitted placement in the queue, reviews it, and decides
 // (docs/06, "Admin").
-import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { query } from "../../../../tools/test-database";
 import { NARROWEST } from "../../playwright.config";
@@ -10,29 +9,13 @@ import { placementsCopy } from "../../src/features/placements/copy";
 import { alert, button, expect, test } from "./account";
 import { enrolledAdmin } from "./admin";
 import { sideways, violations } from "./fixtures";
-import type { Visitor } from "./people";
-import { ANSWERS, answerAll, hostWithReadyPlacement, shot } from "./placement-steps";
+import { hostWithReadyPlacement, shot } from "./placement-steps";
+import { decide, submittedForReview } from "./placement-review-steps";
 import { database } from "./shared-state";
 
 const { queue, review, filter } = reviewCopy;
 
 const main = (page: Page) => page.getByRole("main");
-const decide = (page: Page, words: string) => button(page, words);
-
-// A Host submits a placement titled as given, and an Admin signs in.
-async function submittedForReview(page: Page, visitor: Visitor) {
-  const title = `Review ${randomBytes(3).toString("hex")}`;
-  const { email, at } = await hostWithReadyPlacement(page, visitor);
-  await answerAll(email, { ...ANSWERS, title });
-  await page.goto(`${at}/preview`);
-  await button(page, placementsCopy.preview.submit).click();
-  await expect(page).toHaveURL(at);
-  await visitor.person.signOut();
-  await visitor.person.signedOut();
-  await enrolledAdmin(page, visitor);
-  const id = at.split("/").at(-1)!;
-  return { title, id, hostEmail: email };
-}
 
 for (const scripts of [true, false]) {
   test.describe(`reviewing a placement, with scripts ${scripts ? "on" : "off"}`, () => {

@@ -50,7 +50,7 @@ describe("asking for changes", () => {
   it("tells the Host who submitted it, once, with where to read it", async () => {
     const app = placements();
     const id = await app.submittedOne();
-    await app.review.requestChanges(ADMIN, app.shown(id), app.said, "https://app.test/p");
+    await app.review.requestChanges(ADMIN, app.shown(id), app.said, () => "https://app.test/p");
     expect(app.onChangesRequested).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
       submissionId: app.submitted[0].id,
       userId: HOST.userId,
@@ -62,9 +62,10 @@ describe("asking for changes", () => {
     const app = placements();
     const id = await app.submittedOne();
     await app.review.requestChanges(ADMIN, app.shown(id), app.said);
-    await app.review.requestChanges(ADMIN, app.shown(id), { message: "", note: "" }, "https://x");
-    await app.review.saveNote(ADMIN, app.shown(id), app.said, "https://x");
-    await app.review.approveAndPublish(ADMIN, app.shown(id), app.said, "https://x");
+    const link = () => "https://x";
+    await app.review.requestChanges(ADMIN, app.shown(id), { message: "", note: "" }, link);
+    await app.review.saveNote(ADMIN, app.shown(id), app.said, link);
+    await app.review.approveAndPublish(ADMIN, app.shown(id), app.said, link);
     expect(app.onChangesRequested).not.toHaveBeenCalled();
   });
 
@@ -110,6 +111,32 @@ describe("approving and publishing", () => {
       },
     });
     expect(app.submitted[0].decision).toBe("approved");
+  });
+
+  it("tells the Host who submitted it, once, where the public page is, from the placement as published", async () => {
+    const app = placements();
+    const id = await app.submittedOne("Records");
+    await app.review.approveAndPublish(
+      ADMIN,
+      app.shown(id),
+      app.said,
+      ({ slug }) => `https://app.test/placements/${slug}`,
+    );
+    expect(app.onPublished).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      submissionId: app.submitted[0].id,
+      userId: HOST.userId,
+      link: "https://app.test/placements/records-1",
+    });
+    expect(app.onChangesRequested).not.toHaveBeenCalled();
+  });
+
+  it("tells no one without a link, or when it was refused as out of date", async () => {
+    const app = placements();
+    const id = await app.submittedOne();
+    const shown = app.shown(id);
+    await app.review.approveAndPublish(ADMIN, shown, app.said);
+    await app.review.approveAndPublish(ADMIN, shown, app.said, () => "https://x");
+    expect(app.onPublished).not.toHaveBeenCalled();
   });
 
   it("is refused from a page showing an older submission", async () => {

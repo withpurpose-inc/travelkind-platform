@@ -1,4 +1,5 @@
 // Reading placements, each as far as the person may (docs/04).
+import { publicAnswers, type Answers, type Form } from "../content";
 import type { Actor } from "../identity";
 import {
   pageQuery,
@@ -18,6 +19,17 @@ type Dependencies = Readonly<{
   transaction: Transaction;
   placements: PlacementRepository;
   organisations: Organisations;
+}>;
+
+// What anyone may be shown of a published placement: the approved answers to
+// public fields, and nothing else of the record.
+export type PublicPlacement = Readonly<{
+  number: number;
+  slug: string;
+  answers: Answers;
+  publishedAt?: Date;
+  // The organisation's name, when it has one.
+  host?: string;
 }>;
 
 export type PlacementRecord = Readonly<{
@@ -76,6 +88,23 @@ export function readPlacements({ transaction, placements, organisations }: Depen
     });
 
   return {
+    // The form is what says which answers are public.
+    published: (address: string, form: Form) =>
+      transaction.run(async (context): Promise<PublicPlacement | undefined> => {
+        const found = await placements.findPublished(context, address);
+        const slug = found?.placement.slug;
+        if (!found || !slug) return undefined;
+        const { placement, submission } = found;
+        const [held] = await organisations.findMany(context, [placement.organisationId]);
+        const name = held?.details.organisation_name;
+        return {
+          number: placement.number,
+          slug,
+          answers: publicAnswers(form, submission.answers),
+          publishedAt: submission.decidedAt,
+          host: typeof name === "string" ? name : undefined,
+        };
+      }),
     own: (actor: Actor | undefined, id: string) => record(actor, "host", id),
     forReview: (actor: Actor | undefined, id: string) => record(actor, "admin", id),
     listOwn: (actor: Actor | undefined, page: number) => list(actor, "host", page),

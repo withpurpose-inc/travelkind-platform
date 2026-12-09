@@ -27,6 +27,8 @@ export const routes = {
   adminNotifications: "/admin/notifications",
   adminConditions: "/admin/settings/conditions",
   adminFormWording: "/admin/settings/content/organisation",
+  // One published placement, by the address that stands for `[slug]`.
+  placement: "/placements/[slug]",
   hostPlacements: "/host/placements",
   // One placement, by the ID that stands for `[id]`.
   hostPlacement: "/host/placements/[id]",
@@ -44,6 +46,10 @@ const withId = (route: string) => (id: string) => route.replace("[id]", id);
 
 // The address of one organisation, which Admin reads.
 export const organisationAt = withId(routes.adminOrganisation);
+
+// A published placement, as anyone reads it.
+export const publicPlacementAt = (slug: string) =>
+  routes.placement.replace("[slug]", encodeURIComponent(slug));
 
 // A placement's status, its editor and what a volunteer would see of it.
 export const placementAt = withId(routes.hostPlacement);

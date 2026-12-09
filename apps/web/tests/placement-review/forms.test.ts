@@ -45,7 +45,7 @@ describe("deciding on a placement", () => {
         ADMIN,
         { id: "p1", recordVersion: 4 },
         { message: "Public.", note: "Private." },
-        LINK,
+        expect.any(Function),
       );
       const others = [review.saveNote, review.requestChanges, review.approveAndPublish].filter(
         (one) => one !== ask,
@@ -53,6 +53,19 @@ describe("deciding on a placement", () => {
       for (const other of others) expect(other).not.toHaveBeenCalled();
     },
   );
+
+  it("tells the Host to read the message on the status page, and where it was published, to the public page", async () => {
+    review.requestChanges.mockResolvedValue({ outcome: "reviewed" });
+    review.approveAndPublish.mockResolvedValue({ outcome: "reviewed" });
+    await decide(sent({ "tk.intent": "changes" }));
+    await decide(sent({ "tk.intent": "approve" }));
+    const [, , , changes] = review.requestChanges.mock.calls[0];
+    const [, , , approved] = review.approveAndPublish.mock.calls[0];
+    expect(changes({ slug: "kept-1" })).toBe(LINK);
+    expect(approved({ slug: "records-1" })).toBe("http://localhost:3000/placements/records-1");
+    // No public page to point to: the status page.
+    expect(approved({})).toBe(LINK);
+  });
 
   it("shows the page afresh after a decision, and says a note was kept only of a note", async () => {
     review.saveNote.mockResolvedValue({ outcome: "reviewed" });

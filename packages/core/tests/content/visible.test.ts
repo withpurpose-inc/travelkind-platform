@@ -1,6 +1,6 @@
 // What of a filled form is shown, to anyone and to those who review.
 import { describe, expect, it } from "vitest";
-import { answeredSections, publicSections, toForm } from "../../src";
+import { answeredSections, publicAnswers, publicSections, toForm } from "../../src";
 
 const field = (key: string, visibility?: "public" | "admin_only") => ({
   key,
@@ -62,5 +62,20 @@ describe("what is shown to those who review", () => {
 
   it("is nothing when nothing is answered", () => {
     expect(answeredSections(form, {})).toEqual([]);
+  });
+});
+
+describe("the answers a page may be given", () => {
+  it("are those to public fields alone, by field key", () => {
+    expect(
+      publicAnswers(form, { title: "A", unsaid: "Hidden", note: "Hidden", place: "There" }),
+    ).toEqual({
+      title: "A",
+      place: "There",
+    });
+  });
+
+  it("are none when only what is private is answered", () => {
+    expect(publicAnswers(form, { unsaid: "Hidden", note: "Hidden" })).toEqual({});
   });
 });

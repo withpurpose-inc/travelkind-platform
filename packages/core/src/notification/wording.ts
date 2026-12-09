@@ -14,6 +14,7 @@ const DESCRIPTIONS: Readonly<Record<NotificationEvent, string>> = {
   "host.activated": "the email after the Host conditions are signed",
   "placement.submitted": "the email after a placement is submitted for review",
   "placement.changes_requested": "the email that tells a Host what TravelKind asked to change",
+  "placement.published": "the email that tells a Host that a placement is public",
   "system.test_email": "the operator's test email",
 };
 

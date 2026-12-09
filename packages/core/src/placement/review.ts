@@ -53,9 +53,15 @@ function readReview(typed: TypedReview, needsMessage: boolean) {
 
 type Dependencies = ChangeDependencies &
   Readonly<{
-    // Told that changes were asked for, as part of asking.
-    onChangesRequested?: (context: TransactionContext, decided: Decided) => Promise<void>;
+    // Told that changes were asked for, or that it was published, as part of deciding.
+    onChangesRequested?: Tell;
+    onPublished?: Tell;
   }>;
+
+type Tell = (context: TransactionContext, decided: Decided) => Promise<void>;
+
+// Where a message leads, from the placement as it is after the decision.
+export type LinkTo = (placement: Placement) => string;
 
 type Decision = Readonly<{
   action: PlacementAction;
@@ -65,7 +71,11 @@ type Decision = Readonly<{
 }>;
 
 export function reviewPlacements(dependencies: Dependencies) {
-  const { placements, onChangesRequested } = dependencies;
+  const { placements, onChangesRequested, onPublished } = dependencies;
+  const tells: Partial<Record<PlacementAction, Tell>> = {
+    request_changes: onChangesRequested,
+    publish: onPublished,
+  };
   const admin = {
     role: "admin" as const,
     within: (_: TransactionContext, actor: Actor) => asAdmin(actor),
@@ -77,8 +87,8 @@ export function reviewPlacements(dependencies: Dependencies) {
       actor: Actor | undefined,
       shown: Shown,
       typed: TypedReview,
-      // Where the message to the Host leads, where there is one.
-      link?: string,
+      // Where the message to the Host leads: left out, none is sent.
+      linkTo?: LinkTo,
     ): Promise<ReviewResult> =>
       changePlacement<Made>(dependencies, {
         ...admin,
@@ -93,11 +103,12 @@ export function reviewPlacements(dependencies: Dependencies) {
             ...verdict?.(by.userId),
           });
           const placement = await write(then?.(found, reviewed));
-          if (action === "request_changes" && onChangesRequested && link) {
-            await onChangesRequested(context, {
+          const tell = tells[action];
+          if (tell && linkTo) {
+            await tell(context, {
               submissionId: reviewed.id,
               userId: reviewed.submittedBy,
-              link,
+              link: linkTo(placement),
             });
           }
           return { outcome: "reviewed", placement };

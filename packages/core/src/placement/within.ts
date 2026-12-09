@@ -5,7 +5,7 @@ import type { TransactionContext } from "../ports";
 import { mayReviewPlacements } from "./policy";
 import type { PlacementScope } from "./repository";
 
-export type Organisations = Pick<OrganisationRepository, "ofMember">;
+export type Organisations = Pick<OrganisationRepository, "ofMember" | "findMany">;
 
 export type Within = Readonly<{ scope: PlacementScope }>;
 
