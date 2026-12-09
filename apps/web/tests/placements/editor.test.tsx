@@ -89,6 +89,30 @@ describe("developing a placement", () => {
     },
   );
 
+  it("keeps the way to the preview in reach while it can be changed, saying what it shows", async () => {
+    found("draft", []);
+    const page = await shown();
+    const link = [...page.querySelectorAll("a")].find((each) =>
+      each.textContent?.includes(editor.preview),
+    );
+    expect(link?.getAttribute("href")).toBe("/host/placements/p1/preview");
+    const hint = link!.parentElement!.querySelector("p")!;
+    expect(hint.textContent).toContain(editor.previewHint);
+    // The warning about typing is there to be shown when a section holds some.
+    expect(hint.querySelector("span")?.textContent).toContain(editor.previewUnsaved);
+    expect(hint.querySelector("span")?.className).toContain(
+      "group-has-[[data-unsaved]]/editor:inline",
+    );
+  });
+
+  it.each(["submitted", "published"] as const)(
+    "has no preview link on a %s placement",
+    async (status) => {
+      found(status);
+      expect(texts(await shown(), "a")).not.toContain(editor.preview);
+    },
+  );
+
   it("is no page for a placement that is not the Host's", async () => {
     services.placements.own.mockResolvedValue(undefined);
     await expect(shown()).rejects.toThrow("no such page");

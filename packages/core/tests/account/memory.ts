@@ -139,6 +139,11 @@ export function inMemory(...people: Person[]) {
       handles.stateOf(context);
       return roles.get(id) ?? [];
     },
+    async holding(context, role) {
+      handles.stateOf(context);
+      const held = [...saved.values()];
+      return held.filter((user) => roles.get(user.id)?.includes(role));
+    },
     async anyoneHolds(context, role) {
       handles.stateOf(context);
       return [...roles.values()].some((held) => held.includes(role));

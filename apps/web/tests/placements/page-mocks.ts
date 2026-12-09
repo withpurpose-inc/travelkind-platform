@@ -4,7 +4,13 @@ import { vi } from "vitest";
 
 const services = vi.hoisted(() => ({
   organisations: { own: vi.fn(), signature: vi.fn() },
-  placements: { own: vi.fn(), countOwn: vi.fn(), listOwn: vi.fn() },
+  placements: {
+    own: vi.fn(),
+    countOwn: vi.fn(),
+    listOwn: vi.fn(),
+    feeNote: vi.fn(),
+    submit: vi.fn(),
+  },
   wording: { form: vi.fn() },
 }));
 vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);

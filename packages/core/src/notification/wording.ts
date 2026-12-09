@@ -12,6 +12,7 @@ const DESCRIPTIONS: Readonly<Record<NotificationEvent, string>> = {
   "admin.invited": "the email that invites an Admin",
   "organisation.details_completed": "the email after organisation details are completed",
   "host.activated": "the email after the Host conditions are signed",
+  "placement.submitted": "the email after a placement is submitted for review",
   "system.test_email": "the operator's test email",
 };
 

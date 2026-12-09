@@ -8,18 +8,13 @@ import {
 } from "@travelkind/db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "../../../../tools/test-app";
+import { requiredAnswers } from "../../../../tools/required-answers";
 import { query } from "../../../../tools/test-database";
 import { createServices, loadConfig, type Services } from "../../src";
 
 const form = currentForm("placement");
 const sections = form.sections.map(({ key }) => key);
-// Every field submission needs, answered whatever its type.
-const entries = Object.fromEntries(
-  form.sections
-    .flatMap(({ fields }) => fields)
-    .filter(({ requiredFor }) => requiredFor === "placement_submission")
-    .map(({ key, options }) => [key, options?.[0].key ?? `Made-up ${key}`]),
-);
+const entries = requiredAnswers(form);
 const sent = (changes: Record<string, string> = {}) => ({
   version: form.version,
   sections,
@@ -56,6 +51,7 @@ async function people() {
     host = await person("host", "host_member", true);
     otherHost = await person("other", "host_member", true);
     admin = await person("admin", "admin");
+    await database.transaction.run((context) => users.grantRole(context, admin.userId, "admin"));
   } finally {
     await database.close();
   }
@@ -214,6 +210,38 @@ describe("a placement through the services", () => {
       ["One", "Two"].map((title) => services.placements.save(host, page, sent({ title }))),
     );
     expect(results.map(({ outcome }) => outcome).sort()).toEqual(["saved", "stale"]);
+  });
+
+  it("tells the Host and the Admin of a submission, with the sending jobs", async () => {
+    const { id } = await create();
+    await services.placements.save(host, await shown(id), sent());
+    const links = { host_member: "https://app.test/host", admin: "https://app.test/admin" };
+    await services.placements.submit(host, await shown(id), links);
+    await expect(
+      rows(
+        `SELECT recipient_email, role, purpose, data->>'link' AS link FROM notification
+         WHERE event_type = 'placement.submitted' ORDER BY recipient_email`,
+      ),
+    ).resolves.toEqual([
+      {
+        recipient_email: "admin@example.test",
+        role: "admin",
+        purpose: "action",
+        link: links.admin,
+      },
+      {
+        recipient_email: "host@example.test",
+        role: "host_member",
+        purpose: "information",
+        link: links.host_member,
+      },
+    ]);
+  });
+
+  it("reads the fee note as written, or as a database starts with it", async () => {
+    await expect(services.placements.feeNote()).resolves.toContain("TravelKind to supply");
+    await rows(`UPDATE content_block SET body = 'Written' WHERE key = 'placement.volunteer_fee'`);
+    await expect(services.placements.feeNote()).resolves.toBe("Written");
   });
 
   it("keeps one submission of two sent at once", async () => {

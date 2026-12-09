@@ -44,6 +44,7 @@ vi.mock("@/server/services", () => ({
     },
     placements: {
       countOwn: async () => ({}),
+      feeNote: async () => "Made-up fee words.",
       listOwn: async () => ({ items: [], page: 1, hasMore: false }),
       own: async () => ({
         placement: {
@@ -89,6 +90,8 @@ const HEADINGS: Readonly<Record<string, string>> = {
   [routes.host]: AREAS.host_member.heading,
   [routes.volunteer]: AREAS.volunteer.heading,
   [routes.adminOrganisation]: "Named Trust",
+  // Headed by the placement, which has no title yet.
+  [routes.hostPlacementPreview]: placementsCopy.untitled,
 };
 
 // What a page that is not the start of its area is titled.
@@ -98,7 +101,9 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.hostReview]: organisationCopy.review.title,
   [routes.hostSign]: conditionsCopy.sign.title,
   [routes.hostPlacements]: placementsCopy.title,
+  [routes.hostPlacement]: placementsCopy.progress.title,
   [routes.hostPlacementEdit]: placementsCopy.editor.title,
+  [routes.hostPlacementPreview]: placementsCopy.preview.eyebrow,
   [routes.adminConditions]: conditionsCopy.admin.title,
   [routes.adminFormWording]: wordingCopy.title,
   [routes.adminOrganisations]: directoryCopy.organisations.title,

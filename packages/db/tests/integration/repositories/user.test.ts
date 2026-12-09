@@ -187,6 +187,24 @@ describe("roles", () => {
   });
 });
 
+describe("everyone who holds a role", () => {
+  const holding = (role: (typeof ROLES)[number]) =>
+    database.run((context) => users.holding(context, role));
+
+  it("is each of them once, whatever else they hold, and nobody else", async () => {
+    const first = await addOne();
+    const second = await addOne({ email: "second@example.test" });
+    await addOne({ email: "neither@example.test" });
+    await grant(first.id, "admin");
+    await grant(first.id, "host_member");
+    await grant(second.id, "admin");
+    const found = await holding("admin");
+    expect(found.map(({ id }) => id).sort()).toEqual([first.id, second.id].sort());
+    expect(found.map(({ email }) => email)).toContain("second@example.test");
+    await expect(holding("volunteer")).resolves.toEqual([]);
+  });
+});
+
 describe("setting a user's name", () => {
   const setName = (read: Parameters<typeof users.setName>[1], name?: string) =>
     database.run((context) => users.setName(context, read, name));

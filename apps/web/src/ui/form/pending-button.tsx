@@ -18,6 +18,8 @@ type Props = Readonly<{
   value?: string;
   // What it is called, where its words alone do not say which it is.
   label?: string;
+  // Not yet to be sent, whatever the form is doing.
+  disabled?: boolean;
 }>;
 
 export function PendingButton({
@@ -28,6 +30,7 @@ export function PendingButton({
   name,
   value,
   label,
+  disabled = false,
 }: Props) {
   const { pending } = useFormStatus();
   return (
@@ -37,7 +40,7 @@ export function PendingButton({
       value={value}
       // On its way it is called by what it says, so that this is heard.
       aria-label={pending ? undefined : label}
-      disabled={pending}
+      disabled={pending || disabled}
       className={className}
     >
       <span className="inline-flex items-center gap-2">

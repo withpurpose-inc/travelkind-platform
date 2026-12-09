@@ -1,10 +1,11 @@
 // Seeding a real database, and the command a developer or a deployment runs to do
 // it (docs/07, M0).
-import { currentForm, defaultEmailBlocks, statusFor, type Answers } from "@travelkind/core";
+import { currentForm, statusFor, type Answers } from "@travelkind/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "../../../../tools/test-app";
 import { connectionsLeft, query } from "../../../../tools/test-database";
 import { createServices, loadConfig, seedDatabase } from "../../src";
+import { startingBlocks } from "../../src/config/publish-content";
 
 let app: Awaited<ReturnType<typeof createTestApp>>;
 
@@ -83,7 +84,7 @@ describe("a seeded database", () => {
        UNION ALL SELECT label FROM content_override`,
     );
     // The release step's wording, and the seed's block and override.
-    expect(words).toHaveLength(defaultEmailBlocks().length + 2);
+    expect(words).toHaveLength(startingBlocks().length + 2);
     for (const { words: each } of words) expect(each).toMatch(/^\[.*TravelKind to supply.*\]$/);
     const sent = await query<{ recipient_email: string }>(
       app.url,

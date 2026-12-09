@@ -26,7 +26,9 @@ export const routes = {
   adminFormWording: "/admin/settings/content/organisation",
   hostPlacements: "/host/placements",
   // One placement, by the ID that stands for `[id]`.
+  hostPlacement: "/host/placements/[id]",
   hostPlacementEdit: "/host/placements/[id]/edit",
+  hostPlacementPreview: "/host/placements/[id]/preview",
   hostOrganisation: "/host/organisation",
   hostSign: "/host/organisation/sign",
   hostReview: "/host/organisation/review",
@@ -35,10 +37,15 @@ export const routes = {
   privacy: "/privacy",
 } as const;
 
-// The address of one organisation, which Admin reads.
-export const organisationAt = (id: string) => routes.adminOrganisation.replace("[id]", id);
+const withId = (route: string) => (id: string) => route.replace("[id]", id);
 
-export const placementEditAt = (id: string) => routes.hostPlacementEdit.replace("[id]", id);
+// The address of one organisation, which Admin reads.
+export const organisationAt = withId(routes.adminOrganisation);
+
+// A placement's status, its editor and what a volunteer would see of it.
+export const placementAt = withId(routes.hostPlacement);
+export const placementEditAt = withId(routes.hostPlacementEdit);
+export const placementPreviewAt = withId(routes.hostPlacementPreview);
 
 // Where Host sign-up begins: the sign-up page with the Host role chosen.
 export const hostSignUp = `${routes.signUp}?role=host`;

@@ -43,17 +43,25 @@ describe("the list of placements", () => {
     expect(page.textContent).toContain(`${placementsCopy.changed} 2 Jan 2030`);
     const { actions } = placementsCopy;
     const ways = [...page.querySelectorAll("main li a, ul.grid li a")];
-    expect(ways.map((link) => link.firstChild?.textContent)).toEqual([
-      actions.continue,
-      actions.view,
-      actions.view,
-      actions.revise,
-      actions.view,
-      actions.view,
-    ]);
-    expect(ways[0].getAttribute("href")).toBe("/host/placements/p0/edit");
+    // Each has its one thing to do, and the way to where it stands.
+    expect(ways.map((link) => link.firstChild?.textContent)).toEqual(
+      [
+        actions.continue,
+        actions.viewSubmitted,
+        actions.viewSubmitted,
+        actions.revise,
+        actions.view,
+        actions.view,
+      ].flatMap((main) => [main, actions.status]),
+    );
+    expect(ways.map((link) => link.getAttribute("href"))).toEqual(
+      ["edit", "preview", "preview", "edit", "preview", "preview"].flatMap((way, at) => [
+        `/host/placements/p${at}/${way}`,
+        `/host/placements/p${at}`,
+      ]),
+    );
     // Told apart where the words are the same.
-    expect(ways[1].textContent).toContain("PLC-002 · Made-up placement");
+    expect(ways[2].textContent).toContain("PLC-002 · Made-up placement");
     // The sidebar counts them.
     expect(texts(page, 'nav a[href="/host/placements"]')).toEqual([`${placementsCopy.link}5`]);
   });

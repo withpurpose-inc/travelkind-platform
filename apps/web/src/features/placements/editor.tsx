@@ -5,10 +5,13 @@ import { FormReview } from "@/features/forms/form-review";
 import { FormSections } from "@/features/forms/form-sections";
 import { SectionRail } from "@/features/forms/section-rail";
 import type { SectionAction } from "@/features/forms/state";
-import { routes } from "@/features/site/routes";
+import { placementPreviewAt, routes } from "@/features/site/routes";
 import { AsideLayout } from "@/ui/aside-layout";
 import { BackLink } from "@/ui/back-link";
 import { formatMoment } from "@/ui/day";
+import { ACTION_STYLE } from "@/ui/action-style";
+import { PageLink } from "@/ui/page-link";
+import { StickyActionBar } from "@/ui/sticky-action-bar";
 import { Card } from "@/ui/workspace/card";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { placementsCopy } from "./copy";
@@ -72,14 +75,34 @@ export function PlacementEditor({ form, record, action, sendingLabel }: Props) {
         </div>
       )}
       {editable ? (
-        <FormSections
-          form={form}
-          answers={placement.answers}
-          stage={STAGE}
-          recordVersion={placement.version}
-          action={action}
-          sendingLabel={sendingLabel}
-        />
+        <div className="group/editor">
+          <FormSections
+            form={form}
+            answers={placement.answers}
+            stage={STAGE}
+            recordVersion={placement.version}
+            action={action}
+            sendingLabel={sendingLabel}
+          />
+          <StickyActionBar>
+            <PageLink
+              href={placementPreviewAt(placement.id)}
+              prefetch={false}
+              className={`${ACTION_STYLE} shrink-0`}
+            >
+              <span>{editor.preview}</span>
+              <span aria-hidden="true">→</span>
+            </PageLink>
+            <p className="min-w-0 flex-1 basis-56 text-caption">
+              {editor.previewHint}
+              {/* Shown while any section holds typing that is not saved. */}
+              <span className="hidden font-semibold group-has-[[data-unsaved]]/editor:inline">
+                {" "}
+                {editor.previewUnsaved}
+              </span>
+            </p>
+          </StickyActionBar>
+        </div>
       ) : (
         <>
           <p className="mb-6 text-small font-semibold">{editor.readOnly}</p>

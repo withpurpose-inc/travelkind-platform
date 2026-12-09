@@ -35,6 +35,7 @@ export const NOTIFICATION_RULES = {
   "admin.invited": { to: { admin: "action" }, carries: "link", signsIn: true },
   "organisation.details_completed": { to: { host_member: "information" }, carries: "link" },
   "host.activated": { to: { host_member: "information" }, carries: "link" },
+  "placement.submitted": { to: { host_member: "information", admin: "action" }, carries: "link" },
   // An operator's check that mail is delivered (docs/02, ADR-08).
   "system.test_email": { to: { admin: "information" } },
 } as const satisfies Readonly<Record<string, Rule>>;

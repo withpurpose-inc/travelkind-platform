@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The parts a workspace's pages are made of: tables, lists, what is told once
 // something is done, parts that open, journeys, progress and the way between pages.
-import { useState } from "react";
+import { act, useState } from "react";
 import { describe, expect, it } from "vitest";
 import { DetailsList } from "@/ui/details-list";
 import { DoneMessage } from "@/ui/form/done";
@@ -10,7 +10,7 @@ import { DataTable } from "@/ui/workspace/data-table";
 import { Disclosure } from "@/ui/disclosure";
 import { Progress } from "@/ui/workspace/progress";
 import { Steps } from "@/ui/steps";
-import { click, render, texts } from "../site/render";
+import { click, render, texts, visit } from "../site/render";
 
 describe("a table of records", () => {
   const table = () =>
@@ -107,6 +107,42 @@ describe("a part that opens", () => {
     expect(texts(page, "summary span:not([aria-hidden])")).toEqual(["Section one"]);
     expect(page.querySelector("summary [aria-hidden=true]")).not.toBeNull();
     expect(page.querySelector("details #within")).not.toBeNull();
+  });
+});
+
+describe("a part that the address names", () => {
+  const draw = () =>
+    render(
+      <>
+        <Disclosure id="section-one" summary="One">
+          <p>within</p>
+        </Disclosure>
+        <Disclosure id="section-two" summary="Two">
+          <p>within</p>
+        </Disclosure>
+      </>,
+    );
+  const opened = (page: ParentNode) =>
+    [...page.querySelectorAll("details")].map((each) => each.open);
+
+  it("is open, and the others are not", async () => {
+    visit("http://localhost/host#section-two");
+    expect(opened(await draw())).toEqual([false, true]);
+  });
+
+  it("is shut when the address names none of them", async () => {
+    visit("http://localhost/host#elsewhere");
+    expect(opened(await draw())).toEqual([false, false]);
+  });
+
+  it("opens when the address comes to name it, and stays open when it names another", async () => {
+    visit("http://localhost/host");
+    const page = await draw();
+    await act(async () => {
+      window.location.hash = "#section-one";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(opened(page)).toEqual([true, false]);
   });
 });
 

@@ -1,6 +1,6 @@
 // People and the roles they hold (docs/03 §1).
 import { normaliseEmail, ROLES, type User, type UserRepository } from "@travelkind/core";
-import { eq, sql, type SQL } from "drizzle-orm";
+import { eq, getTableColumns, sql, type SQL } from "drizzle-orm";
 import { user, userRole } from "../schema/identity";
 import { sessionOf, type Session } from "../transaction";
 import { updateVersioned } from "../versioned-update";
@@ -61,6 +61,15 @@ export const createUserRepository = (): UserRepository => ({
       .from(userRole)
       .where(eq(userRole.userId, userId));
     return ROLES.filter((role) => held.some((one) => one.role === role));
+  },
+  async holding(context, role) {
+    const rows = await sessionOf(context)
+      .select(getTableColumns(user))
+      .from(user)
+      .innerJoin(userRole, eq(userRole.userId, user.id))
+      .where(eq(userRole.role, role))
+      .orderBy(user.id);
+    return rows.map(toUser);
   },
   async anyoneHolds(context, role) {
     const [held] = await sessionOf(context)

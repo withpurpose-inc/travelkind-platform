@@ -1,7 +1,7 @@
 // The release step that gives a database its starting wording and the form
 // versions: as a function, and as the command a release runs (built before the
 // tests start).
-import { currentForm, currentForms, defaultEmailBlocks } from "@travelkind/core";
+import { currentForm, currentForms } from "@travelkind/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   createTestDatabase,
@@ -9,7 +9,7 @@ import {
   query,
   type TestDatabase,
 } from "../../../../../tools/test-database";
-import { publishContent } from "../../../src/config/publish-content";
+import { publishContent, startingBlocks } from "../../../src/config/publish-content";
 import { failsWithoutADatabase, releaseCommand } from "./release-command";
 
 const publish = releaseCommand("publish-content.js");
@@ -28,7 +28,7 @@ const wording = () =>
   );
 const versions = async () => (await query(server.url, "SELECT id FROM content_history")).length;
 
-const DEFAULTS = [...defaultEmailBlocks()].sort((one, two) => one.key.localeCompare(two.key));
+const DEFAULTS = startingBlocks().sort((one, two) => one.key.localeCompare(two.key));
 
 describe("publishing the starting wording", () => {
   it("adds every block the database does not hold", async () => {

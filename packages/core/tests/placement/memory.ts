@@ -13,6 +13,7 @@ import {
   type PlacementScope,
   type PlacementSubmission,
 } from "../../src";
+import { vi } from "vitest";
 import { ADMIN, HOST, idOf, inMemory, organisation, OTHER_HOST } from "../organisation/memory";
 
 export {
@@ -129,7 +130,8 @@ export function placements(...held: Organisation[]) {
 
   const { transaction, organisations, audit } = base;
   const dependencies = { transaction, placements: repository, organisations, audit };
-  const develop = developPlacements({ ...dependencies, form: FORM });
+  const onSubmitted = vi.fn(async () => {});
+  const develop = developPlacements({ ...dependencies, form: FORM, onSubmitted });
   const review = reviewPlacements(dependencies);
   const read = readPlacements(dependencies);
 
@@ -166,6 +168,7 @@ export function placements(...held: Organisation[]) {
     ...base,
     repository,
     develop,
+    onSubmitted,
     review,
     read,
     saved,

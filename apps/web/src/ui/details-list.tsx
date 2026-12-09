@@ -3,9 +3,15 @@ import type { ReactNode } from "react";
 
 type Detail = Readonly<{ term: string; value: ReactNode }>;
 
-export function DetailsList({ details }: Readonly<{ details: ReadonlyArray<Detail> }>) {
+type Props = Readonly<{
+  details: ReadonlyArray<Detail>;
+  // One to a line, for answers that are paragraphs rather than a few words.
+  stacked?: boolean;
+}>;
+
+export function DetailsList({ details, stacked = false }: Props) {
   return (
-    <dl className="grid gap-x-8 gap-y-5 wide:grid-cols-2">
+    <dl className={`grid gap-x-8 gap-y-5 ${stacked ? "" : "wide:grid-cols-2"}`}>
       {details.map(({ term, value }, at) => (
         // Two questions may be worded alike, and the list is never reordered.
         <div key={at} className="min-w-0">

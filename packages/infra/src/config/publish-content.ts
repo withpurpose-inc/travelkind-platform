@@ -6,6 +6,7 @@ import {
   defaultEmailBlocks,
   publishForms,
   recomputeStatuses,
+  VOLUNTEER_FEE_BLOCK,
   type Form,
 } from "@travelkind/core";
 import {
@@ -15,6 +16,9 @@ import {
   createFormRepository,
   createOrganisationRepository,
 } from "@travelkind/db";
+
+// Every block a database starts with: the emails' and the placement fee note.
+export const startingBlocks = () => [...defaultEmailBlocks(), VOLUNTEER_FEE_BLOCK];
 
 // It is all one transaction, which needs one connection.
 const CONNECTIONS = 1;
@@ -29,7 +33,7 @@ export async function publishContent(url: string, forms: ReadonlyArray<Form> = c
   try {
     return await database.transaction.run(async (context) => {
       let blocks = 0;
-      for (const block of defaultEmailBlocks()) {
+      for (const block of startingBlocks()) {
         if (await content.addDefault(context, block)) blocks += 1;
       }
       const published = await publishForms(createFormRepository(), context, forms);

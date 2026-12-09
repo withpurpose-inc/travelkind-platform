@@ -33,4 +33,6 @@ export {
   type SubmitPlacementResult,
 } from "./develop";
 export { reviewPlacements, type ReviewResult, type TypedReview } from "./review";
+export { tellSubmitted, type SubmittedLinks } from "./tell-submitted";
+export { VOLUNTEER_FEE_BLOCK, volunteerFeeNote } from "./fee-note";
 export { readPlacements, type PlacementRecord } from "./read";

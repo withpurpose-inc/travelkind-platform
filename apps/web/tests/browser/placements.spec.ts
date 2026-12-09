@@ -1,13 +1,13 @@
 // An active Host starts a placement, fills it in, and finds it again
 // (docs/06, "Host").
-import type { Page, TestInfo } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { currentForm } from "@travelkind/core";
 import { NARROWEST } from "../../playwright.config";
 import { formsCopy } from "../../src/features/forms/copy";
 import { placementsCopy } from "../../src/features/placements/copy";
 import { alert, button, expect, test } from "./account";
 import { sideways, violations } from "./fixtures";
-import { activeHost, PLACEMENT_ADDRESS, submitAll } from "./placement-steps";
+import { activeHost, PLACEMENT_ADDRESS, shot, submitAll } from "./placement-steps";
 import { join } from "./people";
 
 const { editor } = placementsCopy;
@@ -16,12 +16,6 @@ const { sections } = currentForm("placement");
 const visible = (page: Page) => page.getByRole("main").locator("details:visible");
 const first = (page: Page) => visible(page).first();
 const titleBox = (page: Page) => first(page).getByRole("textbox").first();
-
-const shot = async (page: Page, info: TestInfo, name: string) =>
-  info.attach(name, {
-    body: await page.screenshot({ fullPage: true }),
-    contentType: "image/png",
-  });
 
 // Starts one from the dashboard's next action.
 async function start(page: Page) {

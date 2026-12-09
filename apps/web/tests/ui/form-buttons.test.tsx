@@ -11,10 +11,10 @@ vi.mock("react-dom", async (actual) => ({
   useFormStatus: status,
 }));
 
-const button = async (pending: boolean) => {
+const button = async (pending: boolean, disabled = false) => {
   status.mockReturnValue({ pending });
   const page = await render(
-    <PendingButton className="x" pendingLabel="Sending">
+    <PendingButton className="x" pendingLabel="Sending" disabled={disabled}>
       Send
     </PendingButton>,
   );
@@ -29,6 +29,12 @@ describe("a form's button", () => {
     expect(shown.textContent).toBe("Send");
     expect(shown.disabled).toBe(false);
     expect(shown.querySelector(".animate-spin")).toBeNull();
+  });
+
+  it("can be held back, and then says its own words and is not sent", async () => {
+    const shown = await button(false, true);
+    expect(shown.textContent).toBe("Send");
+    expect(shown.disabled).toBe(true);
   });
 
   it("says it is on its way, shows so, and takes no second sending", async () => {

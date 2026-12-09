@@ -3,7 +3,8 @@
 "use server";
 
 import type { SectionFormState } from "@/features/forms/state";
-import { startPlacement, submitPlacementSection } from "@/server/placement-forms";
+import type { SubmitState } from "@/features/placements/submit-state";
+import { startPlacement, submitPlacement, submitPlacementSection } from "@/server/placement-forms";
 
 export async function createPlacement(): Promise<void> {
   await startPlacement();
@@ -15,4 +16,12 @@ export async function savePlacementSection(
   form: FormData,
 ): Promise<SectionFormState> {
   return submitPlacementSection(id, form);
+}
+
+export async function sendPlacement(
+  id: string,
+  _: SubmitState,
+  form: FormData,
+): Promise<SubmitState> {
+  return submitPlacement(id, form);
 }

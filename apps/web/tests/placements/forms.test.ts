@@ -1,11 +1,17 @@
 // What a Host's placement forms do when they are sent.
 import { cache, guard } from "../server-action-mocks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createPlacement, savePlacementSection } from "@/app/host/placements/actions";
+import {
+  createPlacement,
+  savePlacementSection,
+  sendPlacement,
+} from "@/app/host/placements/actions";
 import { formWith } from "../form-data";
 
-const placements = vi.hoisted(() => ({ create: vi.fn(), save: vi.fn() }));
-vi.mock("@/server/services", () => ({ getServices: () => ({ placements }) }));
+const placements = vi.hoisted(() => ({ create: vi.fn(), save: vi.fn(), submit: vi.fn() }));
+vi.mock("@/server/services", () => ({
+  getServices: () => ({ placements, app: { url: "http://localhost:3000" } }),
+}));
 
 const HOST = { userId: "u1", roles: ["host_member"], emailVerified: true };
 const sent = (more: Record<string, string> = {}) =>
@@ -88,5 +94,45 @@ describe("saving a section", () => {
   it.each(["none", "denied"])("is no page when the answer is %s", async (outcome) => {
     placements.save.mockResolvedValue({ outcome });
     await expect(savePlacementSection("p1", {}, sent())).rejects.toThrow("no such page");
+  });
+});
+
+describe("sending a placement to TravelKind", () => {
+  const LINKS = {
+    host_member: "http://localhost:3000/host/placements/p1",
+    admin: "http://localhost:3000/admin",
+  };
+  const send = (form = formWith({ "tk.record_version": "4" })) => sendPlacement("p1", {}, form);
+
+  it("sends it as the Host signed in, as it was shown, with where each person is led", async () => {
+    placements.submit.mockResolvedValue({ outcome: "submitted" });
+    await expect(send()).rejects.toThrow("redirected to /host/placements/p1");
+    expect(guard.requireRole).toHaveBeenCalledWith("host_member", "/host/placements/p1/preview");
+    expect(placements.submit).toHaveBeenCalledWith(HOST, { id: "p1", recordVersion: 4 }, LINKS);
+  });
+
+  it("names no version when the form says none", async () => {
+    placements.submit.mockResolvedValue({ outcome: "stale" });
+    await send(formWith({ "tk.record_version": "x" }));
+    expect(placements.submit.mock.calls[0][1]).toEqual({ id: "p1", recordVersion: 0 });
+  });
+
+  it("leads to where it stands when it was sent already", async () => {
+    placements.submit.mockResolvedValue({ outcome: "locked" });
+    await expect(send()).rejects.toThrow("redirected to /host/placements/p1");
+  });
+
+  it.each([
+    [{ outcome: "incomplete", findings: [] }, "incomplete"],
+    [{ outcome: "stale" }, "stale"],
+  ])("shows the page afresh and says why it was not sent: %j", async (result, problem) => {
+    placements.submit.mockResolvedValue(result);
+    await expect(send()).resolves.toEqual({ problem });
+    expect(cache.refresh).toHaveBeenCalledOnce();
+  });
+
+  it.each([{ outcome: "none" }, { outcome: "denied" }])("is no page for %j", async (result) => {
+    placements.submit.mockResolvedValue(result);
+    await expect(send()).rejects.toThrow("no such page");
   });
 });

@@ -20,6 +20,8 @@ export interface UserRepository {
   // the user changed after being read.
   setEmail(context: TransactionContext, read: User, email: string): Promise<void>;
   rolesOf(context: TransactionContext, userId: string): Promise<ReadonlyArray<Role>>;
+  // Everyone who holds the role.
+  holding(context: TransactionContext, role: Role): Promise<ReadonlyArray<User>>;
   // Whether anyone at all holds the role.
   anyoneHolds(context: TransactionContext, role: Role): Promise<boolean>;
   // Whether the role was added: false when the user holds it already.

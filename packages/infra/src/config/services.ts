@@ -136,7 +136,12 @@ export function createServices(
       onMessageQueued: () => afterResponse(runJobsSoon),
     }),
     // Placements: what Hosts develop and what Admin reviews.
-    placements: placementUseCases({ transaction }),
+    placements: placementUseCases({
+      transaction,
+      notifications,
+      jobs,
+      onMessageQueued: () => afterResponse(runJobsSoon),
+    }),
     // What an operator's commands do.
     operator: operatorUseCases({ auth, transaction }),
     // For the `worker` command.

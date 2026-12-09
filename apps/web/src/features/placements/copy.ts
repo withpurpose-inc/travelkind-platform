@@ -26,7 +26,13 @@ export const placementsCopy = {
     published: "Published",
     archived: "Archived",
   } satisfies Record<PlacementStatus, string>,
-  actions: { continue: "Continue draft", revise: "Revise placement", view: "[View information]" },
+  actions: {
+    continue: "Continue draft",
+    revise: "Revise placement",
+    viewSubmitted: "View submitted information",
+    view: "[View information]",
+    status: "View status / history",
+  },
   stats: {
     label: "[Your placements at a glance]",
     total: "Placements",
@@ -44,5 +50,56 @@ export const placementsCopy = {
     readOnly: "This submission is currently read-only.",
     sections: "[Sections]",
     done: "[Done]",
+    preview: "Preview placement",
+    previewHint: "Preview shows your saved answers.",
+    previewUnsaved: "Unsaved typing is kept here, but not shown in the preview until you save.",
+  },
+  // What a volunteer would see, checked before it is submitted (docs/11).
+  preview: {
+    back: "Host dashboard",
+    eyebrow: "Individual placement",
+    intro: "Check the information a volunteer would see before submitting to TravelKind.",
+    fee: "Volunteer application and fees",
+    apply: "Apply",
+    save: "Save",
+    later: "[Applying and saving open when volunteer applications do.]",
+    edit: "Edit draft",
+    submit: "Submit to TravelKind",
+    missing: "[These answers are needed before you can submit]",
+    missingIn: "in",
+    problems: {
+      incomplete:
+        "[Some required answers are missing, so it was not submitted. They are listed above.]",
+      stale:
+        "[This placement was changed somewhere else, so it was not submitted. It is shown again: check it, then submit.]",
+    },
+  },
+  // Where a placement stands, and what comes next.
+  progress: {
+    eyebrow: "Individual placement",
+    title: "Placement progress",
+    intro: "Your placement status, TravelKind feedback and next action.",
+    next: "What happens next",
+    message: "Message from TravelKind",
+    activity: "Activity",
+    stages: "[Stages]",
+    done: "[done]",
+    steps: ["Draft", "Submitted", "Under review", "Published"],
+    nextStep: {
+      draft:
+        "[Finish the required sections, preview your placement, then submit it to TravelKind.]",
+      submitted: "TravelKind will review your submission.",
+      under_review: "[TravelKind is reviewing your placement.]",
+      changes_requested:
+        "[TravelKind asked for changes. Revise your placement, then submit it again.]",
+      published: "[Your placement is published.]",
+      archived: "[This placement is no longer published.]",
+    } satisfies Record<PlacementStatus, string>,
+    events: {
+      saved: "Draft saved",
+      submitted: "Placement submitted",
+      changes_requested: "Changes requested",
+      approved: "Approved",
+    },
   },
 } as const;

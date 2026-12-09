@@ -21,6 +21,7 @@ import { placementForm } from "./form";
 import { recordPlacement } from "./history";
 import type { Placement } from "./model";
 import { mayDevelopPlacements } from "./policy";
+import type { SubmittedLinks, Submitting } from "./tell-submitted";
 import { asHost, type Organisations } from "./within";
 
 type Dependencies = ChangeDependencies &
@@ -28,6 +29,8 @@ type Dependencies = ChangeDependencies &
     organisations: Organisations;
     // Left out, the app's own.
     form?: Form;
+    // Told of a submission, as part of saving it.
+    onSubmitted?: (context: TransactionContext, submitting: Submitting) => Promise<void>;
   }>;
 
 type Changed = Readonly<{ outcome: "saved"; placement: Placement }>;
@@ -45,7 +48,8 @@ type Submitted =
 export type SubmitPlacementResult = Submitted | PlacementRefusal;
 
 export function developPlacements(dependencies: Dependencies) {
-  const { transaction, placements, organisations, audit, form = placementForm() } = dependencies;
+  const { transaction, placements, organisations, audit, onSubmitted } = dependencies;
+  const { form = placementForm() } = dependencies;
   const host = {
     role: "host_member" as const,
     within: (context: TransactionContext, actor: Actor) =>
@@ -82,7 +86,8 @@ export function developPlacements(dependencies: Dependencies) {
         },
       }),
 
-    submit: (actor: Actor | undefined, shown: Shown) =>
+    // `links` are the addresses in the messages that tell of it.
+    submit: (actor: Actor | undefined, shown: Shown, links?: SubmittedLinks) =>
       changePlacement<Submitted>(dependencies, {
         ...host,
         actor,
@@ -102,6 +107,9 @@ export function developPlacements(dependencies: Dependencies) {
             formVersion: form.version,
           });
           const placement = await write({ currentSubmissionId: submission.id });
+          if (onSubmitted && links) {
+            await onSubmitted(context, { submissionId: submission.id, userId: by.userId, links });
+          }
           return { outcome: "submitted", placement };
         },
       }),
