@@ -8,6 +8,8 @@ import {
   referenceOf,
   type Answers,
   type Form,
+  type Pictures,
+  PLACEMENT_IMAGE_SECTION,
 } from "@travelkind/core";
 import { FIELD_DISPLAYS } from "@/features/forms/inputs";
 import { AsideLayout } from "@/ui/aside-layout";
@@ -17,7 +19,8 @@ import { Card } from "@/ui/workspace/card";
 import { placementsCopy } from "./copy";
 import { FeePanel } from "./fee-panel";
 import { titleOf } from "./names";
-import { afterOpening, OVERVIEW_FIELDS } from "./overview";
+import { afterOpening, OVERVIEW_FIELDS, withImageSection } from "./overview";
+import { hasPictures, PlacementPictures } from "./placement-pictures";
 
 const CHIP = "rounded-pill bg-sunken px-3 py-1 text-caption font-semibold";
 
@@ -33,6 +36,8 @@ type Props = Readonly<{
   feeNote?: string;
   // Everything answered, as one who reviews sees it, not only what a visitor may.
   everything?: boolean;
+  // The images shown in the section of the images, where there are any.
+  pictures?: Pictures;
   // Above the title.
   eyebrow?: string;
   // Room beside it for a form, not only for a panel.
@@ -52,6 +57,7 @@ export function PlacementView({
   host,
   feeNote,
   everything = false,
+  pictures,
   eyebrow = placementsCopy.preview.eyebrow,
   wide,
   top,
@@ -59,6 +65,7 @@ export function PlacementView({
   actions,
 }: Props) {
   const sections = (everything ? answeredSections : publicSections)(form, answers);
+  const pictured = pictures !== undefined && hasPictures(pictures);
   const opening = Object.fromEntries(
     Object.entries(OVERVIEW_FIELDS).map(([name, key]) => {
       const shown = sections.flatMap(({ fields }) => fields).find(({ field }) => field.key === key);
@@ -95,15 +102,22 @@ export function PlacementView({
         {opening.summary && <p className="mt-5 max-w-152.5 text-small">{opening.summary}</p>}
       </header>
       {notice}
-      {afterOpening(sections).map(({ key, wording, fields }) => (
+      {withImageSection(form, afterOpening(sections), pictured).map(({ key, wording, fields }) => (
         <Card key={key} title={wording.label}>
-          <DetailsList
-            stacked
-            details={fields.map(({ field, answer }) => ({
-              term: field.wording.label,
-              value: FIELD_DISPLAYS[field.type](answer, field.options),
-            }))}
-          />
+          {fields.length > 0 && (
+            <DetailsList
+              stacked
+              details={fields.map(({ field, answer }) => ({
+                term: field.wording.label,
+                value: FIELD_DISPLAYS[field.type](answer, field.options),
+              }))}
+            />
+          )}
+          {pictures && key === PLACEMENT_IMAGE_SECTION && (
+            <div className={fields.length > 0 ? "mt-6" : ""}>
+              <PlacementPictures pictures={pictures} />
+            </div>
+          )}
         </Card>
       ))}
     </AsideLayout>

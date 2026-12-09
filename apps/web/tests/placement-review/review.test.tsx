@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // A submitted placement as Admin reviews it.
-import { currentForm, type PlacementStatus } from "@travelkind/core";
+import { currentForm, type Pictures, type PlacementStatus } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { services } from "./mocks";
 import ReviewPlacement from "@/app/admin/placements/[id]/page";
@@ -9,15 +9,21 @@ import { reviewCopy } from "@/features/placement-review/copy";
 import { placementsCopy } from "@/features/placements/copy";
 import { requiredAnswers } from "../../../../tools/required-answers";
 import { hrefs, render, texts, buttonWith } from "../site/render";
-import { placed, sentIn } from "../placements/placement";
+import { placed, sentIn, WITH_PHOTO } from "../placements/placement";
 
 const form = currentForm("placement");
 const { review } = reviewCopy;
 const SENT = { ...requiredAnswers(form), title: "Sent in" };
-const found = (status: PlacementStatus, submissions = [sentIn({ answers: SENT })], changes = {}) =>
+const found = (
+  status: PlacementStatus,
+  submissions = [sentIn({ answers: SENT })],
+  changes = {},
+  pictures: Pictures = { photos: [] },
+) =>
   services.placements.forReview.mockResolvedValue({
     placement: placed(status, { answers: { title: "Edited since" }, ...changes }),
     submissions,
+    pictures,
   });
 const shown = async () =>
   render(await ReviewPlacement({ params: Promise.resolve({ id: "p1" }) } as never));
@@ -31,6 +37,12 @@ beforeEach(() => {
 });
 
 describe("the review of a placement", () => {
+  it("shows the images that were sent in", async () => {
+    found("submitted", undefined, {}, WITH_PHOTO);
+    const page = await shown();
+    expect(page.querySelector("img")?.alt).toBe("About photo");
+  });
+
   it("shows what was sent in, whatever has been saved since, with its host and where it stands", async () => {
     found("submitted");
     const page = await shown();

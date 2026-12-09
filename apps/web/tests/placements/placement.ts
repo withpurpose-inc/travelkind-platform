@@ -1,5 +1,5 @@
 // Placements a Host's page tests are given.
-import type { Placement, PlacementStatus, PlacementSubmission } from "@travelkind/core";
+import type { Pictures, Placement, PlacementStatus, PlacementSubmission } from "@travelkind/core";
 
 export const placed = (
   status: PlacementStatus = "draft",
@@ -23,5 +23,18 @@ export const sentIn = (changes: Partial<PlacementSubmission> = {}): PlacementSub
   submittedAt: new Date("2030-01-01T09:00:00Z"),
   answers: {},
   formVersion: 1,
+  images: [],
   ...changes,
 });
+
+// One photo, in the one size, as a page is given it.
+export const WITH_PHOTO: Pictures = {
+  photos: [
+    {
+      altText: "About photo",
+      width: 20,
+      height: 10,
+      sources: [{ url: "https://files.test/p.jpg", width: 20 }],
+    },
+  ],
+};

@@ -13,7 +13,7 @@ const { public: words } = placementsCopy;
 type Props = Readonly<{ form: Form; placement: PublicPlacement; feeNote: string }>;
 
 export function PublicPlacementPage({ form, placement, feeNote }: Props) {
-  const { number, answers, host, publishedAt } = placement;
+  const { number, answers, host, publishedAt, pictures } = placement;
   return (
     <PlacementView
       form={form}
@@ -21,6 +21,7 @@ export function PublicPlacementPage({ form, placement, feeNote }: Props) {
       number={number}
       host={host ?? hostCopy.unnamed}
       feeNote={feeNote}
+      pictures={pictures}
       top={<BackLink href={routes.placements}>{words.back}</BackLink>}
       notice={
         publishedAt && (

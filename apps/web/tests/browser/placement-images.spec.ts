@@ -3,53 +3,10 @@
 // browser, so a script's direct upload falls back to the server's, which is what
 // is run here; the direct upload is run against a real store by the integration
 // tests of the use cases and of the form's script.
-import type { Locator, Page } from "@playwright/test";
-import { currentForm } from "@travelkind/core";
-import { formsCopy } from "../../src/features/forms/copy";
-import { placementsCopy } from "../../src/features/placements/copy";
 import { alert, expect, test } from "./account";
 import { sideways, violations } from "./fixtures";
+import { add, file, images, imagesOf, slot } from "./placement-image-steps";
 import { activeHost, shot, startPlacement } from "./placement-steps";
-
-const { images } = placementsCopy;
-const { sections } = currentForm("placement");
-const at = sections.findIndex(({ key }) => key === "organisation");
-const LABEL = sections[at].wording.label;
-
-// A one-pixel PNG, which is enough to be an image.
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-  "base64",
-);
-const file = (name = "team.png", type = "image/png", body: Buffer = PNG) => ({
-  name,
-  mimeType: type,
-  buffer: body,
-});
-
-// The section that holds the images, open.
-async function imagesOf(page: Page) {
-  const section = page.getByRole("main").locator("details", {
-    has: page.locator("summary", { hasText: formsCopy.section(at + 1, LABEL) }),
-  });
-  // Open already: what the app draws beside the questions is.
-  await expect(section).toHaveAttribute("open", "");
-  return section;
-}
-const slot = (section: Locator, name: string) =>
-  section.locator("section", {
-    has: section.page().getByRole("heading", { name, exact: true }),
-  });
-
-async function add(place: Locator, upload: ReturnType<typeof file>, alt = "A team at work") {
-  // Where there is an image already, replacing it is shut until asked for.
-  const shut = place.locator("details:not([open]) > summary");
-  if ((await shut.count()) > 0) await shut.click();
-  await place.locator('input[type="file"]').setInputFiles(upload);
-  await place.getByLabel(images.altText).last().fill(alt);
-  await place.getByLabel(images.permission).check();
-  await place.locator('button[type="submit"]').last().click();
-}
 
 for (const scripts of [true, false]) {
   test.describe(`the images of a placement, with scripts ${scripts ? "on" : "off"}`, () => {

@@ -35,6 +35,7 @@ export function PlacementPreview({ form, record, host, feeNote, submit, sendingL
       number={placement.number}
       host={host}
       feeNote={feeNote}
+      pictures={record.pictures}
       top={<BackLink href={routes.host}>{preview.back}</BackLink>}
       notice={
         <>

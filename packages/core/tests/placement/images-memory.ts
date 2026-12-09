@@ -1,59 +1,8 @@
 // Images of placements kept in memory, with the files they are made into, on top
 // of the placements of the placement tests.
-import {
-  placementImages,
-  type ImageTarget,
-  type Media,
-  type MediaDraft,
-  type MediaRepository,
-} from "../../src";
-import { mediaWork, picture } from "../media/memory";
+import { placementImages, type ImageTarget } from "../../src";
+import { picture } from "../media/memory";
 import { placements } from "./memory";
-
-function memoryMedia() {
-  const records = new Map<string, Media>();
-  const repository: MediaRepository = {
-    async add(_, draft: MediaDraft) {
-      const taken = [...records.values()].some(
-        (one) =>
-          one.organisationId === draft.organisationId &&
-          one.kind === draft.kind &&
-          (draft.kind === "logo" ||
-            (one.kind === "photo" &&
-              one.placementId === draft.placementId &&
-              one.slot === draft.slot)),
-      );
-      if (taken) throw new Error("the place is taken");
-      const added = { ...draft, createdAt: new Date(0) } as Media;
-      records.set(added.id, added);
-      return added;
-    },
-    async find(_, organisationId, id) {
-      const found = records.get(id);
-      return found?.organisationId === organisationId ? found : undefined;
-    },
-    async logoOf(_, organisationId) {
-      return [...records.values()].find(
-        (one) => one.kind === "logo" && one.organisationId === organisationId,
-      ) as (Media & { kind: "logo" }) | undefined;
-    },
-    async photosOf(_, placementId) {
-      return [...records.values()]
-        .filter((one) => one.kind === "photo" && one.placementId === placementId)
-        .sort((a, b) => (a.kind === "photo" && b.kind === "photo" ? a.slot - b.slot : 0)) as Array<
-        Media & { kind: "photo" }
-      >;
-    },
-    async describe(_, id, altText) {
-      const found = records.get(id);
-      if (found) records.set(id, { ...found, altText });
-    },
-    async remove(_, id) {
-      records.delete(id);
-    },
-  };
-  return { records, repository };
-}
 
 // Placements with images, and an upload ready to be finished.
 type Options = Readonly<{
@@ -64,11 +13,7 @@ type Options = Readonly<{
 
 export function placementsWithImages(options: Options = {}) {
   const base = placements();
-  const media = memoryMedia();
-  let count = 0;
-  // Each upload has an ID of its own, which is a record ID.
-  const ids = () => `0b0e6f0c-5d3a-4a64-9a39-${String(++count).padStart(12, "0")}`;
-  const files = mediaWork(ids);
+  const { media, files } = base;
   const { whileRemaking } = options;
   const render = files.work.images.render.bind(files.work.images);
   files.work.images.render = async (...given) => {

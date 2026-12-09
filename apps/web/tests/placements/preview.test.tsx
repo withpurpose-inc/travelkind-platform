@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // What a Host checks before submitting: the page a volunteer would read.
-import { currentForm, type PlacementStatus } from "@travelkind/core";
+import { currentForm, type Pictures, type PlacementStatus } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { services } from "./page-mocks";
 import PreviewPlacement from "@/app/host/placements/[id]/preview/page";
@@ -9,7 +9,7 @@ import { placementsCopy } from "@/features/placements/copy";
 import { held } from "../host/organisation";
 import { hrefs, render, texts, buttonWith } from "../site/render";
 import { requiredAnswers } from "../../../../tools/required-answers";
-import { placed } from "./placement";
+import { placed, WITH_PHOTO } from "./placement";
 
 const form = currentForm("placement");
 const { preview } = placementsCopy;
@@ -19,10 +19,11 @@ const OVERVIEW = {
   delivery_mode: "remote",
   short_summary: "A made-up summary.",
 };
-const found = (status: PlacementStatus, answers = {}) =>
+const found = (status: PlacementStatus, answers = {}, pictures: Pictures = { photos: [] }) =>
   services.placements.own.mockResolvedValue({
     placement: placed(status, { answers: { ...OVERVIEW, ...answers } }),
     submissions: [],
+    pictures,
   });
 const shown = async () =>
   render(await PreviewPlacement({ params: Promise.resolve({ id: "p1" }) } as never));
@@ -38,6 +39,12 @@ beforeEach(() => {
 });
 
 describe("the preview of a placement", () => {
+  it("shows the images as they are now", async () => {
+    found("draft", {}, WITH_PHOTO);
+    const page = await shown();
+    expect(page.querySelector("img")?.getAttribute("src")).toBe("https://files.test/p.jpg");
+  });
+
   it("opens with what and where it is, the way a volunteer would read it", async () => {
     found("draft");
     const page = await shown();

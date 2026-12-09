@@ -38,6 +38,7 @@ export function PlacementReview({ form, record, host, action, sendingLabel }: Pr
       answers={latest?.answers ?? placement.answers}
       number={placement.number}
       host={host}
+      pictures={record.pictures}
       eyebrow={review.eyebrow}
       top={<BackLink href={routes.adminPlacements}>{review.back}</BackLink>}
       notice={

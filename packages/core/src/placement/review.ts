@@ -2,7 +2,7 @@
 // publishes, or archives (docs/03 §2).
 import { FIELD_TYPE_RULES, type Finding } from "../content";
 import type { Actor } from "../identity";
-import type { TransactionContext } from "../ports";
+import type { ObjectStorage, TransactionContext } from "../ports";
 import {
   changePlacement,
   type ChangeDependencies,
@@ -10,7 +10,7 @@ import {
   type Shown,
 } from "./change";
 import type { Placement, PlacementChange, PlacementSubmission, Review, Verdict } from "./model";
-import { approval, publication } from "./publication";
+import { approval, publication, sharePublicly } from "./publication";
 import type { PlacementAction } from "./state";
 import type { Decided } from "./tell-decided";
 import { asAdmin } from "./within";
@@ -56,6 +56,8 @@ type Dependencies = ChangeDependencies &
     // Told that changes were asked for, or that it was published, as part of deciding.
     onChangesRequested?: Tell;
     onPublished?: Tell;
+    // Where the images of what is published are made public.
+    storage?: ObjectStorage;
   }>;
 
 type Tell = (context: TransactionContext, decided: Decided) => Promise<void>;
@@ -67,11 +69,14 @@ type Decision = Readonly<{
   action: PlacementAction;
   needsMessage?: boolean;
   verdict?: (decidedBy: string) => Verdict;
+  // Done with what was reviewed before it is written, so that a failure here
+  // leaves the decision unmade.
+  before?: (reviewed: PlacementSubmission) => Promise<void>;
   then?: (placement: Placement, reviewed: PlacementSubmission) => PlacementChange;
 }>;
 
 export function reviewPlacements(dependencies: Dependencies) {
-  const { placements, onChangesRequested, onPublished } = dependencies;
+  const { placements, onChangesRequested, onPublished, storage } = dependencies;
   const tells: Partial<Record<PlacementAction, Tell>> = {
     request_changes: onChangesRequested,
     publish: onPublished,
@@ -82,7 +87,7 @@ export function reviewPlacements(dependencies: Dependencies) {
   };
 
   const decide =
-    ({ action, needsMessage = false, verdict, then }: Decision) =>
+    ({ action, needsMessage = false, verdict, before, then }: Decision) =>
     (
       actor: Actor | undefined,
       shown: Shown,
@@ -102,6 +107,7 @@ export function reviewPlacements(dependencies: Dependencies) {
             ...review,
             ...verdict?.(by.userId),
           });
+          await before?.(reviewed);
           const placement = await write(then?.(found, reviewed));
           const tell = tells[action];
           if (tell && linkTo) {
@@ -122,7 +128,12 @@ export function reviewPlacements(dependencies: Dependencies) {
       needsMessage: true,
       verdict: (decidedBy) => ({ decision: "changes_requested", decidedBy }),
     }),
-    approveAndPublish: decide({ action: "publish", verdict: approval, then: publication }),
+    approveAndPublish: decide({
+      action: "publish",
+      verdict: approval,
+      before: ({ images }) => sharePublicly(storage, images),
+      then: publication,
+    }),
     // Takes a published placement out of sight, keeping its record.
     archive: (actor: Actor | undefined, shown: Shown) =>
       changePlacement<Reviewed>(dependencies, {

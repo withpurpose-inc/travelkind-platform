@@ -157,6 +157,7 @@ describe("anyone reading a published placement", () => {
       answers: { title: "Records" },
       publishedAt: app.submitted[0].decidedAt,
       host: "Made-up Trust",
+      pictures: { photos: [] },
     });
     expect(JSON.stringify(found)).not.toContain("Private.");
   });

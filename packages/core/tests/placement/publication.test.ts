@@ -18,6 +18,7 @@ const approved = (title?: string): PlacementSubmission => ({
   submittedAt: new Date(0),
   formVersion: 1,
   answers: Object.fromEntries(title === undefined ? [] : [["title", title]]),
+  images: [],
 });
 
 describe("a publication", () => {
@@ -38,11 +39,12 @@ describe("a publication", () => {
 describe("the form of a placement", () => {
   it("is the app's own unless another is given", async () => {
     expect(placementForm()).toEqual(currentForm("placement"));
-    const { transaction, organisations, audit, repository } = placements();
+    const { transaction, organisations, audit, repository, media } = placements();
     const develop = developPlacements({
       transaction,
       organisations,
       audit,
+      media: media.repository,
       placements: repository,
     });
     await expect(develop.create(HOST)).resolves.toMatchObject({

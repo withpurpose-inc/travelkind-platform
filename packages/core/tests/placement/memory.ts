@@ -14,6 +14,7 @@ import {
   type PlacementSubmission,
 } from "../../src";
 import { vi } from "vitest";
+import { mediaWork, memoryMedia } from "../media/memory";
 import { ADMIN, HOST, idOf, inMemory, organisation, OTHER_HOST } from "../organisation/memory";
 
 export {
@@ -146,13 +147,32 @@ export function placements(...held: Organisation[]) {
   };
 
   const { transaction, organisations, audit } = base;
+  // The images of placements, and the files they are made into: each upload has
+  // an ID of its own, which is a record ID.
+  let count = 0;
+  const files = mediaWork(() => `0b0e6f0c-5d3a-4a64-9a39-${String(++count).padStart(12, "0")}`);
+  const media = memoryMedia();
   const dependencies = { transaction, placements: repository, organisations, audit };
   const onSubmitted = vi.fn(async () => {});
-  const develop = developPlacements({ ...dependencies, form: FORM, onSubmitted });
+  const develop = developPlacements({
+    ...dependencies,
+    media: media.repository,
+    form: FORM,
+    onSubmitted,
+  });
   const onChangesRequested = vi.fn(async () => {});
   const onPublished = vi.fn(async () => {});
-  const review = reviewPlacements({ ...dependencies, onChangesRequested, onPublished });
-  const read = readPlacements(dependencies);
+  const review = reviewPlacements({
+    ...dependencies,
+    storage: files.storage,
+    onChangesRequested,
+    onPublished,
+  });
+  const read = readPlacements({
+    ...dependencies,
+    media: media.repository,
+    storage: files.storage,
+  });
 
   const current = (id: string) => saved.get(id)!;
   // As a page would send it: the placement as it now is.
@@ -186,6 +206,8 @@ export function placements(...held: Organisation[]) {
   return {
     ...base,
     repository,
+    media,
+    files,
     develop,
     onSubmitted,
     onChangesRequested,

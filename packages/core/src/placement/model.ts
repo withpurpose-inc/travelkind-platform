@@ -1,5 +1,6 @@
 // A placement a Host offers, and each submission of it (docs/03 §2).
 import type { Answers } from "../content";
+import type { ImageSnapshot } from "../media";
 import type { PlacementStatus } from "./state";
 
 export const PLACEMENT_DECISIONS = ["changes_requested", "approved"] as const;
@@ -50,6 +51,8 @@ export type SubmissionDraft = Readonly<{
   submittedBy: string;
   answers: Answers;
   formVersion: number;
+  // The images it was sent with, as they were.
+  images: ReadonlyArray<ImageSnapshot>;
 }>;
 
 export type PlacementSubmission = SubmissionDraft &

@@ -41,6 +41,15 @@ const PUBLISHED = {
   publishedAt: new Date("2030-01-03T09:00:00Z"),
   host: "Made-up Trust",
 };
+const PICTURES = {
+  logo: {
+    altText: "About logo",
+    width: 20,
+    height: 10,
+    sources: [{ url: "https://files.test/l.png", width: 20 }],
+  },
+  photos: [],
+};
 const shown = async () => render(await PublicPlacement(params()));
 
 beforeEach(() => {
@@ -51,6 +60,13 @@ beforeEach(() => {
 });
 
 describe("the public page of a placement", () => {
+  it("shows the images it was approved with", async () => {
+    services.placements.published.mockResolvedValue({ ...PUBLISHED, pictures: PICTURES });
+    const page = await shown();
+    expect(page.querySelector("img")?.getAttribute("src")).toBe("https://files.test/l.png");
+    expect(page.querySelector("img")?.alt).toBe("About logo");
+  });
+
   it("asks for the address's placement, by the form that says what is public", async () => {
     await shown();
     expect(services.placements.published).toHaveBeenCalledWith("records-7", form);

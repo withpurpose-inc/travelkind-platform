@@ -1,6 +1,6 @@
 // What opens a placement's page: the fields that say what and where it is. They
 // are the form's locked ones, which the app relies on, so a form can't drop them.
-import type { ShownSection } from "@travelkind/core";
+import { PLACEMENT_IMAGE_SECTION, type Form, type ShownSection } from "@travelkind/core";
 
 export const OVERVIEW_FIELDS = {
   place: "location",
@@ -19,3 +19,19 @@ export const afterOpening = (sections: ReadonlyArray<ShownSection>): ShownSectio
       fields: section.fields.filter(({ field }) => !OPENING.includes(field.key)),
     }))
     .filter(({ fields }) => fields.length > 0);
+
+// The cards of a placement's page in the form's order, with the images' own where
+// there are images and no answer in their section to hold them.
+export function withImageSection(
+  form: Form,
+  sections: ReadonlyArray<ShownSection>,
+  hasImages: boolean,
+): ReadonlyArray<ShownSection> {
+  if (!hasImages || sections.some(({ key }) => key === PLACEMENT_IMAGE_SECTION)) return sections;
+  const own = form.sections.find(({ key }) => key === PLACEMENT_IMAGE_SECTION);
+  if (!own) return sections;
+  const order = form.sections.map(({ key }) => key);
+  return [...sections, { key: own.key, wording: own.wording, fields: [] }].sort(
+    (a, b) => order.indexOf(a.key) - order.indexOf(b.key),
+  );
+}

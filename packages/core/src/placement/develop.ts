@@ -10,6 +10,7 @@ import {
   type Submission,
 } from "../content";
 import type { Actor } from "../identity";
+import { snapshotOf, type MediaRepository } from "../media";
 import type { TransactionContext } from "../ports";
 import {
   changePlacement,
@@ -27,6 +28,8 @@ import { asHost, type Organisations } from "./within";
 type Dependencies = ChangeDependencies &
   Readonly<{
     organisations: Organisations;
+    // Where the images sent with a submission are read from.
+    media: MediaRepository;
     // Left out, the app's own.
     form?: Form;
     // Told of a submission, as part of saving it.
@@ -48,7 +51,7 @@ type Submitted =
 export type SubmitPlacementResult = Submitted | PlacementRefusal;
 
 export function developPlacements(dependencies: Dependencies) {
-  const { transaction, placements, organisations, audit, onSubmitted } = dependencies;
+  const { transaction, placements, organisations, media, audit, onSubmitted } = dependencies;
   const { form = placementForm() } = dependencies;
   const host = {
     role: "host_member" as const,
@@ -105,6 +108,10 @@ export function developPlacements(dependencies: Dependencies) {
               Object.entries(found.answers).filter(([key]) => asked.has(key)),
             ),
             formVersion: form.version,
+            images: snapshotOf(
+              await media.logoOf(context, found.organisationId),
+              await media.photosOf(context, found.id),
+            ),
           });
           const placement = await write({ currentSubmissionId: submission.id });
           if (onSubmitted && links) {

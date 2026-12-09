@@ -2,9 +2,19 @@
 import { publicAnswers, type Answers, type Form } from "../content";
 import type { Actor } from "../identity";
 import {
+  NO_PICTURES,
+  showPictures,
+  snapshotOf,
+  SHOWN_LINK_SECONDS,
+  type ImageSnapshot,
+  type MediaRepository,
+  type Pictures,
+} from "../media";
+import {
   pageQuery,
   toPage,
   type Page,
+  type ObjectStorage,
   type Transaction,
   type TransactionContext,
   isRecordId,
@@ -19,6 +29,10 @@ type Dependencies = Readonly<{
   transaction: Transaction;
   placements: PlacementRepository;
   organisations: Organisations;
+  // Where images are, and the files of them: left out where there is no storage,
+  // and then there are none to show.
+  media?: MediaRepository;
+  storage?: ObjectStorage;
 }>;
 
 // What anyone may be shown of a published placement: the approved answers to
@@ -30,12 +44,18 @@ export type PublicPlacement = Readonly<{
   publishedAt?: Date;
   // The organisation's name, when it has one.
   host?: string;
+  // Its images as they were when approved, by the addresses of their public files.
+  pictures: Pictures;
 }>;
 
 export type PlacementRecord = Readonly<{
   placement: Placement;
   // The latest first.
   submissions: ReadonlyArray<PlacementSubmission>;
+  // For a Host, the images as they are now, which is what a submission would
+  // take; for an Admin, those of the latest submission, as it was sent. Each is
+  // shown by a link that expires, for the files are not yet public.
+  pictures: Pictures;
 }>;
 
 // A Host never sees the internal note or which Admin decided, and sees the
@@ -47,7 +67,18 @@ const asHostSees = (submission: PlacementSubmission): PlacementSubmission => ({
   messageToHost: submission.decision ? submission.messageToHost : undefined,
 });
 
-export function readPlacements({ transaction, placements, organisations }: Dependencies) {
+export function readPlacements({
+  transaction,
+  placements,
+  organisations,
+  media,
+  storage,
+}: Dependencies) {
+  const shownIn = (
+    images: ReadonlyArray<ImageSnapshot>,
+    addressBy: (storage: ObjectStorage) => (key: string) => Promise<string> | string,
+  ) => (storage ? showPictures(images, addressBy(storage)) : Promise.resolve(NO_PICTURES));
+
   // Nothing for someone who may not: an empty answer would read as "none yet".
   const asking = <Result>(
     actor: Actor | undefined,
@@ -70,9 +101,22 @@ export function readPlacements({ transaction, placements, organisations }: Depen
       const placement = await placements.find(context, scope, id);
       if (!placement) return undefined;
       const submissions = await placements.submissionsOf(context, scope, id);
+      const images =
+        role === "admin"
+          ? (submissions[0]?.images ?? [])
+          : media
+            ? snapshotOf(
+                await media.logoOf(context, placement.organisationId),
+                await media.photosOf(context, placement.id),
+              )
+            : [];
       return {
         placement,
         submissions: role === "admin" ? submissions : submissions.map(asHostSees),
+        pictures: await shownIn(
+          images,
+          (held) => (key) => held.signedReadUrl(key, SHOWN_LINK_SECONDS),
+        ),
       };
     });
 
@@ -103,6 +147,7 @@ export function readPlacements({ transaction, placements, organisations }: Depen
           answers: publicAnswers(form, submission.answers),
           publishedAt: submission.decidedAt,
           host: typeof name === "string" ? name : undefined,
+          pictures: await shownIn(submission.images, (held) => (key) => held.publicUrl(key)),
         };
       }),
     own: (actor: Actor | undefined, id: string) => record(actor, "host", id),

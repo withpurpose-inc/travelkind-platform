@@ -50,6 +50,7 @@ describe("a submission", () => {
     ["rewritten", `UPDATE placement_submission SET answers = '{}'`, KEPT],
     ["redated", "UPDATE placement_submission SET submitted_at = now() + interval '1 day'", KEPT],
     ["given another form version", "UPDATE placement_submission SET field_set_version = 9", KEPT],
+    ["given other images", `UPDATE placement_submission SET media_snapshot = '[{}]'`, KEPT],
     ["removed", "DELETE FROM placement_submission", NEVER],
     ["emptied", "TRUNCATE placement_submission CASCADE", NEVER],
   ])("is never %s", async (_, statement, reason) => {

@@ -99,6 +99,12 @@ export const placementsCopy = {
       upload_failed: "[The upload did not finish. Try again.]",
     } satisfies Record<ImageProblem, string>,
   },
+  // The images shown on a placement, each under what the wireframe calls it.
+  pictures: {
+    logo: "Organisation logo",
+    photo: "Placement photo",
+    more: "Additional placement photo",
+  },
   // What a volunteer would see, checked before it is submitted (docs/11).
   preview: {
     back: "Host dashboard",

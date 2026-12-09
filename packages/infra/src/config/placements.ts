@@ -41,6 +41,7 @@ export function placementUseCases(dependencies: Dependencies) {
   const placements = createPlacementRepository();
   const organisations = createOrganisationRepository();
   const audit = createAuditLog();
+  const media = createMediaRepository();
   const users = createUserRepository();
   const onSubmitted = tellSubmitted({ users, notifications, jobs });
   const onChangesRequested = tellChangesRequested({ users, notifications, jobs });
@@ -49,6 +50,7 @@ export function placementUseCases(dependencies: Dependencies) {
     transaction,
     placements,
     organisations,
+    media,
     audit,
     onSubmitted,
   });
@@ -56,6 +58,7 @@ export function placementUseCases(dependencies: Dependencies) {
     transaction,
     placements,
     audit,
+    storage,
     onChangesRequested,
     onPublished,
   });
@@ -63,7 +66,7 @@ export function placementUseCases(dependencies: Dependencies) {
     transaction,
     placements,
     organisations,
-    media: createMediaRepository(),
+    media,
     audit,
     work: storage && {
       storage,
@@ -79,7 +82,7 @@ export function placementUseCases(dependencies: Dependencies) {
       if (result.outcome === "submitted") onMessageQueued();
       return result;
     },
-    ...readPlacements({ transaction, placements, organisations }),
+    ...readPlacements({ transaction, placements, organisations, media, storage }),
     review: {
       ...review,
       async requestChanges(...given: Parameters<typeof review.requestChanges>) {

@@ -3,8 +3,12 @@
 import {
   assertStorageKey,
   ObjectExistsError,
+  ObjectMissingError,
   UnreadableImageError,
   type ImageProcessor,
+  type Media,
+  type MediaDraft,
+  type MediaRepository,
   type MediaWork,
   type ObjectStorage,
 } from "../../src";
@@ -23,6 +27,8 @@ export const picture = (type: keyof typeof SIGNATURES, width = 40, height = 20) 
 
 function memoryStorage() {
   const held = new Map<string, { body: Uint8Array; contentType: string }>();
+  // What was copied to the public place.
+  const shared = new Set<string>();
   const tickets: Array<{ key: string; contentType: string; size: number; seconds: number }> = [];
   const storage = {
     async presignUpload(key, { contentType, size, expiresInSeconds }) {
@@ -56,13 +62,25 @@ function memoryStorage() {
       assertStorageKey(key);
       return `https://storage.example.test/shown/${key}?for=${seconds}`;
     },
-  } as Pick<
-    ObjectStorage,
-    "presignUpload" | "stat" | "read" | "write" | "delete" | "signedReadUrl"
-  >;
+    async copyToPublic(key) {
+      assertStorageKey(key);
+      if (!held.has(key)) throw new ObjectMissingError();
+      if (shared.has(key)) throw new ObjectExistsError();
+      shared.add(key);
+    },
+    async deletePublic(key) {
+      assertStorageKey(key);
+      shared.delete(key);
+    },
+    publicUrl(key) {
+      assertStorageKey(key);
+      return `https://public.example.test/${key}`;
+    },
+  } satisfies ObjectStorage;
   return {
     storage: storage as ObjectStorage,
     held,
+    shared,
     tickets,
     // What a browser does with a ticket.
     put: (key: string, body: Uint8Array, contentType: string) =>
@@ -90,6 +108,51 @@ const stubImages = (): ImageProcessor => ({
     });
   },
 });
+
+export function memoryMedia() {
+  const records = new Map<string, Media>();
+  const repository: MediaRepository = {
+    async add(_, draft: MediaDraft) {
+      const taken = [...records.values()].some(
+        (one) =>
+          one.organisationId === draft.organisationId &&
+          one.kind === draft.kind &&
+          (draft.kind === "logo" ||
+            (one.kind === "photo" &&
+              one.placementId === draft.placementId &&
+              one.slot === draft.slot)),
+      );
+      if (taken) throw new Error("the place is taken");
+      const added = { ...draft, createdAt: new Date(0) } as Media;
+      records.set(added.id, added);
+      return added;
+    },
+    async find(_, organisationId, id) {
+      const found = records.get(id);
+      return found?.organisationId === organisationId ? found : undefined;
+    },
+    async logoOf(_, organisationId) {
+      return [...records.values()].find(
+        (one) => one.kind === "logo" && one.organisationId === organisationId,
+      ) as (Media & { kind: "logo" }) | undefined;
+    },
+    async photosOf(_, placementId) {
+      return [...records.values()]
+        .filter((one) => one.kind === "photo" && one.placementId === placementId)
+        .sort((a, b) => (a.kind === "photo" && b.kind === "photo" ? a.slot - b.slot : 0)) as Array<
+        Media & { kind: "photo" }
+      >;
+    },
+    async describe(_, id, altText) {
+      const found = records.get(id);
+      if (found) records.set(id, { ...found, altText });
+    },
+    async remove(_, id) {
+      records.delete(id);
+    },
+  };
+  return { records, repository };
+}
 
 export function mediaWork(newId = () => "0b0e6f0c-5d3a-4a64-9a39-3f1c2d4e5f60") {
   const memory = memoryStorage();

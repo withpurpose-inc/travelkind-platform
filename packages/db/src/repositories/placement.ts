@@ -31,6 +31,7 @@ const toSubmission = (row: typeof placementSubmission.$inferSelect): PlacementSu
   submittedAt: row.submittedAt,
   answers: row.answers,
   formVersion: row.fieldSetVersion,
+  images: row.images,
   decision: row.decision ?? undefined,
   decidedBy: row.decidedBy ?? undefined,
   decidedAt: row.decidedAt ?? undefined,

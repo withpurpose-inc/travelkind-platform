@@ -28,6 +28,16 @@ export {
   type MediaWidth,
 } from "./variants";
 export type { Logo, Media, MediaDraft, Photo } from "./model";
+export {
+  NO_PICTURES,
+  sharedKeys,
+  showPictures,
+  snapshotOf,
+  type ImageSnapshot,
+  type Picture,
+  type PictureSource,
+  type Pictures,
+} from "./snapshot";
 export type { MediaRepository } from "./repository";
 export {
   discardFiles,

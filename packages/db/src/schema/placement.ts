@@ -1,5 +1,10 @@
 // Placements and each submission of them (docs/03 §2).
-import { PLACEMENT_DECISIONS, PLACEMENT_STATUSES, type Answers } from "@travelkind/core";
+import {
+  PLACEMENT_DECISIONS,
+  PLACEMENT_STATUSES,
+  type Answers,
+  type ImageSnapshot,
+} from "@travelkind/core";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -77,6 +82,8 @@ export const placementSubmission = pgTable(
       .references(() => user.id),
     submittedAt: moment("submitted_at").notNull().defaultNow(),
     ...answered(),
+    // The images it was sent with, as they were.
+    images: jsonb("media_snapshot").$type<ReadonlyArray<ImageSnapshot>>().notNull().default([]),
     decision: text("decision", { enum: PLACEMENT_DECISIONS }),
     decidedBy: uuid("decided_by").references(() => user.id),
     decidedAt: moment("decided_at"),
