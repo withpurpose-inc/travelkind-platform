@@ -20,6 +20,7 @@ export { RecipientNotAllowedError, type EmailMessage, type EmailSender } from ".
 export {
   assertLinkSeconds,
   assertStorageKey,
+  assertUploadSize,
   InvalidStorageKeyError,
   isStorageKey,
   MAX_KEY_LENGTH,

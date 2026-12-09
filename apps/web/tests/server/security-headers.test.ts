@@ -31,12 +31,32 @@ describe("the security headers", () => {
       // Next.js writes scripts into its pages.
       "script-src": ["'self'", "'unsafe-inline'"],
       "style-src": ["'self'", "'unsafe-inline'"],
+      "img-src": ["'self'"],
       "connect-src": ["'self'"],
       "object-src": ["'none'"],
       "base-uri": ["'self'"],
       "form-action": ["'self'"],
       "frame-ancestors": ["'none'"],
     });
+  });
+
+  it("let a page send an image to where files are kept, and show those kept there", () => {
+    const allowed = policy(
+      headerList({
+        development: false,
+        storage: {
+          endpoint: "https://account.storage.example.test",
+          publicBaseUrl: "https://images.example.test/bucket",
+        },
+      }),
+    );
+    // Sending goes to the endpoint alone; showing to it and to the public address.
+    expect(allowed["connect-src"]).toEqual(["'self'", "https://account.storage.example.test"]);
+    expect(allowed["img-src"]).toEqual([
+      "'self'",
+      "https://account.storage.example.test",
+      "https://images.example.test",
+    ]);
   });
 
   it("let scripts be made from text only in development, which needs it", () => {

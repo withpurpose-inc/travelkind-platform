@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
-import { LOCAL_STORAGE as LOCAL } from "../../../../../tools/local-storage";
+import { LOCAL_STORAGE as LOCAL, LOCAL_STORAGE_SETTINGS } from "../../../../../tools/local-storage";
 import { createR2ObjectStorage } from "../../../src/adapters/storage/r2";
 
 const run = promisify(execFile);
@@ -17,14 +17,7 @@ const environment = (changes: Record<string, string | undefined>) => ({
   AUTH_PROVIDER: "fake",
   EMAIL_PROVIDER: "fake",
   JOBS_MODE: "worker",
-  STORAGE_PROVIDER: "r2",
-  STORAGE_ENDPOINT: LOCAL.endpoint,
-  STORAGE_REGION: LOCAL.region,
-  STORAGE_ACCESS_KEY_ID: LOCAL.accessKeyId,
-  STORAGE_SECRET_ACCESS_KEY: LOCAL.secretAccessKey,
-  STORAGE_PRIVATE_BUCKET: LOCAL.privateBucket,
-  STORAGE_PUBLIC_BUCKET: LOCAL.publicBucket,
-  STORAGE_PUBLIC_BASE_URL: LOCAL.publicBaseUrl,
+  ...LOCAL_STORAGE_SETTINGS,
   ...changes,
 });
 const start = (changes: Record<string, string | undefined> = {}) =>

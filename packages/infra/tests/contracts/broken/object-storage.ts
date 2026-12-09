@@ -73,6 +73,16 @@ export const BROKEN_STORAGE: Readonly<Record<string, Create<StorageSubject>>> = 
         fake.upload(ticket, body, ticket.headers["content-type"] ?? ""),
     }),
   ),
+  "takes no upload of another size than the ticket was signed for": broken((fake) => ({
+    // Signs for a size the contract's other upload has.
+    presignUpload: (key, options) => fake.presignUpload(key, { ...options, size: 3 }),
+  })),
+  "gives no ticket for a size that is not a whole number of bytes above nothing": broken(
+    (fake) => ({
+      presignUpload: (key, options) =>
+        fake.presignUpload(key, { ...options, size: Math.max(1, Math.round(options.size)) }),
+    }),
+  ),
   "gives no ticket for a key in use": broken((fake) => ({
     presignUpload: (key, options) => fake.presignUpload(`${key}-other`, options),
   })),

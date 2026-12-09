@@ -29,10 +29,12 @@ describe("the fake storage", () => {
     const { storage, pass } = clocked();
     const early = await storage.presignUpload("early.png", {
       contentType: TYPE,
+      size: BODY.byteLength,
       expiresInSeconds: 60,
     });
     const late = await storage.presignUpload("late.png", {
       contentType: TYPE,
+      size: BODY.byteLength,
       expiresInSeconds: 60,
     });
     pass(59);
@@ -46,6 +48,7 @@ describe("the fake storage", () => {
     const { storage } = clocked();
     const ticket = await storage.presignUpload("once.png", {
       contentType: TYPE,
+      size: BODY.byteLength,
       expiresInSeconds: 60,
     });
     expect(storage.upload(ticket, BODY, TYPE)).toBe(true);

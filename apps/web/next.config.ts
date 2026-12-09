@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   // Answers don't name what made them (docs/02 §4).
   poweredByHeader: false,
   cacheComponents: true,
+  // A form sends an image to the server where no script sends it to the storage:
+  // the largest image (MAX_MEDIA_BYTES in core, 5 MB) and the rest of the form.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   partialPrefetching: true,
   turbopack: {
     rules: {

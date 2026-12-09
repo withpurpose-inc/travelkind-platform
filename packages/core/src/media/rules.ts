@@ -18,6 +18,9 @@ export type MediaKind = (typeof MEDIA_KINDS)[number];
 export const PHOTO_SLOTS = [1, 2] as const;
 export type PhotoSlot = (typeof PHOTO_SLOTS)[number];
 
+export const isPhotoSlot = (slot: number): slot is PhotoSlot =>
+  (PHOTO_SLOTS as ReadonlyArray<number>).includes(slot);
+
 export const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
 // What a decoder is asked to open, however small the file: a few bytes can
 // describe an image that fills memory.
@@ -40,6 +43,14 @@ export function sniffMediaType(bytes: Uint8Array): MediaType | undefined {
 
 // Own keys only: "constructor" is in every object.
 export const isMediaType = (type: string): type is MediaType => Object.hasOwn(MEDIA_TYPES, type);
+
+// What is wrong with a file that is about to be uploaded, from what the browser
+// says of it: the check that costs nothing, before a link is signed.
+export function declaredProblem(type: string, size: number): MediaProblem | undefined {
+  if (!Number.isInteger(size) || size < 1) return "empty";
+  if (size > MAX_MEDIA_BYTES) return "too_large";
+  return isMediaType(type) ? undefined : "unsupported_type";
+}
 
 export type MediaProblem = "empty" | "too_large" | "unsupported_type" | "mismatched_type";
 

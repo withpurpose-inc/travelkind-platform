@@ -93,12 +93,12 @@ describe("where the files of an image are kept", () => {
   it("names each size by the image and the type it is in", () => {
     expect(variantKey(id, "thumb", "image/webp")).toBe(`media/${id}/thumb.webp`);
     expect(variantKey(id, "original", "image/jpeg")).toBe(`media/${id}/original.jpg`);
-    expect(uploadKey(id)).toBe(`media/${id}/upload`);
+    expect(uploadKey("org-1", id)).toBe(`media/org-1/${id}/upload`);
   });
 
   it("makes keys the storage takes, and none that two images share", () => {
     const keys = [
-      uploadKey(id),
+      uploadKey("org-1", id),
       ...(["original", "large", "medium", "thumb"] as const).map((size) =>
         variantKey(id, size, "image/png"),
       ),

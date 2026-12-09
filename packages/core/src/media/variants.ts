@@ -17,8 +17,10 @@ export const MEDIA_VARIANTS = ["original", ...Object.keys(MEDIA_WIDTHS)] as Read
 export type MediaVariant = (typeof MEDIA_VARIANTS)[number];
 
 // Where an upload waits, as given, until it is checked. It is never public and
-// never kept.
-export const uploadKey = (id: string) => `media/${id}/upload`;
+// never kept. The organisation is in the key, so that finishing an upload can
+// only ever reach what that organisation's own people started.
+export const uploadKey = (organisationId: string, id: string) =>
+  `media/${organisationId}/${id}/upload`;
 
 // Where one size of an image is kept.
 export const variantKey = (id: string, variant: MediaVariant, type: MediaType) =>

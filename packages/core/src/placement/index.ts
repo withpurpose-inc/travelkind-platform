@@ -38,3 +38,5 @@ export { tellChangesRequested, tellPublished } from "./tell-decided";
 export { tellSubmitted, type SubmittedLinks } from "./tell-submitted";
 export { VOLUNTEER_FEE_BLOCK, volunteerFeeNote } from "./fee-note";
 export { readPlacements, type PlacementRecord, type PublicPlacement } from "./read";
+export { placementImages } from "./images";
+export type { ImageInvalid, ImageRefusal, ImageTarget, Said, Taken } from "./image-types";

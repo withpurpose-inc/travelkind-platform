@@ -93,6 +93,8 @@ export function createServices(
     report,
   });
   const wording = wordingUseCases({ transaction });
+  // Where uploaded files are kept; none until STORAGE_PROVIDER is set.
+  const storage = createObjectStorage(config.storage);
   let closing: Promise<void> | undefined;
 
   // Call after saving a change that queued a job. A worker needs no telling.
@@ -141,10 +143,9 @@ export function createServices(
       transaction,
       notifications,
       jobs,
+      storage,
       onMessageQueued: () => afterResponse(runJobsSoon),
     }),
-    // Where uploaded files are kept; none until STORAGE_PROVIDER is set.
-    storage: createObjectStorage(config.storage),
     // What an operator's commands do.
     operator: operatorUseCases({ auth, transaction }),
     // For the `worker` command.

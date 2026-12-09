@@ -17,3 +17,15 @@ export const LOCAL_STORAGE = {
   publicBucket: PUBLIC_BUCKET,
   publicBaseUrl: `${ENDPOINT}/${PUBLIC_BUCKET}`,
 } as const;
+
+// The same, as the app's settings name them.
+export const LOCAL_STORAGE_SETTINGS = {
+  STORAGE_PROVIDER: "r2",
+  STORAGE_ENDPOINT: LOCAL_STORAGE.endpoint,
+  STORAGE_REGION: LOCAL_STORAGE.region,
+  STORAGE_ACCESS_KEY_ID: LOCAL_STORAGE.accessKeyId,
+  STORAGE_SECRET_ACCESS_KEY: LOCAL_STORAGE.secretAccessKey,
+  STORAGE_PRIVATE_BUCKET: LOCAL_STORAGE.privateBucket,
+  STORAGE_PUBLIC_BUCKET: LOCAL_STORAGE.publicBucket,
+  STORAGE_PUBLIC_BASE_URL: LOCAL_STORAGE.publicBaseUrl,
+} as const;

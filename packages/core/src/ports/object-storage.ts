@@ -49,11 +49,12 @@ export type UploadTicket = Readonly<{
 }>;
 
 export interface ObjectStorage {
-  // A ticket for one upload of one new key. Rejects with ObjectExistsError for a
-  // key in use.
+  // A ticket for one upload of one new key, of the type and exactly the size
+  // given: both are signed, so that an upload of anything else is refused by the
+  // provider. Rejects with ObjectExistsError for a key in use.
   presignUpload(
     key: string,
-    options: Readonly<{ contentType: string; expiresInSeconds: number }>,
+    options: Readonly<{ contentType: string; size: number; expiresInSeconds: number }>,
   ): Promise<UploadTicket>;
   // The private file: what it is, or nothing where there is none.
   stat(key: string): Promise<StoredObject | undefined>;
@@ -76,6 +77,10 @@ export interface ObjectStorage {
 // is to act on.
 export function assertStorageKey(key: string): void {
   if (!isStorageKey(key)) throw new InvalidStorageKeyError();
+}
+
+export function assertUploadSize(size: number): void {
+  if (!Number.isInteger(size) || size < 1) throw new RangeError("An upload is of at least a byte");
 }
 
 export function assertLinkSeconds(seconds: number): void {

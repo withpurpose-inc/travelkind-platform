@@ -2,6 +2,7 @@
 // keeps what the real ones keep, and refuses what they refuse.
 import {
   assertLinkSeconds,
+  assertUploadSize,
   assertStorageKey,
   ObjectExistsError,
   ObjectMissingError,
@@ -18,7 +19,7 @@ export const FAKE_STORAGE_ORIGIN = "https://storage.fake.test";
 export type FakeObjectStorage = ObjectStorage &
   Readonly<{
     // What the browser does with a ticket: the upload lands, if the ticket is still good
-    // and the content type is the one signed. Returns whether it was taken.
+    // and the content type and size are the ones signed. Returns whether it was taken.
     upload: (ticket: UploadTicket, body: Uint8Array, contentType: string) => boolean;
     // What a signed link reads.
     fetchSigned: (url: string) => Uint8Array | undefined;
@@ -34,26 +35,31 @@ export function createFakeObjectStorage({
 }: Options = {}): FakeObjectStorage {
   const privateFiles = new Map<string, Held>();
   const publicFiles = new Map<string, Held>();
-  const tickets = new Map<string, Readonly<{ key: string; contentType: string; until: Date }>>();
+  const tickets = new Map<
+    string,
+    Readonly<{ key: string; contentType: string; size: number; until: Date }>
+  >();
   const links = new Map<string, Readonly<{ key: string; until: Date }>>();
   const copyOf = ({ body, contentType }: Held): Held => ({ body: body.slice(), contentType });
   const until = (seconds: number) => new Date(now().getTime() + seconds * 1000);
   let issued = 0;
 
   return {
-    async presignUpload(key, { contentType, expiresInSeconds }) {
+    async presignUpload(key, { contentType, size, expiresInSeconds }) {
       assertStorageKey(key);
+      assertUploadSize(size);
       assertLinkSeconds(expiresInSeconds);
       if (privateFiles.has(key)) throw new ObjectExistsError();
       const expiresAt = until(expiresInSeconds);
       const url = `${FAKE_STORAGE_ORIGIN}/upload/${key}?ticket=${++issued}`;
-      tickets.set(url, { key, contentType, until: expiresAt });
+      tickets.set(url, { key, contentType, size, until: expiresAt });
       return { url, method: "PUT", headers: { "content-type": contentType }, expiresAt };
     },
     upload(ticket, body, contentType) {
       const issuedFor = tickets.get(ticket.url);
       const open = issuedFor && issuedFor.until > now() && !privateFiles.has(issuedFor.key);
-      if (!issuedFor || !open || issuedFor.contentType !== contentType) return false;
+      if (!issuedFor || !open) return false;
+      if (issuedFor.contentType !== contentType || issuedFor.size !== body.byteLength) return false;
       privateFiles.set(issuedFor.key, copyOf({ body, contentType }));
       return true;
     },

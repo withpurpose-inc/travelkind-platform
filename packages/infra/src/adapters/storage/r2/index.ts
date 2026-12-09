@@ -12,6 +12,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   assertLinkSeconds,
   assertStorageKey,
+  assertUploadSize,
   ObjectExistsError,
   ObjectMissingError,
   type ObjectStorage,
@@ -40,18 +41,27 @@ export function createR2ObjectStorage(settings: R2Settings): ObjectStorage {
   };
 
   return {
-    async presignUpload(key, { contentType, expiresInSeconds }) {
+    async presignUpload(key, { contentType, size, expiresInSeconds }) {
       assertStorageKey(key);
+      assertUploadSize(size);
       assertLinkSeconds(expiresInSeconds);
       await refuseInUse(privateBucket, key);
       const expiresAt = new Date(Date.now() + expiresInSeconds * 1000);
       const url = await getSignedUrl(
         client,
-        new PutObjectCommand({ Bucket: privateBucket, Key: key, ContentType: contentType }),
-        // Without this the type is only asked for, and any upload would do.
-        { expiresIn: expiresInSeconds, signableHeaders: new Set(["content-type"]) },
+        new PutObjectCommand({
+          Bucket: privateBucket,
+          Key: key,
+          ContentType: contentType,
+          ContentLength: size,
+        }),
+        // Without this the type and size are only asked for, and any upload would do.
+        {
+          expiresIn: expiresInSeconds,
+          signableHeaders: new Set(["content-type", "content-length"]),
+        },
       );
-      // The type is signed, so the upload must send it as it is.
+      // The type and size are signed, so the upload must be of just that.
       return { url, method: "PUT", headers: { "content-type": contentType }, expiresAt };
     },
     async stat(key) {

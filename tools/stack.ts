@@ -11,6 +11,7 @@ const APART = {
   POSTGRES_PORT: "0",
   MAILPIT_SMTP_PORT: "0",
   MAILPIT_WEB_PORT: "0",
+  STORAGE_LOCAL_PORT: "0",
 };
 
 // The service's own container, never one that `start` or `run` added. Those are

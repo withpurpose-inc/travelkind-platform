@@ -61,10 +61,16 @@ describe("the running web app's answers", () => {
 
   it("let reports go to the server the settings name, and only then", async () => {
     const without = (await fetch(plain.url)).headers.get("Content-Security-Policy");
-    expect(without).toContain("connect-src 'self';");
+    expect(without).not.toContain(REPORTS);
     const named = (await fetch(reporting.url)).headers.get("Content-Security-Policy");
-    expect(named).toContain(`connect-src 'self' ${REPORTS};`);
+    expect(named).toContain(`connect-src 'self' ${REPORTS} `);
     expect(named).not.toContain("key@");
+  });
+
+  it("let a page send images to the storage the settings name, and show them from it", async () => {
+    const policy = (await fetch(plain.url)).headers.get("Content-Security-Policy");
+    expect(policy).toContain(`connect-src 'self' ${exampleEnv().STORAGE_ENDPOINT};`);
+    expect(policy).toContain(`img-src 'self' ${exampleEnv().STORAGE_ENDPOINT};`);
   });
 });
 

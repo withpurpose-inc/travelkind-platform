@@ -2,7 +2,9 @@
 export {
   ALT_TEXT_MAX_LENGTH,
   altTextProblem,
+  declaredProblem,
   isMediaType,
+  isPhotoSlot,
   MAX_MEDIA_BYTES,
   MAX_MEDIA_PIXELS,
   MEDIA_KINDS,
@@ -26,3 +28,15 @@ export {
 } from "./variants";
 export type { Logo, Media, MediaDraft, Photo } from "./model";
 export type { MediaRepository } from "./repository";
+export {
+  discardFiles,
+  finishUpload,
+  receiveUpload,
+  startUpload,
+  UPLOAD_LINK_SECONDS,
+  type Finished,
+  type MediaWork,
+  type Received,
+  type Started,
+  type UploadProblem,
+} from "./upload";

@@ -45,6 +45,17 @@ const NOT_KEYS = [
 const same = (found: Uint8Array | undefined, expected: Uint8Array) =>
   expect(found && [...found]).toEqual([...expected]);
 
+// A key, and a link to send BYTES to it as the type they are.
+async function signedFor(storage: StorageSubject["storage"]) {
+  const key = newKey();
+  const ticket = await storage.presignUpload(key, {
+    contentType: TYPE,
+    size: BYTES.byteLength,
+    expiresInSeconds: 60,
+  });
+  return { key, ticket };
+}
+
 export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
   {
     name: "reads back what was written, byte for byte, and says what it is",
@@ -132,7 +143,11 @@ export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
     async run({ storage, upload }) {
       const key = newKey();
       const before = Date.now();
-      const ticket = await storage.presignUpload(key, { contentType: TYPE, expiresInSeconds: 60 });
+      const ticket = await storage.presignUpload(key, {
+        contentType: TYPE,
+        size: BYTES.byteLength,
+        expiresInSeconds: 60,
+      });
       expect(ticket.method).toBe("PUT");
       expect(ticket.expiresAt.getTime()).toBeGreaterThan(before);
       expect(ticket.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 60_000);
@@ -144,10 +159,29 @@ export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
   {
     name: "takes no upload of another type than the ticket was signed for",
     async run({ storage, upload }) {
-      const key = newKey();
-      const ticket = await storage.presignUpload(key, { contentType: TYPE, expiresInSeconds: 60 });
+      const { key, ticket } = await signedFor(storage);
       expect(await upload(ticket, BYTES, "text/html")).toBe(false);
       expect(await storage.read(key)).toBeUndefined();
+    },
+  },
+  {
+    name: "takes no upload of another size than the ticket was signed for",
+    async run({ storage, upload }) {
+      const { key, ticket } = await signedFor(storage);
+      expect(await upload(ticket, OTHER, TYPE)).toBe(false);
+      expect(await upload(ticket, new Uint8Array(BYTES.byteLength + 1), TYPE)).toBe(false);
+      expect(await storage.read(key)).toBeUndefined();
+      expect(await upload(ticket, BYTES, TYPE)).toBe(true);
+    },
+  },
+  {
+    name: "gives no ticket for a size that is not a whole number of bytes above nothing",
+    async run({ storage }) {
+      for (const size of [0, -1, 1.5, Number.NaN]) {
+        await expect(
+          storage.presignUpload(newKey(), { contentType: TYPE, size, expiresInSeconds: 60 }),
+        ).rejects.toBeInstanceOf(RangeError);
+      }
     },
   },
   {
@@ -156,7 +190,11 @@ export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
       const key = newKey();
       await storage.write(key, BYTES, TYPE);
       await expect(
-        storage.presignUpload(key, { contentType: TYPE, expiresInSeconds: 60 }),
+        storage.presignUpload(key, {
+          contentType: TYPE,
+          size: BYTES.byteLength,
+          expiresInSeconds: 60,
+        }),
       ).rejects.toBeInstanceOf(ObjectExistsError);
     },
   },
@@ -194,7 +232,11 @@ export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
           storage.copyToPublic(key),
           storage.deletePublic(key),
           storage.signedReadUrl(key, 60),
-          storage.presignUpload(key, { contentType: TYPE, expiresInSeconds: 60 }),
+          storage.presignUpload(key, {
+            contentType: TYPE,
+            size: BYTES.byteLength,
+            expiresInSeconds: 60,
+          }),
           Promise.resolve().then(() => storage.publicUrl(key)),
         ];
         await Promise.all(
@@ -210,7 +252,11 @@ export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
       for (const seconds of [0, -1, 1.5, WEEK_AND_A_SECOND]) {
         await expect(storage.signedReadUrl(key, seconds)).rejects.toThrow();
         await expect(
-          storage.presignUpload(key, { contentType: TYPE, expiresInSeconds: seconds }),
+          storage.presignUpload(key, {
+            contentType: TYPE,
+            size: BYTES.byteLength,
+            expiresInSeconds: seconds,
+          }),
         ).rejects.toThrow();
       }
     },

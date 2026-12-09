@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { promisify } from "node:util";
 import { exampleEnv } from "./example-env";
+import { LOCAL_STORAGE_SETTINGS } from "./local-storage";
 import { CATCHER, mailMatching } from "./mail-catcher";
 import { createTestDatabase, migrate, query, type TestDatabase } from "./test-database";
 
@@ -34,6 +35,8 @@ async function prepare(database: TestDatabase, settings: Settings) {
     DATABASE_URL: database.url,
     SMTP_HOST: CATCHER.host,
     SMTP_PORT: String(CATCHER.port),
+    // Buckets of the tests' own, which no developer's uploads are in.
+    ...LOCAL_STORAGE_SETTINGS,
     ...settings,
   };
   const run = (file: string, args: string[] = [], overrides: Settings = {}) =>
