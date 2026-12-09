@@ -6,7 +6,7 @@ import { unlessStale, type Transaction, type TransactionContext, isRecordId } fr
 import { recordPlacement } from "./history";
 import type { Placement, PlacementChange } from "./model";
 import type { PlacementRepository } from "./repository";
-import { statusAfter, type PlacementAction } from "./state";
+import { isLive, statusAfter, type PlacementAction } from "./state";
 import type { Within } from "./within";
 
 export type PlacementRefusal =
@@ -63,7 +63,7 @@ export async function changePlacement<Result>(
       if (!found) return { outcome: "none" };
       // Before the version: what can't be changed at all is said to be so, and
       // not offered to be checked and sent again.
-      const status = statusAfter(found.status, action);
+      const status = statusAfter(found.status, action, isLive(found));
       if (!status) return { outcome: "locked" };
       if (found.version !== shown.recordVersion) return { outcome: "stale" };
       const write = async (change?: PlacementChange) => {

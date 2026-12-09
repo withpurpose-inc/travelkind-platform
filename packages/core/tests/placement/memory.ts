@@ -2,6 +2,7 @@
 // the organisation tests, and the people and form these tests share.
 import {
   developPlacements,
+  isLive,
   readPlacements,
   reviewPlacements,
   StaleWriteError,
@@ -136,9 +137,7 @@ export function placements(...held: Organisation[]) {
     async findPublished(_, slug) {
       const found = [...saved.values()].find((one) => one.slug === slug);
       const submission = submitted.find(({ id }) => id === found?.publishedSubmissionId);
-      return found?.status === "published" && submission
-        ? { placement: found, submission }
-        : undefined;
+      return found && isLive(found) && submission ? { placement: found, submission } : undefined;
     },
     async submissionsOf(_, scope, placementId) {
       if (!find(scope, placementId)) return [];

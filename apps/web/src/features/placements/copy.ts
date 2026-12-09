@@ -33,6 +33,8 @@ export const placementsCopy = {
     viewSubmitted: "View submitted information",
     view: "[View information]",
     status: "View status / history",
+    startRevision: "[Change this placement]",
+    revising: "[Starting]",
   },
   stats: {
     label: "[Your placements at a glance]",

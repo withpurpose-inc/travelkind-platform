@@ -1,12 +1,14 @@
 // A submitted placement as Admin reviews it: all of it, as a volunteer would be
 // shown it, with the decision beside it while there is one to make, and what was
 // decided before below.
-import { statusAfter, type PlacementRecord, type Form } from "@travelkind/core";
+import { isLive, statusAfter, type PlacementRecord, type Form } from "@travelkind/core";
 import { activityOf } from "@/features/placements/activity";
 import { PlacementView } from "@/features/placements/placement-view";
 import { PlacementStatusBadge } from "@/features/placements/status-badge";
 import { routes } from "@/features/site/routes";
 import { BackLink } from "@/ui/back-link";
+import { SECONDARY_STYLE } from "@/ui/action-style";
+import { VersionAction, type VersionedAction } from "@/features/forms/version-action";
 import { PADDED_PANEL } from "@/ui/surface";
 import { Timeline } from "@/ui/timeline";
 import { Card } from "@/ui/workspace/card";
@@ -23,13 +25,16 @@ type Props = Readonly<{
   host: string;
   action: ReviewAction;
   sendingLabel: string;
+  // Takes it down: a live placement can be, whatever its Host is changing.
+  takeDown: VersionedAction;
 }>;
 
-export function PlacementReview({ form, record, host, action, sendingLabel }: Props) {
+export function PlacementReview({ form, record, host, action, sendingLabel, takeDown }: Props) {
   const { placement, submissions } = record;
   // What was sent in: it is what is decided on, whatever the Host does after.
   const [latest] = submissions;
   const deciding = statusAfter(placement.status, "save_review_note") !== undefined;
+  const takeable = statusAfter(placement.status, "archive", isLive(placement)) !== undefined;
   return (
     <PlacementView
       wide
@@ -64,6 +69,19 @@ export function PlacementReview({ form, record, host, action, sendingLabel }: Pr
               <p className="text-note">{review.closed}</p>
             )}
           </div>
+          {takeable && (
+            <div className={PADDED_PANEL}>
+              <p className="mb-3 text-note">{review.takeDownHint}</p>
+              <VersionAction
+                action={takeDown}
+                recordVersion={placement.version}
+                className={SECONDARY_STYLE}
+                pendingLabel={review.takingDown}
+              >
+                {review.takeDown}
+              </VersionAction>
+            </div>
+          )}
           <Card title={review.history} level={2}>
             <Timeline entries={activityOf(record)} />
           </Card>

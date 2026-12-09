@@ -11,6 +11,7 @@ export {
 } from "./model";
 export {
   PLACEMENT_STATUSES,
+  isLive,
   QUEUED_STATUSES,
   statusAfter,
   type PlacementAction,

@@ -101,10 +101,29 @@ describe("the review of a placement", () => {
     async (status) => {
       found(status);
       const page = await shown();
-      expect(page.querySelector("form")).toBeNull();
+      expect(buttonWith(page, review.approve)).toBeUndefined();
       expect(page.textContent).toContain(review.closed);
     },
   );
+
+  it.each(["published", "draft", "submitted", "changes_requested"] as const)(
+    "offers to take a live %s placement down, as it was shown",
+    async (status) => {
+      found(status, [sentIn({ answers: SENT })], { publishedSubmissionId: "s1", slug: "a-7" });
+      const page = await shown();
+      expect(buttonWith(page, review.takeDown)).toBeDefined();
+      const version = page.querySelector<HTMLInputElement>('input[name="tk.record_version"]');
+      expect(version?.value).toBe("4");
+    },
+  );
+
+  it.each([
+    ["archived", { publishedSubmissionId: "s1", slug: "a-7" }],
+    ["submitted", {}],
+  ] as const)("offers no take-down of a %s placement that is not live", async (status, more) => {
+    found(status, [sentIn({ answers: SENT })], more);
+    expect(buttonWith(await shown(), review.takeDown)).toBeUndefined();
+  });
 
   it("sets what was decided apart: the message the Host has, and the note that stayed", async () => {
     found("changes_requested", [

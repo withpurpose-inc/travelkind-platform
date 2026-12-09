@@ -46,6 +46,15 @@ function mailbox() {
       expect(code).toBeDefined();
       return code!;
     },
+    // The code of the next sign-in message, past any other mail sent to the address.
+    async nextSignInCode(address: string) {
+      let code: string | undefined;
+      await expect(async () => {
+        code = CODE.exec(await this.nextText(address))?.[0];
+        expect(code).toBeDefined();
+      }).toPass(PATIENCE);
+      return code!;
+    },
     async empty() {
       for (const address of used) await to(address).remove();
     },

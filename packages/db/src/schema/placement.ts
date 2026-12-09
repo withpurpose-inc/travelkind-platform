@@ -48,13 +48,17 @@ export const placement = pgTable(
     // What an image of the placement refers to, to be of the same organisation.
     unique("placement_of_organisation").on(table.id, table.organisationId),
     check("placement_status_known", holdsOneOf(table.status, PLACEMENT_STATUSES)),
+    // A draft has sent nothing, unless it is a revision of what is published: the
+    // latest submission is then the one that was approved.
     check(
       "placement_submitted_unless_draft",
-      sql`(${table.status} = 'draft') = (${table.currentSubmissionId} IS NULL)`,
+      sql`(${table.status} = 'draft') = (${table.currentSubmissionId} IS NULL)
+        OR (${table.status} = 'draft' AND ${table.publishedSubmissionId} IS NOT NULL)`,
     ),
+    // Published or archived, it has been published; a revision is of one that has.
     check(
       "placement_published_with_address",
-      sql`(${table.status} in ('published', 'archived')) = (${table.publishedSubmissionId} IS NOT NULL)
+      sql`(${table.status} NOT IN ('published', 'archived') OR ${table.publishedSubmissionId} IS NOT NULL)
         AND (${table.publishedSubmissionId} IS NULL) = (${table.slug} IS NULL)`,
     ),
     // Only a submission of its own.

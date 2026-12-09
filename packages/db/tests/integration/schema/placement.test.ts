@@ -125,11 +125,36 @@ describe("a placement's status", () => {
     ["published with no address", { status: "published" }, "placement_published_with_address"],
     ["an address while unpublished", { slug: "a-1" }, "placement_published_with_address"],
     ["a status of its own", { status: "gone" }, "placement_status_known"],
+    [
+      "an address with nothing published",
+      { status: "submitted", slug: "a-1" },
+      "placement_published_with_address",
+    ],
+    [
+      "archived with nothing published",
+      { status: "archived", slug: "a-1" },
+      "placement_published_with_address",
+    ],
   ])("refuses %s", async (_, values, constraint) => {
     await submitted();
     const refused = database.refusal(changing(values as Partial<typeof placement.$inferInsert>));
     await expect(refused).resolves.toBe(constraint);
   });
+
+  it.each(["draft", "submitted", "under_review", "changes_requested"] as const)(
+    "can be %s while it is a revision of what was published, which keeps its address",
+    async (status) => {
+      const { submission } = await submitted();
+      await database.write((session) =>
+        session.update(placement).set({
+          status,
+          currentSubmissionId: submission.id,
+          publishedSubmissionId: submission.id,
+          slug: "a-1",
+        }),
+      );
+    },
+  );
 
   it("shares no address with another", async () => {
     const { submittedBy, submission } = await submitted();

@@ -1,3 +1,4 @@
+import { isLive } from "@travelkind/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { accountCopy } from "@/features/account/copy";
@@ -8,7 +9,7 @@ import { reviewAt } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { hostNames } from "@/server/placement-hosts";
 import { getServices } from "@/server/services";
-import { reviewPlacement } from "../actions";
+import { reviewPlacement, takeDownPlacement } from "../actions";
 
 // The title too is only for an Admin: a refused visitor is otherwise sent it.
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,8 +23,9 @@ export default async function ReviewPlacement({ params }: PageProps<"/admin/plac
   const actor = await requireRole("admin", reviewAt(id));
   const { placements, wording } = getServices();
   const record = await placements.forReview(actor, id);
-  // A draft is not the queue's to hold, nor is an ID that names none.
-  if (!record || record.placement.status === "draft") notFound();
+  // A draft is not the queue's to hold, unless it is a change to one that is live:
+  // that is Admin's to take down. Nor is an ID that names none.
+  if (!record || (record.placement.status === "draft" && !isLive(record.placement))) notFound();
   const [form, hosts] = await Promise.all([
     wording.form("placement"),
     hostNames(actor, [record.placement]),
@@ -35,6 +37,7 @@ export default async function ReviewPlacement({ params }: PageProps<"/admin/plac
       host={hosts.get(record.placement.organisationId) ?? hostCopy.unnamed}
       action={reviewPlacement.bind(null, id)}
       sendingLabel={accountCopy.sending}
+      takeDown={takeDownPlacement.bind(null, id)}
     />
   );
 }

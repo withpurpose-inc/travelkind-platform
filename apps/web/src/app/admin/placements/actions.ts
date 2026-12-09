@@ -3,7 +3,7 @@
 "use server";
 
 import type { ReviewState } from "@/features/placement-review/decision-state";
-import { submitReview } from "@/server/placement-review-forms";
+import { archivePlacement, submitReview } from "@/server/placement-review-forms";
 
 export async function reviewPlacement(
   id: string,
@@ -11,4 +11,8 @@ export async function reviewPlacement(
   form: FormData,
 ): Promise<ReviewState> {
   return submitReview(id, form);
+}
+
+export async function takeDownPlacement(id: string, form: FormData): Promise<void> {
+  await archivePlacement(id, form);
 }

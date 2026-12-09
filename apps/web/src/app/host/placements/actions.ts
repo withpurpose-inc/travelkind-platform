@@ -12,10 +12,19 @@ import {
   startImageUpload,
   uploadImageForm,
 } from "@/server/placement-image-forms";
-import { startPlacement, submitPlacement, submitPlacementSection } from "@/server/placement-forms";
+import {
+  startPlacement,
+  startRevision,
+  submitPlacement,
+  submitPlacementSection,
+} from "@/server/placement-forms";
 
 export async function createPlacement(): Promise<void> {
   await startPlacement();
+}
+
+export async function revisePlacement(id: string, form: FormData): Promise<void> {
+  await startRevision(id, form);
 }
 
 export async function savePlacementSection(

@@ -90,6 +90,17 @@ export function developPlacements(dependencies: Dependencies) {
         },
       }),
 
+    // Takes a published placement up again: it is a draft to change, while the
+    // published one stays as the public reads it, until a new one is approved.
+    startRevision: (actor: Actor | undefined, shown: Shown) =>
+      changePlacement<Changed>(dependencies, {
+        ...host,
+        actor,
+        shown,
+        action: "start_revision",
+        make: async ({ write }) => ({ outcome: "saved", placement: await write() }),
+      }),
+
     // `links` are the addresses in the messages that tell of it.
     submit: (actor: Actor | undefined, shown: Shown, links?: SubmittedLinks) =>
       changePlacement<Submitted>(dependencies, {

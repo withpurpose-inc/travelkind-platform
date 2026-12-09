@@ -36,6 +36,18 @@ export async function submitPlacementSection(
   return sectionAnswer(result, sent);
 }
 
+// Takes a published placement up again, to change it: the published one stays up
+// until what is changed is approved. Whatever comes of it, the Host is sent to
+// where the placement now is.
+export async function startRevision(id: string, form: FormData): Promise<void> {
+  const actor = await requireRole("host_member", placementAt(id));
+  // A form that names no version was shown of none that exists.
+  const shown = { id, recordVersion: recordVersionOf(form) ?? 0 };
+  const result = await getServices().placements.startRevision(actor, shown);
+  if (result.outcome === "none" || result.outcome === "denied") notFound();
+  redirect(result.outcome === "saved" ? placementEditAt(id) : placementAt(id));
+}
+
 // Sends a placement to TravelKind. The messages that tell of it carry the
 // Host's status page and the Admin's area.
 export async function submitPlacement(id: string, form: FormData): Promise<SubmitState> {

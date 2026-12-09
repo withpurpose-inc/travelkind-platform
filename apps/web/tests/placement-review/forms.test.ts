@@ -1,13 +1,14 @@
 // What Admin's decision form does when it is sent.
 import { cache, guard } from "../server-action-mocks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { reviewPlacement } from "@/app/admin/placements/actions";
+import { reviewPlacement, takeDownPlacement } from "@/app/admin/placements/actions";
 import { formWith } from "../form-data";
 
 const review = vi.hoisted(() => ({
   saveNote: vi.fn(),
   requestChanges: vi.fn(),
   approveAndPublish: vi.fn(),
+  archive: vi.fn(),
 }));
 vi.mock("@/server/services", () => ({
   getServices: () => ({ placements: { review }, app: { url: "http://localhost:3000" } }),
@@ -130,5 +131,27 @@ describe("deciding on a placement", () => {
       typed: { message: "Public.", note: "Private." },
     });
     for (const ask of Object.values(review)) expect(ask).not.toHaveBeenCalled();
+  });
+});
+
+describe("taking a placement down", () => {
+  const take = (form = formWith({ "tk.record_version": "4" })) => takeDownPlacement("p1", form);
+
+  it("asks as the Admin signed in, as the placement was shown, and shows where it is", async () => {
+    review.archive.mockResolvedValue({ outcome: "reviewed" });
+    await expect(take()).rejects.toThrow("redirected to /admin/placements/p1");
+    expect(guard.requireRole).toHaveBeenCalledWith("admin", "/admin/placements/p1");
+    expect(review.archive).toHaveBeenCalledWith(ADMIN, { id: "p1", recordVersion: 4 });
+  });
+
+  it("names no version when the form says none", async () => {
+    review.archive.mockResolvedValue({ outcome: "stale" });
+    await expect(take(formWith({}))).rejects.toThrow("redirected");
+    expect(review.archive.mock.calls[0][1]).toEqual({ id: "p1", recordVersion: 0 });
+  });
+
+  it.each(["none", "denied"])("is no page when the result is %s", async (outcome) => {
+    review.archive.mockResolvedValue({ outcome });
+    await expect(take()).rejects.toThrow("no such page");
   });
 });

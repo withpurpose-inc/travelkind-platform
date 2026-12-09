@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { placementsCopy } from "@/features/placements/copy";
+import { revisePlacement } from "../actions";
 import { PlacementProgress } from "@/features/placements/placement-progress";
 import { placementAt } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
@@ -19,5 +20,5 @@ export default async function PlacementStatus({ params }: PageProps<"/host/place
   const record = await getServices().placements.own(actor, id);
   // Another organisation's placement is no page, as is an ID that names none.
   if (!record) notFound();
-  return <PlacementProgress record={record} />;
+  return <PlacementProgress record={record} revise={revisePlacement.bind(null, id)} />;
 }

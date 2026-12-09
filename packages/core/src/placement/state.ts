@@ -11,7 +11,15 @@ export const PLACEMENT_STATUSES = [
 export type PlacementStatus = (typeof PLACEMENT_STATUSES)[number];
 
 export type PlacementAction =
-  "save" | "submit" | "save_review_note" | "request_changes" | "publish" | "archive";
+  | "save"
+  | "submit"
+  | "save_review_note"
+  | "request_changes"
+  | "publish"
+  | "archive"
+  // A Host takes a published placement up again, to change it while the published
+  // one stays up.
+  | "start_revision";
 
 type Moves = Partial<Record<PlacementAction, PlacementStatus>>;
 
@@ -27,15 +35,26 @@ const MOVES: Readonly<Record<PlacementStatus, Moves>> = {
   under_review: AWAITING_REVIEW,
   // Never back to draft.
   changes_requested: { save: "changes_requested", submit: "submitted" },
-  published: { archive: "archived" },
+  published: { archive: "archived", start_revision: "draft" },
   archived: {},
 };
 
-// The status after the action: none when it can't be done from this one.
+// A placement the public can read: it has been published and not taken down. It is
+// live through a revision too, when its status is that of the revision's loop.
+export const isLive = ({
+  status,
+  publishedSubmissionId,
+}: Readonly<{ status: PlacementStatus; publishedSubmissionId?: string }>): boolean =>
+  publishedSubmissionId !== undefined && status !== "archived";
+
+// The status after the action: none when it can't be done from this one. A live
+// placement can be taken down whatever its revision has reached.
 export const statusAfter = (
   status: PlacementStatus,
   action: PlacementAction,
-): PlacementStatus | undefined => MOVES[status][action];
+  live = false,
+): PlacementStatus | undefined =>
+  action === "archive" && live && status !== "archived" ? "archived" : MOVES[status][action];
 
 // What the review queue holds: everything but drafts, which stay with the Host.
 export const QUEUED_STATUSES: ReadonlyArray<PlacementStatus> = PLACEMENT_STATUSES.filter(

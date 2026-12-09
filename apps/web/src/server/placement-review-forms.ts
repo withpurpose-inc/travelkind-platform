@@ -3,7 +3,7 @@
 import "server-only";
 import { refresh } from "next/cache";
 import type { LinkTo } from "@travelkind/core";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReviewIntent, ReviewState } from "@/features/placement-review/decision-state";
 import { REVIEW_CONTROL } from "@/features/placement-review/decision-state";
 import { placementAt, publicPlacementAt, reviewAt } from "@/features/site/routes";
@@ -51,4 +51,14 @@ export async function submitReview(id: string, form: FormData): Promise<ReviewSt
   refresh();
   if (result.outcome === "stale") return { stale: "stale", typed };
   return { saved: intent === "note" };
+}
+
+// Takes a live placement down. Whatever comes of it, the page shows where it is.
+export async function archivePlacement(id: string, form: FormData): Promise<void> {
+  const actor = await requireRole("admin", reviewAt(id));
+  // A form that names no version was shown of none that exists.
+  const shown = { id, recordVersion: recordVersionOf(form) ?? 0 };
+  const result = await getServices().placements.review.archive(actor, shown);
+  if (result.outcome === "none" || result.outcome === "denied") notFound();
+  redirect(reviewAt(id));
 }

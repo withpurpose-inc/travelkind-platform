@@ -5,7 +5,7 @@ import type {
   PlacementScope,
   PlacementSubmission,
 } from "@travelkind/core";
-import { and, count, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { placement, placementSubmission } from "../schema/placement";
 import { sessionOf } from "../transaction";
 import { updateVersioned } from "../versioned-update";
@@ -112,7 +112,13 @@ export const createPlacementRepository = (): PlacementRepository => ({
     const [row] = await session
       .select()
       .from(placement)
-      .where(and(eq(placement.slug, slug), eq(placement.status, "published")));
+      .where(
+        and(
+          eq(placement.slug, slug),
+          isNotNull(placement.publishedSubmissionId),
+          ne(placement.status, "archived"),
+        ),
+      );
     if (!row?.publishedSubmissionId) return undefined;
     const [approved] = await session
       .select()

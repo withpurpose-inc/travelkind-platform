@@ -65,5 +65,9 @@ export const reviewCopy = {
         "[A picture of this placement can no longer be found, so nothing was decided. Ask the Host to add it again: request changes, and say so.]",
     },
     closed: "[This placement is not awaiting a decision.]",
+    takeDown: "[Take down]",
+    takingDown: "[Taking down]",
+    takeDownHint:
+      "[The public page goes, and the Host can no longer change it. Open applications are not affected.]",
   },
 } as const;

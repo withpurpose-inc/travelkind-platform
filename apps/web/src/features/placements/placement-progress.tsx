@@ -1,11 +1,12 @@
 // A Host's placement as the review sees it: where it stands, what comes next,
 // what TravelKind said, and what has happened so far.
-import { statusAfter, type PlacementRecord } from "@travelkind/core";
+import { isLive, statusAfter, type PlacementRecord } from "@travelkind/core";
 import { placementPreviewAt, publicPlacementAt, routes } from "@/features/site/routes";
 import { ACTION_STYLE, SECONDARY_STYLE } from "@/ui/action-style";
 import { AsideLayout } from "@/ui/aside-layout";
 import { BackLink } from "@/ui/back-link";
 import { PageLink } from "@/ui/page-link";
+import { VersionAction, type VersionedAction } from "@/features/forms/version-action";
 import { Steps } from "@/ui/steps";
 import { Timeline } from "@/ui/timeline";
 import { Card } from "@/ui/workspace/card";
@@ -17,12 +18,19 @@ import { headingOf } from "./names";
 import { stagesOf } from "./stages";
 import { PlacementStatusBadge } from "./status-badge";
 
-const { progress: words, editor } = placementsCopy;
+const { progress: words, editor, actions } = placementsCopy;
 
-export function PlacementProgress({ record }: Readonly<{ record: PlacementRecord }>) {
+type Props = Readonly<{
+  record: PlacementRecord;
+  // Takes a published placement up again, to change it.
+  revise: VersionedAction;
+}>;
+
+export function PlacementProgress({ record, revise }: Props) {
   const { placement, submissions } = record;
   const main = mainActionOf(placement.id, placement.status);
   const editable = statusAfter(placement.status, "save") !== undefined;
+  const revisable = statusAfter(placement.status, "start_revision") !== undefined;
   const stages = stagesOf(placement.status);
   const said = submissions[0]?.messageToHost;
   return (
@@ -45,7 +53,7 @@ export function PlacementProgress({ record }: Readonly<{ record: PlacementRecord
             <span>{main.label}</span>
             <span aria-hidden="true">→</span>
           </PageLink>
-          {placement.status === "published" && placement.slug && (
+          {isLive(placement) && placement.slug && (
             <PageLink
               href={publicPlacementAt(placement.slug)}
               prefetch={false}
@@ -53,6 +61,16 @@ export function PlacementProgress({ record }: Readonly<{ record: PlacementRecord
             >
               {words.publicPage}
             </PageLink>
+          )}
+          {revisable && (
+            <VersionAction
+              action={revise}
+              recordVersion={placement.version}
+              className={SECONDARY_STYLE}
+              pendingLabel={actions.revising}
+            >
+              {actions.startRevision}
+            </VersionAction>
           )}
           {editable && (
             <PageLink

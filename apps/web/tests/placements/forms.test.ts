@@ -3,12 +3,18 @@ import { cache, guard } from "../server-action-mocks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createPlacement,
+  revisePlacement,
   savePlacementSection,
   sendPlacement,
 } from "@/app/host/placements/actions";
 import { formWith } from "../form-data";
 
-const placements = vi.hoisted(() => ({ create: vi.fn(), save: vi.fn(), submit: vi.fn() }));
+const placements = vi.hoisted(() => ({
+  create: vi.fn(),
+  save: vi.fn(),
+  submit: vi.fn(),
+  startRevision: vi.fn(),
+}));
 vi.mock("@/server/services", () => ({
   getServices: () => ({ placements, app: { url: "http://localhost:3000" } }),
 }));
@@ -134,5 +140,33 @@ describe("sending a placement to TravelKind", () => {
   it.each([{ outcome: "none" }, { outcome: "denied" }])("is no page for %j", async (result) => {
     placements.submit.mockResolvedValue(result);
     await expect(send()).rejects.toThrow("no such page");
+  });
+});
+
+describe("taking a published placement up again", () => {
+  const revise = (form = formWith({ "tk.record_version": "4" })) => revisePlacement("p1", form);
+
+  it("starts it as the Host signed in, as it was shown, and goes to change it", async () => {
+    placements.startRevision.mockResolvedValue({ outcome: "saved" });
+    await expect(revise()).rejects.toThrow("redirected to /host/placements/p1/edit");
+    expect(guard.requireRole).toHaveBeenCalledWith("host_member", "/host/placements/p1");
+    expect(placements.startRevision).toHaveBeenCalledWith(HOST, { id: "p1", recordVersion: 4 });
+  });
+
+  it("names no version when the form says none", async () => {
+    placements.startRevision.mockResolvedValue({ outcome: "stale" });
+    await expect(revise(formWith({}))).rejects.toThrow("redirected");
+    expect(placements.startRevision.mock.calls[0][1]).toEqual({ id: "p1", recordVersion: 0 });
+  });
+
+  it.each(["locked", "stale"])("leads to where it stands when it is %s", async (outcome) => {
+    placements.startRevision.mockResolvedValue({ outcome });
+    await expect(revise()).rejects.toThrow("redirected to /host/placements/p1");
+    await expect(revise()).rejects.not.toThrow("/edit");
+  });
+
+  it.each(["none", "denied"])("is no page when the result is %s", async (outcome) => {
+    placements.startRevision.mockResolvedValue({ outcome });
+    await expect(revise()).rejects.toThrow("no such page");
   });
 });

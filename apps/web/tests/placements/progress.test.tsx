@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { services } from "./page-mocks";
 import PlacementStatusPage from "@/app/host/placements/[id]/page";
 import { placementsCopy } from "@/features/placements/copy";
-import { hrefs, render, texts, tones } from "../site/render";
+import { buttonWith, hrefs, render, texts, tones } from "../site/render";
 import { placed, sentIn } from "./placement";
 
 const { progress: words, editor, actions } = placementsCopy;
@@ -97,18 +97,44 @@ describe("a placement's progress", () => {
   });
 
   it("leads a published placement to its public page, and no other to one", async () => {
-    found("published", [sentIn()], { slug: "records-7" });
+    found("published", [sentIn()], { slug: "records-7", publishedSubmissionId: "s1" });
     const link = [...(await shown()).querySelectorAll("a")].find(
       ({ textContent }) => textContent === words.publicPage,
     );
     expect(link?.getAttribute("href")).toBe("/placements/records-7");
-    for (const status of ["submitted", "archived"] as const) {
-      found(status, [sentIn()], { slug: "records-7" });
+    // Never published, or taken down: nothing live to lead to.
+    for (const [status, changes] of [
+      ["submitted", {}],
+      ["archived", { publishedSubmissionId: "s1" }],
+    ] as const) {
+      found(status, [sentIn()], { slug: "records-7", ...changes });
       expect((await shown()).textContent).not.toContain(words.publicPage);
     }
     // Published with no address: nothing to lead to.
     found("published");
     expect((await shown()).textContent).not.toContain(words.publicPage);
+  });
+
+  it("still leads to the public page while the Host changes what is published", async () => {
+    for (const status of ["draft", "submitted", "changes_requested"] as const) {
+      document.body.replaceChildren();
+      found(status, [sentIn()], { slug: "records-7", publishedSubmissionId: "s1" });
+      expect(hrefs(await shown(), "a")).toContain("/placements/records-7");
+    }
+  });
+
+  it("offers to take a published placement up again, as it was shown, and no other", async () => {
+    found("published", [sentIn()], { slug: "records-7", publishedSubmissionId: "s1" });
+    const page = await shown();
+    expect(buttonWith(page, actions.startRevision)).toBeDefined();
+    expect(page.querySelector<HTMLInputElement>('input[name="tk.record_version"]')?.value).toBe(
+      "4",
+    );
+    for (const status of PLACEMENT_STATUSES.filter((each) => each !== "published")) {
+      document.body.replaceChildren();
+      found(status);
+      expect(buttonWith(await shown(), actions.startRevision)).toBeUndefined();
+    }
   });
 
   it("sets TravelKind's message apart, once there is one", async () => {

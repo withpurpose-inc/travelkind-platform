@@ -7,6 +7,7 @@ import {
   app,
   create,
   current,
+  form,
   host,
   otherHost,
   rows,
@@ -175,5 +176,56 @@ describe("a placement through the services", () => {
     // locked if after.
     expect(["stale", "locked"]).toContain(outcomes.find((outcome) => outcome !== "submitted"));
     await expect(rows("SELECT id FROM placement_submission")).resolves.toHaveLength(1);
+  });
+});
+
+describe("a published placement taken up again, through the services", () => {
+  const approved = { message: "", note: "" };
+
+  // Published, then taken up again and changed, and waiting for a decision.
+  async function revised() {
+    const id = await submitted("Live title");
+    await services.placements.review.approveAndPublish(admin, await shown(id), approved);
+    const { slug } = (await current(id)).placement;
+    const started = await services.placements.startRevision(host, await shown(id));
+    await services.placements.save(host, await shown(id), sent({ title: "Changed title" }));
+    await services.placements.submit(host, await shown(id));
+    return { id, slug: slug!, started };
+  }
+
+  it("stays live as it was while the Host changes it, and is replaced when the change is approved", async () => {
+    const { review } = services.placements;
+    const { id, slug, started } = await revised();
+    const live = async () => (await services.placements.published(slug, form))?.answers.title;
+    expect(started).toMatchObject({ outcome: "saved", placement: { status: "draft", slug } });
+    // Waiting for a decision, the old one is what anyone reads.
+    expect(await live()).toBe("Live title");
+    await review.approveAndPublish(admin, await shown(id), approved);
+
+    const { placement, submissions } = await current(id);
+    expect(placement).toMatchObject({ status: "published", slug });
+    expect(placement.publishedSubmissionId).toBe(submissions[0].id);
+    expect(await live()).toBe("Changed title");
+    expect(submissions.map(({ answers }) => answers.title)).toEqual([
+      "Changed title",
+      "Live title",
+    ]);
+  });
+
+  it("can be taken down by an Admin while the revision is waiting, and is then not read", async () => {
+    const { id, slug } = await revised();
+    await expect(services.placements.review.archive(admin, await shown(id))).resolves.toMatchObject(
+      {
+        placement: { status: "archived" },
+      },
+    );
+    expect(await services.placements.published(slug, form)).toBeUndefined();
+  });
+
+  it("is refused by the database when it is a draft that has sent something and was never published", async () => {
+    const id = await submitted("Never live");
+    await expect(rows(`UPDATE placement SET status = 'draft' WHERE id = '${id}'`)).rejects.toThrow(
+      /placement_submitted_unless_draft/,
+    );
   });
 });
