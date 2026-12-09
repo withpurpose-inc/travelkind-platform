@@ -25,6 +25,11 @@ export const secret = () =>
     .min(SECRET_LENGTH, `must be at least ${SECRET_LENGTH} characters`)
     .regex(SENDABLE, "must be visible ASCII characters, with no spaces");
 
+// Applied to a web address: refuses plain http where the policy wants encryption.
+export const httpsWhereSecure = (policy: Policy) => (address: string) =>
+  !policy.secureTransport || new URL(address).protocol === "https:";
+export const HTTPS_WHERE_SECURE = "must be https outside local and ci";
+
 export const oneOf = (options: ReadonlyArray<string>) => `must be one of ${options.join(", ")}`;
 
 export const choice = <const Options extends readonly [string, ...string[]]>(options: Options) =>

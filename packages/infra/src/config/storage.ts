@@ -3,7 +3,7 @@
 // before something needs it.
 import { z } from "zod";
 import { FAKE } from "../adapters/fake-provider";
-import { fakeAllowed, oneOf, required } from "./fields";
+import { fakeAllowed, HTTPS_WHERE_SECURE, httpsWhereSecure, oneOf, required } from "./fields";
 import type { Policy } from "./policy";
 
 const PROVIDERS = ["r2", FAKE] as const;
@@ -22,9 +22,7 @@ const address = (policy: Policy) =>
       error: "must be an http:// or https:// address",
       abort: true,
     })
-    .refine((value) => !policy.secureTransport || new URL(value).protocol === "https:", {
-      error: "must be https outside local and ci",
-    })
+    .refine(httpsWhereSecure(policy), { error: HTTPS_WHERE_SECURE })
     .refine((value) => !/[?#]/.test(value) && !new URL(value).username, {
       error: "must have no query, fragment or sign-in in it",
     });

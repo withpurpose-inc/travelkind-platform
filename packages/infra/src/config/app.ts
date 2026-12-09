@@ -1,7 +1,7 @@
 // The app's own address, where people reach it, and how a request says who sent
 // it.
 import { z } from "zod";
-import { required } from "./fields";
+import { HTTPS_WHERE_SECURE, httpsWhereSecure, required } from "./fields";
 import type { Policy } from "./policy";
 
 const WEB = ["http:", "https:"];
@@ -24,9 +24,7 @@ export const appSection = (policy: Policy) =>
     .object({
       APP_URL: required()
         .refine(isOrigin, { error: NOT_AN_ADDRESS, abort: true })
-        .refine((address) => !policy.secureTransport || new URL(address).protocol === "https:", {
-          error: "must be https outside local and ci",
-        }),
+        .refine(httpsWhereSecure(policy), { error: HTTPS_WHERE_SECURE }),
       CLIENT_ADDRESS_HEADER: z
         .string()
         .regex(HEADER_NAME, "must be a header name")
