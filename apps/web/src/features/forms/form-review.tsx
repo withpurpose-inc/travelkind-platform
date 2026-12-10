@@ -1,5 +1,5 @@
 // A form's answers, section by section, each shown as its type shows it.
-import { entryOf, type Answers, type Form } from "@travelkind/core";
+import { askedForm, entryOf, type Answers, type Form } from "@travelkind/core";
 import { DetailsList } from "@/ui/details-list";
 import { Card } from "@/ui/workspace/card";
 import { formsCopy } from "./copy";
@@ -15,7 +15,7 @@ type Props = Readonly<{
 export function FormReview({ form, answers, level }: Props) {
   return (
     <>
-      {form.sections.map(({ key, wording, fields }) => (
+      {askedForm(form).sections.map(({ key, wording, fields }) => (
         <Card key={key} title={wording.label} level={level}>
           <DetailsList
             details={fields.map(({ key: field, type, wording: words, options }) => {

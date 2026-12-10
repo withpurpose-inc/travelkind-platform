@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The Host's organisation form, review and signing.
-import { currentForm, progressFor } from "@travelkind/core";
+import { askedForm, currentForm, progressFor } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Organisation from "@/app/host/organisation/page";
 import ReviewOrganisation from "@/app/host/organisation/review/page";
@@ -14,7 +14,7 @@ import { COMPLETE, held } from "./organisation";
 const services = vi.hoisted(() => ({ own: vi.fn(), toSign: vi.fn() }));
 vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);
 vi.mock("@/server/services", () => ({
-  getServices: () => ({ organisations: services, wording: { form: async () => form } }),
+  getServices: () => ({ organisations: services, wording: { form: async () => whole } }),
 }));
 vi.mock("@/app/host/organisation/actions", () => ({ saveOrganisationSection: vi.fn() }));
 vi.mock("@/app/host/organisation/sign/actions", () => ({ signTheConditions: vi.fn() }));
@@ -24,7 +24,9 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const form = currentForm("organisation_details");
+const whole = currentForm("organisation_details");
+// What the Host is shown: not the section that asks nothing yet (R18).
+const form = askedForm(whole);
 const found = (status: "draft" | "ready_to_sign" | "active", details: object = {}) =>
   services.own.mockResolvedValue({ outcome: "found", organisation: held(status, details) });
 
@@ -78,12 +80,18 @@ describe("the organisation form", () => {
     );
   });
 
-  it("opens none once only a section that asks nothing is left", async () => {
-    const asksNothing = form.sections.filter(({ fields }) => fields.length === 0);
+  it("draws no section that asks nothing, and opens none once the others are complete", async () => {
+    const asksNothing = whole.sections.filter(({ fields }) => fields.length === 0);
     expect(asksNothing).not.toHaveLength(0);
+    expect(form.sections).toHaveLength(whole.sections.length - asksNothing.length);
     found("ready_to_sign", { ...COMPLETE, has_registration: true });
     const sections = [...(await render(await Organisation())).querySelectorAll("details")];
+    expect(sections).toHaveLength(form.sections.length);
     expect(sections.filter((one) => one.open)).toEqual([]);
+    const summaries = texts(await render(await Organisation()), "summary");
+    for (const { wording } of asksNothing) {
+      expect(summaries.join()).not.toContain(wording.label);
+    }
   });
 
   it("is shown before anything is saved, with no review to go to", async () => {
@@ -107,6 +115,7 @@ describe("the review", () => {
     expect(texts(page, "h1")).toEqual([organisationCopy.review.title]);
     expect(texts(page, "dd")[0]).toBe("Trust");
     expect(hrefs(page, "a")).toEqual(["/host", "/host/organisation"]);
+    expect(texts(page, "h2")).toEqual(form.sections.map(({ wording }) => wording.label));
   });
 
   it.each([["none"], ["denied"]])("is no page when the organisation is %s", async (outcome) => {

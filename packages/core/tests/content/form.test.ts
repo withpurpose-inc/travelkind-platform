@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentForm, fieldsOf, type FieldDefinition } from "../../src";
+import { askedForm, currentForm, fieldsOf, type FieldDefinition } from "../../src";
 import { form } from "./made-up-form";
 
 describe("a form, as the app is given it", () => {
@@ -31,6 +31,22 @@ describe("a form, as the app is given it", () => {
       key: "organisation_details",
       version: 1,
     });
+  });
+});
+
+describe("the sections a person is shown", () => {
+  it("leaves out the ones that ask nothing yet, and keeps the order of the rest", () => {
+    const organisation = currentForm("organisation_details");
+    const shown = askedForm(organisation).sections.map(({ key }) => key);
+    expect(organisation.sections.map(({ key }) => key)).toContain("practice_commitments");
+    expect(shown).not.toContain("practice_commitments");
+    expect(shown).toEqual(
+      organisation.sections.filter(({ fields }) => fields.length > 0).map(({ key }) => key),
+    );
+  });
+
+  it("leaves a form whose sections all ask something as it is", () => {
+    expect(askedForm(form)).toEqual(form);
   });
 });
 

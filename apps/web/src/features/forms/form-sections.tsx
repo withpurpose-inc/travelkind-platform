@@ -1,6 +1,13 @@
 // A form to fill in: how far it has got, then each section to open and save by
 // itself. The section to carry on with is open.
-import { progressFor, sectionState, type Answers, type Form, type Stage } from "@travelkind/core";
+import {
+  askedForm,
+  progressFor,
+  sectionState,
+  type Answers,
+  type Form,
+  type Stage,
+} from "@travelkind/core";
 import type { ReactNode } from "react";
 import { Disclosure } from "@/ui/disclosure";
 import { PADDED_PANEL } from "@/ui/surface";
@@ -26,13 +33,12 @@ type Props = Readonly<{
   beside?: Readonly<Record<string, ReactNode>>;
 }>;
 
-export function FormSections({ form, answers, stage, beside = {}, ...sending }: Props) {
+export function FormSections({ form: whole, answers, stage, beside = {}, ...sending }: Props) {
+  const form = askedForm(whole);
   const states = form.sections.map((each) => sectionState(each, answers, stage));
   const { done, total } = progressFor(form, answers, stage);
-  // Where to carry on: the first section with questions that is not complete.
-  const next = form.sections.findIndex(
-    ({ fields }, at) => fields.length > 0 && states[at] !== "complete",
-  );
+  // Where to carry on: the first section that is not complete.
+  const next = states.findIndex((state) => state !== "complete");
   return (
     <>
       <Progress label={formsCopy.progress(done, total)} done={done} total={total} />

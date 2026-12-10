@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Admin's read-only views of the organisations and the messages.
-import { currentForm } from "@travelkind/core";
+import { askedForm, currentForm } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Notifications from "@/app/admin/notifications/page";
 import OrganisationDetail from "@/app/admin/organisations/[id]/page";
@@ -187,7 +187,7 @@ describe("one organisation", () => {
     const page = await withRetired();
     expect(texts(page, "h2")).toEqual([recordCopy.agreement.title, detail.answers]);
     expect(texts(page, "h3")).toEqual([
-      ...form.sections.map(({ wording }) => wording.label),
+      ...askedForm(form).sections.map(({ wording }) => wording.label),
       detail.retired,
     ]);
   });

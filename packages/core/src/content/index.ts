@@ -22,6 +22,7 @@ export {
   type Problem,
 } from "./field-types";
 export {
+  askedForm,
   currentForm,
   currentForms,
   fieldsOf,
