@@ -15,7 +15,8 @@ export async function generateMetadata({
   params,
 }: PageProps<"/placements/[slug]">): Promise<Metadata> {
   const found = await readPublished((await params).slug);
-  // The page will say there is none, and so does its title; the status is task 103's.
+  // The proxy answers 404 for this (placement-gate.ts): this is for one taken
+  // down since, whose page has already begun.
   if (!found) return { title: siteCopy.placeholders.notFound.title };
   const { title, description } = shareOf(found.placement.answers);
   return { title, description, openGraph: { title, description, type: "website" } };

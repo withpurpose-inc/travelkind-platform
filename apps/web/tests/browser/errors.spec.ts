@@ -20,13 +20,12 @@ test.describe("an address with no page", () => {
   // The browser notes the 404 as a failed request.
   test.use({ expected: [/status of 404/] });
 
-  // A page made for each request has begun to answer when it finds there is none
-  // (docs/02 §3): its words say so, its status does not. #103 makes it 404.
-  const MADE_FOR_EACH_REQUEST = "/placements/nothing-here";
-  for (const address of ["/nothing-here", MADE_FOR_EACH_REQUEST]) {
+  // A placement's page is made for each request: the proxy answers for one that
+  // is not published, before the page begins.
+  for (const address of ["/nothing-here", "/placements/nothing-here"]) {
     test(`${address} says there is no page, between the header and footer`, async ({ page }) => {
       const answer = await page.goto(address);
-      expect(answer?.status()).toBe(address === MADE_FOR_EACH_REQUEST ? 200 : 404);
+      expect(answer?.status()).toBe(404);
       await expect(heading(page)).toHaveText("[Page not found]");
       await expect(page).toHaveTitle("[Page not found] — TravelKind");
       await expect(logo(page, "header")).toBeVisible();

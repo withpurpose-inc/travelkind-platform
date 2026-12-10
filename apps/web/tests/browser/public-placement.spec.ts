@@ -100,14 +100,14 @@ test("is no page for what is not published: an address that is none, a draft's, 
   const { id, title, slug } = await published(page, { person, mail });
   const missing = ["no-such-placement", "records-1", `${slug}-x`];
   for (const address of missing) {
-    await page.goto(`/placements/${address}`);
+    expect((await page.goto(`/placements/${address}`))?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "[Page not found]" })).toBeVisible();
   }
-  await page.goto(`/placements/${slug}`);
+  expect((await page.goto(`/placements/${slug}`))?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   // Taken down, the address answers no page, though the record is kept.
   await query(database(), `UPDATE placement SET status = 'archived' WHERE id = '${id}'`);
-  await page.goto(`/placements/${slug}`);
+  expect((await page.goto(`/placements/${slug}`))?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "[Page not found]" })).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(0);
 });

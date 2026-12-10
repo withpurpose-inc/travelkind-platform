@@ -13,12 +13,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { inArea, landingPath, sentTo } from "@/features/roles/landing";
 import { routes } from "@/features/site/routes";
 import { report } from "./error-reporting";
+import { noPage } from "./no-page";
 import { getServices } from "./services";
 import { byName, putCookies } from "./session-cookies";
 
 const PAGE_REQUESTS = ["GET", "HEAD"];
-// Next.js's own address for the page shown where there is none.
-const NO_PAGE = "/_not-found";
 // The pages that sign someone in.
 const ENTRY_PAGES: ReadonlyArray<string> = [routes.signIn, routes.signUp];
 
@@ -36,9 +35,7 @@ function heldAnswer(request: NextRequest, { to }: Entry) {
   const { pathname, search } = request.nextUrl;
   if (to === "open") return undefined;
   // The page for no page answers 404 itself.
-  return to === "no-page"
-    ? NextResponse.rewrite(new URL(NO_PAGE, request.url))
-    : redirect(request, sentTo(to, `${pathname}${search}`));
+  return to === "no-page" ? noPage(request) : redirect(request, sentTo(to, `${pathname}${search}`));
 }
 
 // Without a role there is no area to go to: the page itself says what there is.
