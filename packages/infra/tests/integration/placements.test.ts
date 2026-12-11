@@ -1,4 +1,5 @@
 // Placements through the services as the app has them (docs/03 §2).
+import type { PlacementStatus } from "@travelkind/core";
 import { createDatabase, createPlacementRepository } from "@travelkind/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -220,6 +221,56 @@ describe("a published placement taken up again, through the services", () => {
       },
     );
     expect(await services.placements.published(slug, form)).toBeUndefined();
+  });
+
+  it("is found in the queue while the Host changes it as a draft, and not one that was never live", async () => {
+    const { review } = services.placements;
+    const live = await submitted("Live title");
+    await review.approveAndPublish(admin, await shown(live), approved);
+    await services.placements.startRevision(host, await shown(live));
+    const { id: never } = await create();
+    expect((await current(live)).placement.status).toBe("draft");
+    const ids = async (status?: PlacementStatus) =>
+      (await services.placements.queue(admin, 1, status))?.items.map((one) => one.id);
+    expect(await ids()).toEqual([live]);
+    expect(await ids()).not.toContain(never);
+    expect(await ids("draft")).toEqual([]);
+    expect(await ids("published")).toEqual([]);
+    // Taken down, it is the archived one.
+    await review.archive(admin, await shown(live));
+    expect(await ids("archived")).toEqual([live]);
+  });
+
+  it("is listed as live, besides the statuses asked for, only until it is taken down", async () => {
+    const { review } = services.placements;
+    const revising = await submitted("Revising");
+    const takenDown = await submitted("Taken down");
+    for (const id of [revising, takenDown]) {
+      await review.approveAndPublish(admin, await shown(id), approved);
+    }
+    await services.placements.startRevision(host, await shown(revising));
+    await review.archive(admin, await shown(takenDown));
+    await create();
+    const database = createDatabase({ url: app.url, poolSize: 1 });
+    const placements = createPlacementRepository();
+    const listed = (query: { statuses: PlacementStatus[]; alsoLive?: boolean }) =>
+      database.transaction.run(async (context) =>
+        (await placements.list(context, { kind: "admin" }, { ...query, limit: 10, offset: 0 })).map(
+          ({ id }) => id,
+        ),
+      );
+    try {
+      await expect(listed({ statuses: ["submitted"], alsoLive: true })).resolves.toEqual([
+        revising,
+      ]);
+      await expect(listed({ statuses: ["submitted"] })).resolves.toEqual([]);
+      await expect(listed({ statuses: ["archived"], alsoLive: true })).resolves.toEqual([
+        takenDown,
+        revising,
+      ]);
+    } finally {
+      await database.close();
+    }
   });
 
   it("is refused by the database when it is a draft that has sent something and was never published", async () => {

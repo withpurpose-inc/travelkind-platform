@@ -17,6 +17,9 @@ export type PlacementScope = Extract<Scope, { kind: "host" | "admin" }>;
 export type PlacementQuery = Readonly<{
   // Left out, whatever the status.
   statuses?: ReadonlyArray<PlacementStatus>;
+  // Those that are live as well, whatever their status: a live placement being
+  // revised is a draft, and is still one the public reads.
+  alsoLive?: boolean;
   limit: number;
   offset: number;
 }>;

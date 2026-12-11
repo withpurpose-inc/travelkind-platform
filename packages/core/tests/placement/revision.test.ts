@@ -1,6 +1,6 @@
 // A published placement taken up again to be changed, and taken down (docs/03 §2).
 import { describe, expect, it } from "vitest";
-import { isLive, PLACEMENT_STATUSES, statusAfter } from "../../src";
+import { isBeingRevised, isLive, PLACEMENT_STATUSES, statusAfter } from "../../src";
 import { ADMIN, FORM, HOST, idOf, OTHER_HOST, placements, VOLUNTEER } from "./memory";
 
 describe("the moves of a revision", () => {
@@ -23,6 +23,17 @@ describe("the moves of a revision", () => {
   it("can take down, for a placement not published, nothing but a published one", () => {
     for (const status of PLACEMENT_STATUSES) {
       expect(statusAfter(status, "archive")).toBe(status === "published" ? "archived" : undefined);
+    }
+  });
+
+  it("is being revised once live and no longer as published, until it is published again or taken down", () => {
+    const live = { publishedSubmissionId: "s" };
+    for (const status of PLACEMENT_STATUSES) {
+      expect(isBeingRevised({ ...live, status })).toBe(
+        status !== "published" && status !== "archived",
+      );
+      // Never live, never revised.
+      expect(isBeingRevised({ status })).toBe(false);
     }
   });
 

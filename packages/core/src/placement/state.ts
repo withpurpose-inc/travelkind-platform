@@ -47,6 +47,12 @@ export const isLive = ({
 }: Readonly<{ status: PlacementStatus; publishedSubmissionId?: string }>): boolean =>
   publishedSubmissionId !== undefined && status !== "archived";
 
+// A live placement its Host has taken up again, which stays up while the change
+// goes the way a first one does.
+export const isBeingRevised = (
+  placement: Readonly<{ status: PlacementStatus; publishedSubmissionId?: string }>,
+): boolean => isLive(placement) && placement.status !== "published";
+
 // The status after the action: none when it can't be done from this one. A live
 // placement can be taken down whatever its revision has reached.
 export const statusAfter = (

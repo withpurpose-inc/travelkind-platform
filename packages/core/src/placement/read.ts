@@ -23,7 +23,7 @@ import {
 import type { Placement, PlacementSubmission } from "./model";
 import { imagesOf } from "./images-of";
 import { mayReadOwnPlacements } from "./policy";
-import type { PlacementCounts, PlacementRepository } from "./repository";
+import type { PlacementCounts, PlacementQuery, PlacementRepository } from "./repository";
 import { QUEUED_STATUSES, type PlacementStatus } from "./state";
 import { asAdmin, asHost, type Organisations, type Within } from "./within";
 
@@ -120,10 +120,10 @@ export function readPlacements({
     actor: Actor | undefined,
     role: "host" | "admin",
     page: number,
-    statuses?: ReadonlyArray<PlacementStatus>,
+    which?: Pick<PlacementQuery, "statuses" | "alsoLive">,
   ) =>
     asking<Page<Placement>>(actor, role, async (context, { scope }) => {
-      const rows = await placements.list(context, scope, { ...pageQuery(page), statuses });
+      const rows = await placements.list(context, scope, { ...pageQuery(page), ...which });
       return toPage(rows, page);
     });
 
@@ -158,13 +158,16 @@ export function readPlacements({
       asking<PlacementCounts>(actor, "admin", (context, { scope }) =>
         placements.countByStatus(context, scope),
       ),
-    // Never a draft, whatever status is asked for.
+    // Never a draft, whatever status is asked for, except that all of it holds a
+    // live placement being revised: Admin must find it to take it down.
     queue: (actor: Actor | undefined, page: number, status?: PlacementStatus) =>
       list(
         actor,
         "admin",
         page,
-        status ? QUEUED_STATUSES.filter((one) => one === status) : QUEUED_STATUSES,
+        status
+          ? { statuses: QUEUED_STATUSES.filter((one) => one === status) }
+          : { statuses: QUEUED_STATUSES, alsoLive: true },
       ),
   };
 }

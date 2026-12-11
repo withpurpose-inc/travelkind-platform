@@ -101,6 +101,28 @@ describe("an Admin reading", () => {
     expect(titles(await app.read.queue(ADMIN, 1, "draft"))).toEqual([]);
   });
 
+  it("queues a live placement while its Host revises it as a draft, so Admin can take it down", async () => {
+    const app = placements();
+    const live = await app.publishedOne("Live");
+    await app.drafted("Only a draft");
+    await app.develop.startRevision(HOST, app.shown(live));
+    expect(app.current(live).status).toBe("draft");
+    expect(titles(await app.read.queue(ADMIN, 1))).toEqual(["Live"]);
+    // By status it is a draft, which the queue never filters to; and not published.
+    expect(titles(await app.read.queue(ADMIN, 1, "draft"))).toEqual([]);
+    expect(titles(await app.read.queue(ADMIN, 1, "published"))).toEqual([]);
+  });
+
+  it("keeps a revised placement in the queue, as archived, once it is taken down", async () => {
+    const app = placements();
+    const live = await app.publishedOne("Live");
+    await app.develop.startRevision(HOST, app.shown(live));
+    await app.review.archive(ADMIN, app.shown(live));
+    expect(app.current(live).status).toBe("archived");
+    expect(titles(await app.read.queue(ADMIN, 1))).toEqual(["Live"]);
+    expect(titles(await app.read.queue(ADMIN, 1, "archived"))).toEqual(["Live"]);
+  });
+
   it("pages the queue", async () => {
     const app = placements();
     for (let at = 0; at <= PAGE_SIZE; at += 1) await app.submittedOne(`No ${at}`);

@@ -5,7 +5,18 @@ import type {
   PlacementScope,
   PlacementSubmission,
 } from "@travelkind/core";
-import { and, count, desc, eq, getTableColumns, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { placement, placementSubmission } from "../schema/placement";
 import { sessionOf } from "../transaction";
 import { updateVersioned } from "../versioned-update";
@@ -58,11 +69,14 @@ export const createPlacementRepository = (): PlacementRepository => ({
       .where(and(eq(placement.id, id), within(scope)));
     return row && toPlacement(row);
   },
-  async list(context, scope, { statuses, limit, offset }) {
+  async list(context, scope, { statuses, alsoLive, limit, offset }) {
+    const wanted = statuses && inArray(placement.status, [...statuses]);
+    // The same as core's `isLive`: published once, and not taken down.
+    const live = and(isNotNull(placement.publishedSubmissionId), ne(placement.status, "archived"));
     const rows = await sessionOf(context)
       .select()
       .from(placement)
-      .where(and(within(scope), statuses && inArray(placement.status, [...statuses])))
+      .where(and(within(scope), alsoLive && wanted ? or(wanted, live) : wanted))
       .orderBy(desc(placement.updatedAt), desc(placement.number))
       .limit(limit)
       .offset(offset);

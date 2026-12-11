@@ -7,7 +7,7 @@ import { button, expect, test } from "./account";
 import { decide, submittedForReview } from "./placement-review-steps";
 import { database } from "./shared-state";
 
-const { review } = reviewCopy;
+const { review, queue } = reviewCopy;
 const { actions } = placementsCopy;
 
 const slugOf = async (id: string) =>
@@ -81,4 +81,27 @@ test("a Host changes what is published while the public still reads what was", a
   await page.goto(`/host/placements/${id}`);
   await expect(page.getByRole("link", { name: placementsCopy.progress.publicPage })).toBeVisible();
   await expect(button(page, actions.startRevision)).toBeHidden();
+});
+
+test("a live placement its Host is changing as a draft stays in the Admin's queue, to be taken down from it", async ({
+  page,
+  mail,
+  person,
+}) => {
+  test.slow();
+  const { id, slug, title } = await approved(page, { person, mail });
+  // What taking it up again leaves: a draft, with the published one still up. The
+  // Host's own steps are tried above; this is the Admin's side of them.
+  await query(database(), `UPDATE placement SET status = 'draft' WHERE id = '${id}'`);
+  await page.goto("/admin/placements");
+  const row = page.getByRole("row", { name: new RegExp(title) });
+  await expect(row).toContainText(placementsCopy.statuses.draft);
+  await expect(row).toContainText(queue.live);
+
+  await row.getByRole("link", { name: new RegExp(title) }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/placements/${id}$`));
+  await button(page, review.takeDown).click();
+  await expect(page.getByText(placementsCopy.statuses.archived).first()).toBeVisible();
+  await page.goto(`/placements/${slug}`);
+  await expect(page.getByText(title)).toHaveCount(0);
 });

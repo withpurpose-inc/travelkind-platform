@@ -96,10 +96,10 @@ export function placements(...held: Organisation[]) {
       return made;
     },
     find: async (_, scope, id) => find(scope, id),
-    async list(_, scope, { statuses, limit, offset }) {
+    async list(_, scope, { statuses, alsoLive, limit, offset }) {
       return [...saved.values()]
         .filter((one) => reaches(scope, one))
-        .filter((one) => !statuses || statuses.includes(one.status))
+        .filter((one) => !statuses || statuses.includes(one.status) || (alsoLive && isLive(one)))
         .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
         .slice(offset, offset + limit);
     },

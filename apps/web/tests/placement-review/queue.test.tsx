@@ -50,6 +50,20 @@ describe("the queue of placements", () => {
     expect(hrefs(page, "tbody a")).toEqual(["/admin/placements/p1", "/admin/placements/p2"]);
   });
 
+  it("marks a live placement its Host is changing, and no other, beside its status", async () => {
+    found([
+      placed("draft", { id: "p1", number: 1, publishedSubmissionId: "s1" }),
+      placed("submitted", { id: "p2", number: 2, publishedSubmissionId: "s1" }),
+      placed("published", { id: "p3", number: 3, publishedSubmissionId: "s1" }),
+      placed("archived", { id: "p4", number: 4, publishedSubmissionId: "s1" }),
+      placed("submitted", { id: "p5", number: 5 }),
+    ]);
+    const page = await shown();
+    const rows = [...page.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
+    expect(rows.map((row) => row.includes(queue.live))).toEqual([true, true, false, false, false]);
+    expect(rows[0]).toContain(placementsCopy.statuses.draft);
+  });
+
   it("asks the hosts' names of the organisations the page holds, and for the page the address names", async () => {
     found([placed("submitted", { organisationId: "o9" })]);
     await shown({ page: "3" });

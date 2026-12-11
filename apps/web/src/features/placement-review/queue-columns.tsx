@@ -1,10 +1,11 @@
 // What the queue says of each placement: which it is, whose, where it stands.
-import { referenceOf, type Placement } from "@travelkind/core";
+import { isBeingRevised, referenceOf, type Placement } from "@travelkind/core";
 import { PlacementStatusBadge } from "@/features/placements/status-badge";
 import { titleOf } from "@/features/placements/names";
 import { reviewAt } from "@/features/site/routes";
 import { formatDay } from "@/ui/day";
 import { PageLink } from "@/ui/page-link";
+import { StatusBadge } from "@/ui/workspace/status-badge";
 import type { Column } from "@/ui/workspace/data-table";
 import { reviewCopy } from "./copy";
 
@@ -33,5 +34,13 @@ export const queueColumns = (
     cell: ({ organisationId }) => hosts.get(organisationId) ?? queue.unnamed,
   },
   { heading: queue.changed, cell: ({ updatedAt }) => formatDay(updatedAt) },
-  { heading: queue.status, cell: ({ status }) => <PlacementStatusBadge status={status} /> },
+  {
+    heading: queue.status,
+    cell: (placement) => (
+      <span className="flex flex-wrap items-center gap-2">
+        <PlacementStatusBadge status={placement.status} />
+        {isBeingRevised(placement) && <StatusBadge tone="positive">{queue.live}</StatusBadge>}
+      </span>
+    ),
+  },
 ];

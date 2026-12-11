@@ -11,6 +11,7 @@ export {
 } from "./model";
 export {
   PLACEMENT_STATUSES,
+  isBeingRevised,
   isLive,
   QUEUED_STATUSES,
   statusAfter,
