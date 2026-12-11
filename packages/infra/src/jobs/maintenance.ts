@@ -34,6 +34,7 @@ type Dependencies = Readonly<{
   notifications: Pick<NotificationRepository<string>, "find" | "record" | "queuedOlderThan">;
   rateLimits: RateLimitCleanup;
   // Takes out the files no image uses, when it is due. None where no files are kept.
+  // It reports its own failures.
   sweepMedia?: () => Promise<void>;
   report: (error: Error) => void;
 }>;
@@ -52,7 +53,8 @@ export function withAppMaintenance({
       const given = await giveUpAbandoned(records, ABANDONED_AFTER_SECONDS);
       for (const id of given) reportUndelivered(report, id);
       await rateLimits.removeOlderThan(RATE_LIMIT_RETAIN_SECONDS);
-      await sweepMedia?.();
+      // Not waited for: a long sweep must not hold up the jobs that follow a pass.
+      void sweepMedia?.();
     },
   };
 }

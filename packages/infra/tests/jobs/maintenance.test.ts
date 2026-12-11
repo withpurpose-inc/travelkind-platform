@@ -32,7 +32,7 @@ function setUp() {
     return 4;
   });
   const report = vi.fn<(error: Error) => void>();
-  const sweepMedia = vi.fn(async () => void order.push("media"));
+  const sweepMedia = vi.fn<() => Promise<void>>(async () => void order.push("media"));
   const jobs = withAppMaintenance({
     jobs: queue,
     transaction: createFakeTransaction(),
@@ -85,6 +85,13 @@ describe("a pass of maintenance", () => {
     expect(sweepMedia).not.toHaveBeenCalled();
     await jobs.maintain();
     expect(sweepMedia).toHaveBeenCalledOnce();
+  });
+
+  it("does not wait for the sweep, so that a long one holds up nothing", async () => {
+    const { jobs, sweepMedia } = setUp();
+    sweepMedia.mockReturnValueOnce(new Promise<void>(() => {}));
+    const slow = new Promise<string>((resolve) => setTimeout(() => resolve("held up"), 200));
+    await expect(Promise.race([jobs.maintain().then(() => "done"), slow])).resolves.toBe("done");
   });
 
   it("does the rest where no files are kept", async () => {
