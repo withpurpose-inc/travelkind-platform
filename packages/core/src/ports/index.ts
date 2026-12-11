@@ -23,7 +23,6 @@ export {
   assertStorageKey,
   assertUploadSize,
   InvalidStorageKeyError,
-  isStorageFolder,
   isStorageKey,
   MAX_KEY_LENGTH,
   MAX_LINK_SECONDS,

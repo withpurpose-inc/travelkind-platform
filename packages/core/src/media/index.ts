@@ -19,7 +19,6 @@ export {
   type PhotoSlot,
 } from "./rules";
 export {
-  MEDIA_FOLDER,
   MEDIA_VARIANTS,
   MEDIA_SIZES,
   MEDIA_WIDTHS,
@@ -27,7 +26,6 @@ export {
   readMediaKey,
   uploadKey,
   variantKey,
-  type MediaKey,
   type MediaVariant,
   type MediaWidth,
 } from "./variants";

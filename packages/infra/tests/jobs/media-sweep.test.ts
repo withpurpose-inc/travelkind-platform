@@ -74,4 +74,26 @@ describe("the sweep of unused image files", () => {
     expect(list).toHaveBeenCalledTimes(2);
     expect(report).toHaveBeenCalledOnce();
   });
+
+  it("goes by the clock when none is given", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const storage = createFakeObjectStorage();
+      const list = vi.spyOn(storage, "list");
+      const sweep = mediaSweep({
+        storage,
+        media: { inUse: async () => new Set() },
+        transaction: createFakeTransaction(),
+        report: vi.fn(),
+      });
+      await sweep();
+      await sweep();
+      expect(list).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(Date.now() + SWEEP_EVERY_MS);
+      await sweep();
+      expect(list).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

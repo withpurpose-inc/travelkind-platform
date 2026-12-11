@@ -15,7 +15,7 @@ const KEY = /^[a-z0-9][a-z0-9_-]*(\.[a-z0-9_-]+)*(\/[a-z0-9][a-z0-9_-]*(\.[a-z0-
 export const isStorageKey = (key: string): boolean => key.length <= MAX_KEY_LENGTH && KEY.test(key);
 
 // A folder to list: a key's folders, each followed by "/".
-export const isStorageFolder = (folder: string): boolean =>
+const isStorageFolder = (folder: string): boolean =>
   folder.endsWith("/") && isStorageKey(folder.slice(0, -1));
 
 export class InvalidStorageKeyError extends Error {

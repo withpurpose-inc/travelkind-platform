@@ -40,7 +40,7 @@ export const SHOWN_LINK_SECONDS = 3600;
 
 // What a key in the media folder is: an upload waiting, or a file of the image
 // with that ID. Anything else is not the images' to touch.
-export type MediaKey = Readonly<{ kind: "upload" } | { kind: "file"; id: string }>;
+type MediaKey = Readonly<{ kind: "upload" } | { kind: "file"; id: string }>;
 
 const SIZE_FILE = new RegExp(
   `^(${MEDIA_VARIANTS.join("|")})\\.(${Object.values(MEDIA_TYPES).join("|")})$`,
