@@ -3,15 +3,18 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { placementsCopy } from "../../src/features/placements/copy";
-import { button, expect } from "./account";
+import { button, expect, test } from "./account";
 import { enrolledAdmin } from "./admin";
 import type { Visitor } from "./people";
 import { ANSWERS, answerAll, hostWithReadyPlacement } from "./placement-steps";
 
 export const decide = (page: Page, words: string) => button(page, words);
 
-// A Host submits a placement titled as given, and an Admin signs in.
+// A Host submits a placement titled as given, and an Admin signs in. A Host's
+// whole journey comes first, which takes longer than a test is given by default,
+// and much longer on a machine that is busy.
 export async function submittedForReview(page: Page, visitor: Visitor) {
+  test.slow();
   const title = `Review ${randomBytes(3).toString("hex")}`;
   const { email, at } = await hostWithReadyPlacement(page, visitor);
   await answerAll(email, { ...ANSWERS, title });

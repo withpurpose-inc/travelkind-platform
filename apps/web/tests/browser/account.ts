@@ -6,6 +6,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { accountCopy } from "../../src/features/account/copy";
 import { AREAS } from "../../src/features/roles/areas";
 import { mailMatching, type CaughtMail } from "../../../../tools/mail-catcher";
+import { query } from "../../../../tools/test-database";
 import { expect, openMenu, test as base, takenOver } from "./fixtures";
 
 export { accountCopy as copy, AREAS, expect };
@@ -36,6 +37,8 @@ function mailbox() {
       used.push(address);
       return address;
     },
+    // Every address a test used.
+    addresses: () => [...used],
     sentTo: async (address: string) => (await to(address).caught()).length,
     next,
     // Its plain text.
@@ -133,7 +136,19 @@ export type Fixtures = {
   mail: ReturnType<typeof mailbox>;
   person: ReturnType<typeof steps>;
   caller: void;
+  admins: void;
 };
+
+// Every Admin is told of each placement sent, and the stack's database keeps
+// what its tests make. An Admin left in it is one more message for each later
+// test to wait behind, and a long wait, as they pile up, for a message a test
+// needs. So the Admin's role is taken back once a test is over.
+const stepDownAdmins = (addresses: ReadonlyArray<string>) =>
+  query(
+    process.env.E2E_DATABASE_URL!,
+    `DELETE FROM user_role WHERE role = 'admin' AND user_id IN
+       (SELECT id FROM "user" WHERE email IN (${addresses.map((address) => `'${address}'`).join(", ")}))`,
+  );
 
 // Gives a browser an address of its own, as a proxy would tell the app, so that
 // no test uses up another's limits.
@@ -148,6 +163,14 @@ export const test = base.extend<Fixtures>({
     async ({ context }, provide) => {
       await callFromOwnAddress(context);
       await provide();
+    },
+    { auto: true },
+  ],
+  admins: [
+    async ({ mail }, provide) => {
+      await provide();
+      const used = mail.addresses();
+      if (used.length > 0) await stepDownAdmins(used);
     },
     { auto: true },
   ],
