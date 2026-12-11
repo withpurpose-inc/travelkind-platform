@@ -1,11 +1,14 @@
 // Sweeping the files that no image uses.
 import { describe, expect, it, vi } from "vitest";
 import {
+  MEDIA_TYPES,
+  MEDIA_VARIANTS,
   readMediaKey,
   SWEEP_BATCH,
   sweepUnusedMedia,
   uploadKey,
   variantKey,
+  type MediaType,
   type Transaction,
 } from "../../src";
 import { bytes, mediaWork, memoryMedia } from "./memory";
@@ -38,6 +41,14 @@ describe("what a key in the media folder is", () => {
     [variantKey(KEPT, "original", "image/png"), { kind: "file", id: KEPT }],
     [uploadKey(ORG, SENT), { kind: "upload" }],
   ])("reads %s", (key, read) => expect(readMediaKey(key)).toEqual(read));
+
+  it("reads every file the app makes of an image, of every size and type, as that image's", () => {
+    for (const variant of MEDIA_VARIANTS) {
+      for (const type of Object.keys(MEDIA_TYPES) as MediaType[]) {
+        expect(readMediaKey(variantKey(KEPT, variant, type))).toEqual({ kind: "file", id: KEPT });
+      }
+    }
+  });
 
   it.each([
     "contract/a.bin",

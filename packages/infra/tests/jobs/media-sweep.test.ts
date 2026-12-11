@@ -14,28 +14,35 @@ function setUp() {
   const storage = createFakeObjectStorage({ now: () => new Date(at) });
   const inUse = vi.fn<MediaRepository["inUse"]>(async () => new Set());
   const report = vi.fn<(error: Error) => void>();
-  const sweep = mediaSweep({
-    storage,
-    media: { inUse },
-    transaction: createFakeTransaction(),
-    report,
-    now: () => new Date(at),
-  });
+  // Each has its own account of when it last ran.
+  const sweeper = () =>
+    mediaSweep({
+      storage,
+      media: { inUse },
+      transaction: createFakeTransaction(),
+      report,
+      now: () => new Date(at),
+    });
+  const sweep = sweeper();
   const pass = (ms: number) => void (at += ms);
   const waiting = () => storage.stat(uploadKey(ORG, UPLOAD_ID));
   const leave = () => storage.write(uploadKey(ORG, UPLOAD_ID), Uint8Array.of(1), "image/png");
-  return { sweep, pass, waiting, leave, report, storage };
+  return { sweep, sweeper, pass, waiting, leave, report, storage };
 }
 
 describe("the sweep of unused image files", () => {
-  it("takes what has been left alone for the time given, and not what is newer", async () => {
-    const { sweep, pass, waiting, leave } = setUp();
+  it("takes what has been left alone for the time given, to the millisecond, and not what is newer", async () => {
+    const { sweeper, pass, waiting, leave } = setUp();
     await leave();
     pass(SWEEP_AFTER_MS - 1);
-    await sweep();
+    await sweeper()();
     expect(await waiting()).toBeDefined();
-    pass(SWEEP_EVERY_MS);
-    await sweep();
+    pass(1);
+    // Left alone for exactly the time: still not older than it.
+    await sweeper()();
+    expect(await waiting()).toBeDefined();
+    pass(1);
+    await sweeper()();
     expect(await waiting()).toBeUndefined();
   });
 

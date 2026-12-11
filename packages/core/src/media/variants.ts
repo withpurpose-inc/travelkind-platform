@@ -21,11 +21,14 @@ export type MediaVariant = (typeof MEDIA_VARIANTS)[number];
 // Everything of the images is kept in this folder.
 export const MEDIA_FOLDER = "media/";
 
+// What an upload waiting to be checked is called, in its own folder.
+const UPLOAD_NAME = "upload";
+
 // Where an upload waits, as given, until it is checked. It is never public and
 // never kept. The organisation is in the key, so that finishing an upload can
 // only ever reach what that organisation's own people started.
 export const uploadKey = (organisationId: string, id: string) =>
-  `${MEDIA_FOLDER}${organisationId}/${id}/upload`;
+  `${MEDIA_FOLDER}${organisationId}/${id}/${UPLOAD_NAME}`;
 
 // Where one size of an image is kept.
 export const variantKey = (id: string, variant: MediaVariant, type: MediaType) =>
@@ -47,7 +50,7 @@ export function readMediaKey(key: string): MediaKey | undefined {
   if (!key.startsWith(MEDIA_FOLDER)) return undefined;
   const parts = key.slice(MEDIA_FOLDER.length).split("/");
   const [first, second, third] = parts;
-  if (parts.length === 3 && third === "upload" && isRecordId(first) && isRecordId(second)) {
+  if (parts.length === 3 && third === UPLOAD_NAME && isRecordId(first) && isRecordId(second)) {
     return { kind: "upload" };
   }
   if (parts.length === 2 && isRecordId(first) && SIZE_FILE.test(second)) {
