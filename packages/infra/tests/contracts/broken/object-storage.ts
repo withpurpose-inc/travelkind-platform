@@ -3,7 +3,7 @@ import { ObjectMissingError, type ObjectStorage } from "@travelkind/core";
 import { createFakeObjectStorage } from "../../../src/adapters/storage/fake";
 import type { Create } from "../contract";
 import { fakeSubject } from "../fake-storage-subject";
-import type { StorageSubject } from "../object-storage";
+import type { StorageSubject } from "../storage-subject";
 
 // What a case is given: the fake, with some of what it does changed.
 function broken(
@@ -101,4 +101,31 @@ export const BROKEN_STORAGE: Readonly<Record<string, Create<StorageSubject>>> = 
   "refuses a link that lasts no time, or longer than the most a provider allows": broken(
     (fake) => ({ signedReadUrl: (key) => fake.signedReadUrl(key, 60) }),
   ),
+  "lists the private files in a folder and below it, in key order, and when each was written":
+    broken((fake) => ({
+      async *list(folder) {
+        for await (const each of fake.list(folder)) {
+          yield { ...each, modifiedAt: new Date(0) };
+        }
+      },
+    })),
+  "lists a folder and not the folders whose names only start the same": broken((fake) => ({
+    async *list(folder) {
+      // Matches the folder's name as text, as a prefix does, with no "/" after it.
+      for await (const each of fake.list("contract/")) {
+        if (each.key.startsWith(folder.slice(0, -1))) yield each;
+      }
+    },
+  })),
+  "lists nothing for a folder that holds nothing, nor for what was deleted, nor public copies":
+    broken((fake) => ({
+      async *list(folder) {
+        yield* fake.list(folder);
+        if (folder.startsWith("contract/"))
+          yield { key: `${folder}ghost.bin`, modifiedAt: new Date() };
+      },
+    })),
+  "refuses a folder that is not one, however it is asked for": broken((fake) => ({
+    list: (folder) => fake.list(folder.endsWith("/") ? folder : `${folder}/`),
+  })),
 };

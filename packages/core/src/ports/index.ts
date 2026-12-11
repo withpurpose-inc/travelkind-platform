@@ -19,14 +19,17 @@ export { EMAIL_ADDRESS_LENGTH, isEmailAddress } from "./email-address";
 export { RecipientNotAllowedError, type EmailMessage, type EmailSender } from "./email-sender";
 export {
   assertLinkSeconds,
+  assertStorageFolder,
   assertStorageKey,
   assertUploadSize,
   InvalidStorageKeyError,
+  isStorageFolder,
   isStorageKey,
   MAX_KEY_LENGTH,
   MAX_LINK_SECONDS,
   ObjectExistsError,
   ObjectMissingError,
+  type ListedObject,
   type ObjectStorage,
   type StoredObject,
   type UploadTicket,

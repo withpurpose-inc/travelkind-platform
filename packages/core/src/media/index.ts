@@ -19,12 +19,15 @@ export {
   type PhotoSlot,
 } from "./rules";
 export {
+  MEDIA_FOLDER,
   MEDIA_VARIANTS,
   MEDIA_SIZES,
   MEDIA_WIDTHS,
   SHOWN_LINK_SECONDS,
+  readMediaKey,
   uploadKey,
   variantKey,
+  type MediaKey,
   type MediaVariant,
   type MediaWidth,
 } from "./variants";
@@ -55,3 +58,4 @@ export {
   type Started,
   type UploadProblem,
 } from "./upload";
+export { SWEEP_BATCH, sweepUnusedMedia, type Swept } from "./sweep";

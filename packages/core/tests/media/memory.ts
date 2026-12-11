@@ -1,6 +1,7 @@
 // Storage and image reading kept in memory, for the tests of what is done with
 // images. The real ones meet contracts of their own in packages/infra.
 import {
+  assertStorageFolder,
   assertStorageKey,
   ObjectExistsError,
   ObjectMissingError,
@@ -9,6 +10,7 @@ import {
   type Media,
   type MediaDraft,
   type MediaRepository,
+  type ListedObject,
   type MediaWork,
   type ObjectStorage,
 } from "../../src";
@@ -26,7 +28,7 @@ export const picture = (type: keyof typeof SIGNATURES, width = 40, height = 20) 
   bytes(...SIGNATURES[type], width, height);
 
 function memoryStorage() {
-  const held = new Map<string, { body: Uint8Array; contentType: string }>();
+  const held = new Map<string, { body: Uint8Array; contentType: string; modifiedAt: Date }>();
   // What was copied to the public place.
   const shared = new Set<string>();
   const tickets: Array<{ key: string; contentType: string; size: number; seconds: number }> = [];
@@ -52,7 +54,14 @@ function memoryStorage() {
     async write(key, body, contentType) {
       assertStorageKey(key);
       if (held.has(key)) throw new ObjectExistsError();
-      held.set(key, { body, contentType });
+      held.set(key, { body, contentType, modifiedAt: new Date(0) });
+    },
+    async *list(folder): AsyncGenerator<ListedObject> {
+      assertStorageFolder(folder);
+      for (const key of [...held.keys()].sort()) {
+        if (key.startsWith(folder))
+          yield { key, modifiedAt: held.get(key)?.modifiedAt ?? new Date(0) };
+      }
     },
     async delete(key) {
       assertStorageKey(key);
@@ -83,8 +92,8 @@ function memoryStorage() {
     shared,
     tickets,
     // What a browser does with a ticket.
-    put: (key: string, body: Uint8Array, contentType: string) =>
-      void held.set(key, { body, contentType }),
+    put: (key: string, body: Uint8Array, contentType: string, modifiedAt = new Date(0)) =>
+      void held.set(key, { body, contentType, modifiedAt }),
     keys: () => [...held.keys()].sort(),
   };
 }
@@ -111,6 +120,8 @@ const stubImages = (): ImageProcessor => ({
 
 export function memoryMedia() {
   const records = new Map<string, Media>();
+  // The IDs of images that a submission was sent with.
+  const submitted = new Set<string>();
   const repository: MediaRepository = {
     async add(_, draft: MediaDraft) {
       const taken = [...records.values()].some(
@@ -147,11 +158,14 @@ export function memoryMedia() {
       const found = records.get(id);
       if (found) records.set(id, { ...found, altText });
     },
+    async inUse(_, ids) {
+      return new Set(ids.filter((id) => records.has(id) || submitted.has(id)));
+    },
     async remove(_, id) {
       records.delete(id);
     },
   };
-  return { records, repository };
+  return { records, repository, submitted };
 }
 
 export function mediaWork(newId = () => "0b0e6f0c-5d3a-4a64-9a39-3f1c2d4e5f60") {

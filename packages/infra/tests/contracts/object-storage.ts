@@ -5,21 +5,11 @@ import {
   MAX_LINK_SECONDS,
   ObjectExistsError,
   ObjectMissingError,
-  type ObjectStorage,
-  type UploadTicket,
 } from "@travelkind/core";
 import { expect } from "vitest";
 import type { ContractCase } from "./contract";
-
-export type StorageSubject = Readonly<{
-  storage: ObjectStorage;
-  // What a browser does with a ticket: whether the upload was taken.
-  upload: (ticket: UploadTicket, body: Uint8Array, contentType: string) => Promise<boolean>;
-  // What a signed link reads, where it reads anything.
-  fetchSigned: (url: string) => Promise<Uint8Array | undefined>;
-  // What is in the public place under a key.
-  inPublic: (key: string) => Promise<Uint8Array | undefined>;
-}>;
+import { LIST_CASES } from "./object-storage-list";
+import type { StorageSubject } from "./storage-subject";
 
 // A key no other case has used, since the provider may be shared.
 const newKey = () => `contract/${randomUUID()}.bin`;
@@ -56,7 +46,7 @@ async function signedFor(storage: StorageSubject["storage"]) {
   return { key, ticket };
 }
 
-export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
+const KEEPING_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
   {
     name: "reads back what was written, byte for byte, and says what it is",
     async run({ storage }) {
@@ -261,4 +251,9 @@ export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
       }
     },
   },
+];
+
+export const STORAGE_CASES: ReadonlyArray<ContractCase<StorageSubject>> = [
+  ...KEEPING_CASES,
+  ...LIST_CASES,
 ];

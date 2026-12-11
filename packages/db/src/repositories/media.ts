@@ -1,7 +1,8 @@
 // The images Hosts give (docs/03 §2).
 import type { Logo, Media, MediaRepository, Photo } from "@travelkind/core";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { placementMedia } from "../schema/media";
+import { placementSubmission } from "../schema/placement";
 import { sessionOf } from "../transaction";
 
 type Row = typeof placementMedia.$inferSelect;
@@ -68,6 +69,21 @@ export const createMediaRepository = (): MediaRepository => ({
       .update(placementMedia)
       .set({ altText })
       .where(eq(placementMedia.id, id));
+  },
+  async inUse(context, ids) {
+    if (ids.length === 0) return new Set();
+    const session = sessionOf(context);
+    const recorded = await session
+      .select({ id: placementMedia.id })
+      .from(placementMedia)
+      .where(inArray(placementMedia.id, [...ids]));
+    // A submission keeps what its images said, apart from their records.
+    const snapshotted = await session
+      .selectDistinct({ id: sql<string>`image.value->>'id'` })
+      .from(placementSubmission)
+      .innerJoin(sql`jsonb_array_elements(${placementSubmission.images}) AS image`, sql`true`)
+      .where(inArray(sql`image.value->>'id'`, [...ids]));
+    return new Set([...recorded, ...snapshotted].map(({ id }) => id));
   },
   async remove(context, id) {
     await sessionOf(context).delete(placementMedia).where(eq(placementMedia.id, id));

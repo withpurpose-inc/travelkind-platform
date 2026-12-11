@@ -6,6 +6,10 @@ import { createR2ObjectStorage } from "../../../src/adapters/storage/r2";
 import { describeContract } from "../../contracts/contract";
 import { STORAGE_CASES } from "../../contracts/object-storage";
 
+// How many files S3's listing gives at most in one answer.
+const PAGE_OF_PROVIDER = 1000;
+const WRITES_AT_ONCE = 50;
+
 beforeAll(() => prepareBuckets(LOCAL_STORAGE));
 
 describeContract("the R2 object storage", STORAGE_CASES, async () => ({
@@ -32,6 +36,24 @@ describe("the R2 object storage", () => {
     const storage = createR2ObjectStorage({ ...LOCAL_STORAGE, endpoint: "http://127.0.0.1:1" });
     await expect(storage.read("a/b.png")).rejects.toThrow();
     await expect(storage.stat("a/b.png")).rejects.toThrow();
+  });
+
+  it("lists every file of a folder, though it takes more than one page of the provider's", async () => {
+    const storage = createR2ObjectStorage(LOCAL_STORAGE);
+    const folder = `paged/${crypto.randomUUID()}/`;
+    const keys = Array.from({ length: PAGE_OF_PROVIDER + 5 }, (_, at) => `${folder}${at}.bin`);
+    const body = Uint8Array.from([1]);
+    for (let from = 0; from < keys.length; from += WRITES_AT_ONCE) {
+      await Promise.all(
+        keys.slice(from, from + WRITES_AT_ONCE).map((key) => storage.write(key, body, "image/png")),
+      );
+    }
+    const found: string[] = [];
+    for await (const { key } of storage.list(folder)) found.push(key);
+    expect(found.sort()).toEqual([...keys].sort());
+    for (let from = 0; from < keys.length; from += WRITES_AT_ONCE) {
+      await Promise.all(keys.slice(from, from + WRITES_AT_ONCE).map((key) => storage.delete(key)));
+    }
   });
 
   it("makes the buckets once, and leaves what they hold", async () => {

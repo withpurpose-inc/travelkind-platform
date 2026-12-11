@@ -5,12 +5,14 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   assertLinkSeconds,
+  assertStorageFolder,
   assertStorageKey,
   assertUploadSize,
   ObjectExistsError,
@@ -91,6 +93,19 @@ export function createR2ObjectStorage(settings: R2Settings): ObjectStorage {
           ContentType: contentType,
         }),
       );
+    },
+    async *list(folder) {
+      assertStorageFolder(folder);
+      let ContinuationToken: string | undefined;
+      do {
+        const page = await client.send(
+          new ListObjectsV2Command({ Bucket: privateBucket, Prefix: folder, ContinuationToken }),
+        );
+        for (const { Key, LastModified } of page.Contents ?? []) {
+          if (Key && LastModified) yield { key: Key, modifiedAt: LastModified };
+        }
+        ContinuationToken = page.NextContinuationToken;
+      } while (ContinuationToken);
     },
     async delete(key) {
       assertStorageKey(key);

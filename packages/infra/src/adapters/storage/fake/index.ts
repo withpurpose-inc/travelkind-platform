@@ -2,6 +2,7 @@
 // keeps what the real ones keep, and refuses what they refuse.
 import {
   assertLinkSeconds,
+  assertStorageFolder,
   assertUploadSize,
   assertStorageKey,
   ObjectExistsError,
@@ -11,7 +12,7 @@ import {
   type UploadTicket,
 } from "@travelkind/core";
 
-type Held = Readonly<{ body: Uint8Array; contentType: string }>;
+type Held = Readonly<{ body: Uint8Array; contentType: string; modifiedAt: Date }>;
 
 // The address the fake's links start with: it answers nothing.
 export const FAKE_STORAGE_ORIGIN = "https://storage.fake.test";
@@ -40,7 +41,11 @@ export function createFakeObjectStorage({
     Readonly<{ key: string; contentType: string; size: number; until: Date }>
   >();
   const links = new Map<string, Readonly<{ key: string; until: Date }>>();
-  const copyOf = ({ body, contentType }: Held): Held => ({ body: body.slice(), contentType });
+  const copyOf = ({ body, contentType }: Omit<Held, "modifiedAt">): Held => ({
+    body: body.slice(),
+    contentType,
+    modifiedAt: now(),
+  });
   const until = (seconds: number) => new Date(now().getTime() + seconds * 1000);
   let issued = 0;
 
@@ -76,6 +81,13 @@ export function createFakeObjectStorage({
       assertStorageKey(key);
       if (privateFiles.has(key)) throw new ObjectExistsError();
       privateFiles.set(key, copyOf({ body, contentType }));
+    },
+    async *list(folder) {
+      assertStorageFolder(folder);
+      const inFolder = [...privateFiles].filter(([key]) => key.startsWith(folder));
+      for (const [key, { modifiedAt }] of inFolder.sort(([a], [b]) => (a < b ? -1 : 1))) {
+        yield { key, modifiedAt };
+      }
     },
     async delete(key) {
       assertStorageKey(key);

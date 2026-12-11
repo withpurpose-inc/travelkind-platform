@@ -1,6 +1,7 @@
 // The sizes each image is kept in, and where. Every size is made when an upload
 // is finished, so a page asks for the one that fits and a phone on a slow
 // connection is not sent a photograph made for a wall.
+import { isRecordId } from "../ports";
 import { MEDIA_TYPES, type MediaType } from "./rules";
 
 // Widest first. Nothing is made larger than the image is.
@@ -17,16 +18,40 @@ export const MEDIA_VARIANTS: ReadonlyArray<"original" | MediaWidth> = ["original
 
 export type MediaVariant = (typeof MEDIA_VARIANTS)[number];
 
+// Everything of the images is kept in this folder.
+export const MEDIA_FOLDER = "media/";
+
 // Where an upload waits, as given, until it is checked. It is never public and
 // never kept. The organisation is in the key, so that finishing an upload can
 // only ever reach what that organisation's own people started.
 export const uploadKey = (organisationId: string, id: string) =>
-  `media/${organisationId}/${id}/upload`;
+  `${MEDIA_FOLDER}${organisationId}/${id}/upload`;
 
 // Where one size of an image is kept.
 export const variantKey = (id: string, variant: MediaVariant, type: MediaType) =>
-  `media/${id}/${variant}.${MEDIA_TYPES[type]}`;
+  `${MEDIA_FOLDER}${id}/${variant}.${MEDIA_TYPES[type]}`;
 
 // How long the link that shows a thumbnail to the one who owns it lasts: longer
 // than a page is open, so that it is not found broken part way through.
 export const SHOWN_LINK_SECONDS = 3600;
+
+// What a key in the media folder is: an upload waiting, or a file of the image
+// with that ID. Anything else is not the images' to touch.
+export type MediaKey = Readonly<{ kind: "upload" } | { kind: "file"; id: string }>;
+
+const SIZE_FILE = new RegExp(
+  `^(${MEDIA_VARIANTS.join("|")})\\.(${Object.values(MEDIA_TYPES).join("|")})$`,
+);
+
+export function readMediaKey(key: string): MediaKey | undefined {
+  if (!key.startsWith(MEDIA_FOLDER)) return undefined;
+  const parts = key.slice(MEDIA_FOLDER.length).split("/");
+  const [first, second, third] = parts;
+  if (parts.length === 3 && third === "upload" && isRecordId(first) && isRecordId(second)) {
+    return { kind: "upload" };
+  }
+  if (parts.length === 2 && isRecordId(first) && SIZE_FILE.test(second)) {
+    return { kind: "file", id: first };
+  }
+  return undefined;
+}

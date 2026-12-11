@@ -6,6 +6,7 @@ import {
   createContentRepository,
   createDatabase,
   createHealthDatabase,
+  createMediaRepository,
   createNotificationRepository,
   createRateLimitCleanup,
   createRateLimiter,
@@ -15,6 +16,7 @@ import { createPgBossJobQueue } from "../adapters/jobs/pg-boss";
 import { MAINTENANCE_SECONDS } from "../adapters/jobs/pg-boss/boss";
 import { createHealthChecks } from "../health/checks";
 import { withAppMaintenance } from "../jobs/maintenance";
+import { mediaSweep } from "../jobs/media-sweep";
 import { notificationHandlers } from "../jobs/notification-handlers";
 import { QUEUES } from "../jobs/queues";
 import { queueTestEmail } from "../jobs/test-email";
@@ -60,12 +62,16 @@ export function createServices(
   });
   const notifications = createNotificationRepository();
   const { transaction } = database;
+  // Where uploaded files are kept; none until STORAGE_PROVIDER is set.
+  const storage = createObjectStorage(config.storage);
   const jobs = withAppMaintenance({
     // A pool of its own, as large as the database's.
     jobs: createPgBossJobQueue({ ...config.database, queues: QUEUES, reportError: report }),
     transaction,
     notifications,
     rateLimits: createRateLimitCleanup(transaction),
+    sweepMedia:
+      storage && mediaSweep({ storage, media: createMediaRepository(), transaction, report }),
     report,
   });
   const handlers = notificationHandlers({
@@ -93,8 +99,6 @@ export function createServices(
     report,
   });
   const wording = wordingUseCases({ transaction });
-  // Where uploaded files are kept; none until STORAGE_PROVIDER is set.
-  const storage = createObjectStorage(config.storage);
   let closing: Promise<void> | undefined;
 
   // Call after saving a change that queued a job. A worker needs no telling.

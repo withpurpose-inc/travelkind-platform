@@ -32,6 +32,7 @@ function setUp() {
     return 4;
   });
   const report = vi.fn<(error: Error) => void>();
+  const sweepMedia = vi.fn(async () => void order.push("media"));
   const jobs = withAppMaintenance({
     jobs: queue,
     transaction: createFakeTransaction(),
@@ -42,16 +43,17 @@ function setUp() {
       queuedOlderThan,
     },
     rateLimits: { removeOlderThan },
+    sweepMedia,
     report,
   });
-  return { jobs, queue, queuedOlderThan, removeOlderThan, report, order };
+  return { jobs, sweepMedia, queue, queuedOlderThan, removeOlderThan, report, order };
 }
 
 describe("a pass of maintenance", () => {
   it("tends the queue, then gives up what the queue can no longer run", async () => {
     const { jobs, report, order } = setUp();
     await jobs.maintain();
-    expect(order).toEqual(["queue", "app", "limits"]);
+    expect(order).toEqual(["queue", "app", "limits", "media"]);
     expect(report.mock.calls.map(([error]) => error.message)).toEqual([
       "Notification n1 could not be delivered",
     ]);
@@ -74,6 +76,38 @@ describe("a pass of maintenance", () => {
     await expect(jobs.maintain()).rejects.toThrow("The database is away.");
     expect(queuedOlderThan).not.toHaveBeenCalled();
     expect(removeOlderThan).not.toHaveBeenCalled();
+  });
+
+  it("sweeps the image files last, and not when the pass failed before it", async () => {
+    const { jobs, queue, sweepMedia } = setUp();
+    queue.maintain.mockRejectedValueOnce(new Error("The database is away."));
+    await expect(jobs.maintain()).rejects.toThrow();
+    expect(sweepMedia).not.toHaveBeenCalled();
+    await jobs.maintain();
+    expect(sweepMedia).toHaveBeenCalledOnce();
+  });
+
+  it("does the rest where no files are kept", async () => {
+    const { removeOlderThan } = setUp();
+    const bare = withAppMaintenance({
+      jobs: {
+        maintain: async () => {},
+        close: async () => {},
+        enqueue: vi.fn(),
+        work: vi.fn(),
+        drain: vi.fn(),
+      },
+      transaction: createFakeTransaction(),
+      notifications: {
+        find: async () => undefined,
+        record: async () => {},
+        queuedOlderThan: async () => [],
+      },
+      rateLimits: { removeOlderThan },
+      report: vi.fn(),
+    });
+    await expect(bare.maintain()).resolves.toBeUndefined();
+    expect(removeOlderThan).toHaveBeenCalledOnce();
   });
 
   it("removes the rate limit's counts once the longest window is over", async () => {

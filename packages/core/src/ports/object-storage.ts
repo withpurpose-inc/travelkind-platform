@@ -14,6 +14,10 @@ const KEY = /^[a-z0-9][a-z0-9_-]*(\.[a-z0-9_-]+)*(\/[a-z0-9][a-z0-9_-]*(\.[a-z0-
 
 export const isStorageKey = (key: string): boolean => key.length <= MAX_KEY_LENGTH && KEY.test(key);
 
+// A folder to list: a key's folders, each followed by "/".
+export const isStorageFolder = (folder: string): boolean =>
+  folder.endsWith("/") && isStorageKey(folder.slice(0, -1));
+
 export class InvalidStorageKeyError extends Error {
   constructor() {
     super("The storage key is not allowed");
@@ -39,6 +43,9 @@ export class ObjectMissingError extends Error {
 // What the provider says of a stored file, as it was written or uploaded.
 export type StoredObject = Readonly<{ size: number; contentType: string }>;
 
+// A private file as a listing shows it: when it was last written is how old it is.
+export type ListedObject = Readonly<{ key: string; modifiedAt: Date }>;
+
 // How the browser sends a file straight to the private place.
 export type UploadTicket = Readonly<{
   url: string;
@@ -61,6 +68,9 @@ export interface ObjectStorage {
   read(key: string): Promise<Uint8Array | undefined>;
   // Rejects with ObjectExistsError for a key in use.
   write(key: string, body: Uint8Array, contentType: string): Promise<void>;
+  // Every private file in a folder, and the folders below it, in key order. The
+  // folder is a key's folders each followed by "/", such as "media/".
+  list(folder: string): AsyncIterable<ListedObject>;
   // Not an error for a key that is already gone.
   delete(key: string): Promise<void>;
   // Under the same key in the public place. Rejects with ObjectMissingError for
@@ -77,6 +87,10 @@ export interface ObjectStorage {
 // is to act on.
 export function assertStorageKey(key: string): void {
   if (!isStorageKey(key)) throw new InvalidStorageKeyError();
+}
+
+export function assertStorageFolder(folder: string): void {
+  if (!isStorageFolder(folder)) throw new InvalidStorageKeyError();
 }
 
 export function assertUploadSize(size: number): void {

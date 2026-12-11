@@ -226,7 +226,7 @@ describe("finishing an upload", () => {
   it("leaves what another finishing the same upload made, and the upload", async () => {
     const { work, put, held, keys } = mediaWork();
     put(UPLOAD, picture("image/jpeg"), "image/jpeg");
-    held.set(SIZES[0], { body: bytes(7), contentType: "image/jpeg" });
+    put(SIZES[0], bytes(7), "image/jpeg");
     expect(await finishUpload(work, { organisationId: ORG, id: ID })).toEqual({
       outcome: "missing",
     });
@@ -252,9 +252,8 @@ describe("finishing an upload", () => {
 
 describe("discarding the files of an image", () => {
   it("takes every size, and leaves the rest", async () => {
-    const { work, held, keys } = mediaWork();
-    for (const key of [...SIZES, "media/kept/original.jpg"])
-      held.set(key, { body: bytes(1), contentType: "image/jpeg" });
+    const { work, put, keys } = mediaWork();
+    for (const key of [...SIZES, "media/kept/original.jpg"]) put(key, bytes(1), "image/jpeg");
     await discardFiles(work, ID, "image/jpeg");
     expect(keys()).toEqual(["media/kept/original.jpg"]);
   });

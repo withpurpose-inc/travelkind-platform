@@ -12,5 +12,8 @@ export interface MediaRepository {
   // In their places, the first first. The caller has shown the placement is theirs.
   photosOf(context: TransactionContext, placementId: string): Promise<ReadonlyArray<Photo>>;
   describe(context: TransactionContext, id: string, altText: string): Promise<void>;
+  // Which of the IDs an image record, or an image a submission was sent with, still
+  // has: those files are not to be swept.
+  inUse(context: TransactionContext, ids: ReadonlyArray<string>): Promise<ReadonlySet<string>>;
   remove(context: TransactionContext, id: string): Promise<void>;
 }

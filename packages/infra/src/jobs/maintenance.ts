@@ -1,6 +1,7 @@
 // A pass of maintenance: the queue's own, and then the app's, which gives up the
 // sign-in messages whose jobs the queue can no longer run (docs/02, ADR-08) and
-// removes the rate limit's counts that are of no use any more.
+// removes the rate limit's counts that are of no use any more, and sweeps the
+// image files nothing uses.
 import {
   giveUpAbandoned,
   SIGN_IN_RATE_LIMITS,
@@ -32,6 +33,8 @@ type Dependencies = Readonly<{
   transaction: Transaction;
   notifications: Pick<NotificationRepository<string>, "find" | "record" | "queuedOlderThan">;
   rateLimits: RateLimitCleanup;
+  // Takes out the files no image uses, when it is due. None where no files are kept.
+  sweepMedia?: () => Promise<void>;
   report: (error: Error) => void;
 }>;
 
@@ -39,6 +42,7 @@ export function withAppMaintenance({
   jobs,
   report,
   rateLimits,
+  sweepMedia,
   ...records
 }: Dependencies): ManagedJobQueue {
   return {
@@ -48,6 +52,7 @@ export function withAppMaintenance({
       const given = await giveUpAbandoned(records, ABANDONED_AFTER_SECONDS);
       for (const id of given) reportUndelivered(report, id);
       await rateLimits.removeOlderThan(RATE_LIMIT_RETAIN_SECONDS);
+      await sweepMedia?.();
     },
   };
 }

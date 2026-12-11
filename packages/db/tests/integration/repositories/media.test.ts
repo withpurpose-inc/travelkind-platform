@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createMediaRepository } from "../../../src/repositories/media";
 import { addOrganisation } from "../schema/organisation-rows";
 import { migratedDatabase } from "../schema/migrated";
-import { addPlacement } from "../schema/placement-rows";
+import { addPlacement, addSubmission } from "../schema/placement-rows";
 
 const database = migratedDatabase();
 const media = createMediaRepository();
@@ -29,7 +29,7 @@ async function setUp() {
     placementId: placement.id,
     slot,
   });
-  return { organisationId, placementId: placement.id, logo, photo };
+  return { organisationId, placementId: placement.id, uploadedBy, logo, photo };
 }
 
 const photosOf = (placementId: string) =>
@@ -126,5 +126,55 @@ describe("changing and removing an image", () => {
     await expect(
       database.run((context) => media.remove(context, crypto.randomUUID())),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("which images are still used", () => {
+  const snapshot = (id: string) => ({
+    id,
+    kind: "photo" as const,
+    slot: 1 as const,
+    contentType: "image/webp" as const,
+    width: 640,
+    height: 480,
+    altText: "[Description]",
+  });
+  const inUse = (ids: string[]) => database.run((context) => media.inUse(context, ids));
+
+  it("has an image with a record, and one a submission was sent with, though its record is gone", async () => {
+    const { logo, photo, placementId, uploadedBy: submittedBy } = await setUp();
+    const kept = photo(1);
+    const sent = photo(2);
+    await add(logo);
+    await add(kept);
+    await add(sent);
+    await database.write((session) =>
+      addSubmission(session, { submittedBy, placementId, images: [snapshot(sent.id)] }),
+    );
+    await database.run((context) => media.remove(context, sent.id));
+    const gone = crypto.randomUUID();
+    expect(await inUse([logo.id, kept.id, sent.id, gone])).toEqual(
+      new Set([logo.id, kept.id, sent.id]),
+    );
+  });
+
+  it("has none that nothing uses, and answers for no ids with none", async () => {
+    const { photo } = await setUp();
+    await add(photo(1));
+    expect(await inUse([crypto.randomUUID()])).toEqual(new Set());
+    expect(await inUse([])).toEqual(new Set());
+  });
+
+  it("finds an image in a submission that holds several, and is not fooled by another's ID", async () => {
+    const { placementId, uploadedBy: submittedBy } = await setUp();
+    const [first, second, other] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+    await database.write((session) =>
+      addSubmission(session, {
+        submittedBy,
+        placementId,
+        images: [snapshot(first), snapshot(second)],
+      }),
+    );
+    expect(await inUse([second, other])).toEqual(new Set([second]));
   });
 });
