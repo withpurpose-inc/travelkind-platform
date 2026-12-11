@@ -58,6 +58,9 @@ describe("what a key in the media folder is", () => {
     `media/${KEPT}/original.jpg/extra`,
     `media/${ORG}/not-an-id/upload`,
     `media/${ORG}/${SENT}/other`,
+    `media/${ORG}/${SENT}/upload/extra`,
+    `other/${ORG}/${SENT}/upload`,
+    `other/${KEPT}/original.jpg`,
     `media/${KEPT}`,
     "media/",
   ])("leaves %s alone", (key) => expect(readMediaKey(key)).toBeUndefined());
