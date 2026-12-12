@@ -3,7 +3,7 @@
 import { currentForm, type Actor, type Role } from "@travelkind/core";
 import { createDatabase, createOrganisationRepository, createUserRepository } from "@travelkind/db";
 import { afterEach, beforeEach } from "vitest";
-import { createTestApp } from "../../../../tools/test-app";
+import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
 import { requiredAnswers } from "../../../../tools/required-answers";
 import { query } from "../../../../tools/test-database";
 import { createServices, loadConfig, type Services } from "../../src";
@@ -64,6 +64,20 @@ export function useServices() {
     await services.close();
     await app.drop();
   });
+}
+
+// Acts through services of their own, on the same database, where no worker runs:
+// what the action queued is run only if the action asks for it.
+export async function whereRequestsRunJobs(act: (triggered: Services) => Promise<void>) {
+  const triggered = createServices(
+    loadConfig({ ...app.env, JOBS_MODE: "trigger", JOB_TRIGGER_SECRET: TRIGGER_SECRET }),
+    { report: () => {} },
+  );
+  try {
+    await act(triggered);
+  } finally {
+    await triggered.close();
+  }
 }
 
 export const rows = <Row extends object = Record<string, string>>(sql: string) =>

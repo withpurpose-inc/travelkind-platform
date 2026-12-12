@@ -1,6 +1,6 @@
 // Who is told of what is decided of a placement, and what the public may read of
 // one that is published (docs/05).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   SAID,
   admin,
@@ -14,15 +14,25 @@ import {
   shown,
   submitted,
   useServices,
+  whereRequestsRunJobs,
 } from "./placements-fixture";
 
 useServices();
+
+const links = { host_member: "https://app.test/host", admin: "https://app.test/admin" };
+
+const stateOf = (event: string) =>
+  rows(`SELECT DISTINCT status FROM notification WHERE event_type = '${event}'`);
+
+const sentSoon = (event: string) =>
+  vi.waitFor(async () => expect(await stateOf(event)).toEqual([{ status: "sent" }]), {
+    timeout: 20_000,
+  });
 
 describe("what is said of a placement", () => {
   it("tells the Host and the Admin of a submission, with the sending jobs", async () => {
     const { id } = await create();
     await services.placements.save(host, await shown(id), sent());
-    const links = { host_member: "https://app.test/host", admin: "https://app.test/admin" };
     await services.placements.submit(host, await shown(id), links);
     await expect(
       rows(
@@ -88,5 +98,22 @@ describe("what is said of a placement", () => {
     await services.placements.review.archive(admin, await shown(id));
     await expect(services.placements.published(slug!, form)).resolves.toBeUndefined();
     await expect(services.placements.published("none-1", form)).resolves.toBeUndefined();
+  });
+
+  it("is sent at once after a submission, where requests run the jobs", async () => {
+    const { id } = await create();
+    await services.placements.save(host, await shown(id), sent());
+    await whereRequestsRunJobs(async ({ placements }) => {
+      await placements.submit(host, await shown(id), links);
+      await sentSoon("placement.submitted");
+    });
+  });
+
+  it("is sent at once after changes are asked for, where requests run the jobs", async () => {
+    const id = await submitted();
+    await whereRequestsRunJobs(async ({ placements }) => {
+      await placements.review.requestChanges(admin, await shown(id), SAID, () => "https://x.test");
+      await sentSoon("placement.changes_requested");
+    });
   });
 });

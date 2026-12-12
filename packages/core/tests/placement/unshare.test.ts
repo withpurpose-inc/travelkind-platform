@@ -53,9 +53,10 @@ describe("publishing a revision", () => {
     const second = await replacePhoto();
     await publish(id);
     expect(isPublic()).toEqual(sorted(logo, first, second));
+    const kept = files.keys();
     await clear();
     expect(isPublic()).toEqual(sorted(logo, second));
-    expect(files.keys().filter((key) => key.startsWith(`media/${first}/`))).not.toHaveLength(0);
+    expect(files.keys()).toEqual(kept);
     // Done again, it finds nothing more to do.
     await clear();
     expect(isPublic()).toEqual(sorted(logo, second));
@@ -140,6 +141,15 @@ describe("taking back public copies", () => {
     expect(lockPublicImages.mock.invocationCallOrder[0]).toBeLessThan(
       remove.mock.invocationCallOrder[0],
     );
+  });
+
+  it("fails when a removal does, and finishes when run again", async () => {
+    const { id, review, shown, clear, files, isPublic } = await withPublished();
+    await review.archive(ADMIN, shown(id));
+    vi.spyOn(files.storage, "deletePublic").mockRejectedValueOnce(new Error("no answer"));
+    await expect(clear()).rejects.toThrow("no answer");
+    await clear();
+    expect(isPublic()).toEqual([]);
   });
 
   it("does nothing for a placement that is not there", async () => {

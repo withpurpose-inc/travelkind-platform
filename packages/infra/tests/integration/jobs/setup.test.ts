@@ -2,7 +2,7 @@
 // releases may run it at once.
 import { setTimeout as wait } from "node:timers/promises";
 import { Client } from "pg";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, query, type TestDatabase } from "../../../../../tools/test-database";
 import { setUpJobQueues } from "../../../src/adapters/jobs/pg-boss/setup";
 import { QUEUES } from "../../../src/jobs/queues";
@@ -129,12 +129,15 @@ describe("setting up the job queues", () => {
     await setUpJobQueues(server.url, QUEUES);
     await query(server.url, "UPDATE pgboss.version SET version = version + 1");
     await expect(setUpJobQueues(server.url, QUEUES)).rejects.toThrow(/requires migrations/);
-    const open = await query(
-      server.url,
-      `SELECT application_name FROM pg_stat_activity
-       WHERE datname = current_database() AND pid <> pg_backend_pid()`,
-    );
-    expect(open).toEqual([]);
+    // The server ends its side of a closed connection a moment after.
+    await vi.waitFor(async () => {
+      const open = await query(
+        server.url,
+        `SELECT application_name FROM pg_stat_activity
+         WHERE datname = current_database() AND pid <> pg_backend_pid()`,
+      );
+      expect(open).toEqual([]);
+    });
   });
 
   it("says why the schema could not be installed", async () => {

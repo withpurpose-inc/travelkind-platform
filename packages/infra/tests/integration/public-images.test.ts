@@ -6,9 +6,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { LOCAL_STORAGE } from "../../../../tools/local-storage";
-import { TRIGGER_SECRET } from "../../../../tools/test-app";
 import { prepareBuckets } from "../../src/adapters/storage/r2/buckets";
-import { createServices, loadConfig } from "../../src";
 import { addImage, inPublic, readyToSubmit } from "./placement-images-fixture";
 import { makeImage } from "../../src/adapters/images/sharp/fixtures";
 import {
@@ -20,6 +18,7 @@ import {
   services,
   shown,
   useServices,
+  whereRequestsRunJobs,
 } from "./placements-fixture";
 
 useServices();
@@ -64,24 +63,25 @@ describe("public copies of images", () => {
     expect(await isPublic(logo, "image/png")).toBe(true);
   });
 
-  it("are removed with no worker, after a revision and a take-down, where requests run the jobs", async () => {
-    const { id, logo, photo } = await published();
-    const triggered = createServices(
-      loadConfig({ ...app.env, JOBS_MODE: "trigger", JOB_TRIGGER_SECRET: TRIGGER_SECRET }),
-      { report: () => {} },
-    );
-    const { review } = triggered.placements;
-    try {
-      const next = await replacePhoto(id);
-      await review.approveAndPublish(admin, await shown(id), NOTHING_SAID);
+  // One action to a test: a run started by an earlier one could do the next
+  // one's job and hide that it never asked for a run.
+  it("are removed after a revision with no worker, where requests run the jobs", async () => {
+    const { id, photo } = await published();
+    const next = await replacePhoto(id);
+    await whereRequestsRunJobs(async ({ placements }) => {
+      await placements.review.approveAndPublish(admin, await shown(id), NOTHING_SAID);
       await gone(photo);
-      expect(await isPublic(next)).toBe(true);
-      await review.archive(admin, await shown(id));
-      await gone(next);
-      expect(await isPublic(logo, "image/png")).toBe(false);
-    } finally {
-      await triggered.close();
-    }
+    });
+    expect(await isPublic(next)).toBe(true);
+  });
+
+  it("are removed after a take-down with no worker, where requests run the jobs", async () => {
+    const { id, logo, photo } = await published();
+    await whereRequestsRunJobs(async ({ placements }) => {
+      await placements.review.archive(admin, await shown(id));
+      await gone(photo);
+    });
+    expect(await isPublic(logo, "image/png")).toBe(false);
   });
 
   it("are asked to be removed only for what had been public", async () => {
@@ -92,6 +92,9 @@ describe("public copies of images", () => {
     expect(await asked()).toEqual([{ data: { placementId: id } }]);
   });
 });
+
+// One who has, or is waiting for, a lock, and keeps it until let go.
+type Holder = Readonly<{ taken: Promise<void>; ended: Promise<void>; letGo: () => void }>;
 
 describe("what is published of an organisation", () => {
   const repository = createPlacementRepository();
@@ -124,11 +127,29 @@ describe("what is published of an organisation", () => {
     });
   });
 
+  it("keeps the published ones while a revision awaits a decision", async () => {
+    const { id, logo, photo } = await published();
+    const next = await replacePhoto(id);
+    const { placement } = await current(id);
+    await withDatabase(async ({ transaction }) => {
+      const live = () =>
+        transaction.run(async (context) =>
+          (await repository.liveImages(context, placement.organisationId)).map(({ id }) => id),
+        );
+      await expect(live()).resolves.toEqual([logo, photo]);
+      await approve(id);
+      await expect(live()).resolves.toEqual([logo, next]);
+    });
+  });
+
   it("is changed by one at a time, and another organisation's alongside", async () => {
     const { placement } = await current((await published()).id);
     await withDatabase(async ({ transaction }) => {
+      // Every holder is let go however the test ends, so that a failure says what
+      // failed and does not leave the database waiting on it.
+      const holders: Holder[] = [];
       // Takes the lock and keeps it until let go.
-      const take = (organisation: string) => {
+      const take = (organisation: string): Holder => {
         let letGo = () => {};
         let got = () => {};
         const held = new Promise<void>((resolve) => (letGo = resolve));
@@ -138,25 +159,28 @@ describe("what is published of an organisation", () => {
           got();
           await held;
         });
-        return { taken, ended, letGo };
+        const holder = { taken, ended, letGo };
+        holders.push(holder);
+        return holder;
       };
-      const first = take(placement.organisationId);
-      await first.taken;
-      // With the pool's two connections: one holds, one asks.
-      const second = take(placement.organisationId);
-      let secondHasIt = false;
-      void second.taken.then(() => (secondHasIt = true));
-      await pause(500);
-      expect(secondHasIt).toBe(false);
-      first.letGo();
-      await second.taken;
+      // Whether the lock is had within a time no free one takes to get.
+      const had = (holder: Holder, withinMs: number) =>
+        Promise.race([holder.taken.then(() => true), pause(withinMs, false)]);
+      try {
+        const first = take(placement.organisationId);
+        await first.taken;
+        // With the pool's two connections: one holds, one asks.
+        const second = take(placement.organisationId);
+        expect(await had(second, 500)).toBe(false);
+        first.letGo();
+        await second.taken;
 
-      // Held by the second still, and no bar to another organisation.
-      const other = take(randomUUID());
-      await other.taken;
-      other.letGo();
-      second.letGo();
-      await Promise.all([first.ended, second.ended, other.ended]);
+        // Held by the second still, and no bar to another organisation.
+        expect(await had(take(randomUUID()), 5_000)).toBe(true);
+      } finally {
+        for (const { letGo } of holders) letGo();
+        await Promise.all(holders.map(({ ended }) => ended));
+      }
     });
   });
 });
