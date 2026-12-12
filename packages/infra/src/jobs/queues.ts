@@ -36,4 +36,6 @@ export const QUEUES: QueueSettings = {
   },
   "fee.due": { ...LASTING, deadLetter: "fee.due.failed" },
   "fee.due.failed": LASTING,
+  "media.unpublish": { ...LASTING, deadLetter: "media.unpublish.failed" },
+  "media.unpublish.failed": LASTING,
 };

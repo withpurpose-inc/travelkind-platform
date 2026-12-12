@@ -2,6 +2,7 @@
 import type { Organisation, OrganisationRepository } from "@travelkind/core";
 import { and, asc, count, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { organisation, organisationMember } from "../schema/organisation";
+import { lockName } from "../lock";
 import { sessionOf, type Session } from "../transaction";
 import { updateVersioned } from "../versioned-update";
 
@@ -43,9 +44,7 @@ async function findWhere(session: Session, condition: SQL | undefined) {
 
 export const createOrganisationRepository = (): OrganisationRepository => ({
   async lockMember(context, userId) {
-    // Held until the transaction ends.
-    const name = `travelkind organisation of ${userId}`;
-    await sessionOf(context).execute(sql`SELECT pg_advisory_xact_lock(hashtext(${name}))`);
+    await lockName(context, `travelkind organisation of ${userId}`);
   },
   async ofMember(context, userId) {
     const session = sessionOf(context);

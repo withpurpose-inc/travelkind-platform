@@ -1,15 +1,13 @@
 // The published versions of the forms (docs/03 §4). Versions are only added.
 import type { Form, FormRepository } from "@travelkind/core";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
+import { lockName } from "../lock";
 import { fieldSet } from "../schema/content";
 import { sessionOf } from "../transaction";
 
 export const createFormRepository = (): FormRepository => ({
   async lockPublishing(context) {
-    // Held until the transaction ends.
-    await sessionOf(context).execute(
-      sql`SELECT pg_advisory_xact_lock(hashtext('travelkind form publication'))`,
-    );
+    await lockName(context, "travelkind form publication");
   },
   async published(context, key) {
     const versions = await sessionOf(context)

@@ -62,6 +62,9 @@ type Dependencies = ChangeDependencies &
     onPublished?: Tell;
     // Where the images of what is published are made public.
     storage?: ObjectStorage;
+    // Told, as part of deciding, that a placement the public could read now
+    // shows something else, or nothing.
+    onImagesRetired?: (context: TransactionContext, placementId: string) => Promise<void>;
   }>;
 
 type Tell = (context: TransactionContext, decided: Decided) => Promise<void>;
@@ -75,12 +78,20 @@ type Decision = Readonly<{
   verdict?: (decidedBy: string) => Verdict;
   // Done with what was reviewed before it is written, so that a failure here
   // leaves the decision unmade.
-  before?: (reviewed: PlacementSubmission) => Promise<void>;
+  before?: (
+    reviewed: PlacementSubmission,
+    context: TransactionContext,
+    found: Placement,
+  ) => Promise<void>;
   then?: (placement: Placement, reviewed: PlacementSubmission) => PlacementChange;
 }>;
 
 export function reviewPlacements(dependencies: Dependencies) {
-  const { placements, onChangesRequested, onPublished, storage } = dependencies;
+  const { placements, onChangesRequested, onPublished, onImagesRetired, storage } = dependencies;
+  // Only what has been public can have left something there.
+  const retire = async (context: TransactionContext, { id, publishedSubmissionId }: Placement) => {
+    if (publishedSubmissionId) await onImagesRetired?.(context, id);
+  };
   const tells: Partial<Record<PlacementAction, Tell>> = {
     request_changes: onChangesRequested,
     publish: onPublished,
@@ -112,8 +123,9 @@ export function reviewPlacements(dependencies: Dependencies) {
             ...review,
             ...verdict?.(by.userId),
           });
-          await before?.(reviewed);
+          await before?.(reviewed, context, found);
           const placement = await write(then?.(found, reviewed));
+          if (action === "publish") await retire(context, found);
           const tell = tells[action];
           if (tell && linkTo) {
             await tell(context, {
@@ -139,7 +151,10 @@ export function reviewPlacements(dependencies: Dependencies) {
     approveAndPublish: decide({
       action: "publish",
       verdict: approval,
-      before: ({ images }) => sharePublicly(storage, images),
+      before: async ({ images }, context, { organisationId }) => {
+        await placements.lockPublicImages(context, organisationId);
+        await sharePublicly(storage, images);
+      },
       then: publication,
     }),
     // Takes a published placement out of sight, keeping its record.
@@ -149,7 +164,11 @@ export function reviewPlacements(dependencies: Dependencies) {
         actor,
         shown,
         action: "archive",
-        make: async ({ write }) => ({ outcome: "reviewed", placement: await write() }),
+        async make({ context, placement: found, write }) {
+          const placement = await write();
+          await retire(context, found);
+          return { outcome: "reviewed", placement };
+        },
       }),
   };
 }

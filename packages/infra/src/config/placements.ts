@@ -30,14 +30,14 @@ type Dependencies = Readonly<{
   transaction: Transaction;
   notifications: NotificationRepository<Role>;
   jobs: JobQueue;
-  // Told that a message's job is saved, so that it need not wait for the next run.
-  onMessageQueued: () => void;
+  // Told that a job is saved, so that it need not wait for the next run.
+  onJobQueued: () => void;
   // Where images are kept: none where none is set up, and then none are taken.
   storage?: ObjectStorage;
 }>;
 
 export function placementUseCases(dependencies: Dependencies) {
-  const { transaction, notifications, jobs, onMessageQueued, storage } = dependencies;
+  const { transaction, notifications, jobs, onJobQueued, storage } = dependencies;
   const placements = createPlacementRepository();
   const organisations = createOrganisationRepository();
   const audit = createAuditLog();
@@ -61,6 +61,8 @@ export function placementUseCases(dependencies: Dependencies) {
     storage,
     onChangesRequested,
     onPublished,
+    onImagesRetired: (context, placementId) =>
+      jobs.enqueue(context, "media.unpublish", { placementId }),
   });
   const images = placementImages({
     transaction,
@@ -74,27 +76,25 @@ export function placementUseCases(dependencies: Dependencies) {
       newId: randomUUID,
     },
   });
+  // Has the jobs a change saved run soon, when it was made.
+  const queued = <Result extends Readonly<{ outcome: string }>>(result: Result, made: string) => {
+    if (result.outcome === made) onJobQueued();
+    return result;
+  };
   return {
     ...develop,
     images,
-    async submit(...given: Parameters<typeof develop.submit>) {
-      const result = await develop.submit(...given);
-      if (result.outcome === "submitted") onMessageQueued();
-      return result;
-    },
+    submit: async (...given: Parameters<typeof develop.submit>) =>
+      queued(await develop.submit(...given), "submitted"),
     ...readPlacements({ transaction, placements, organisations, media, storage }),
     review: {
       ...review,
-      async requestChanges(...given: Parameters<typeof review.requestChanges>) {
-        const result = await review.requestChanges(...given);
-        if (result.outcome === "reviewed") onMessageQueued();
-        return result;
-      },
-      async approveAndPublish(...given: Parameters<typeof review.approveAndPublish>) {
-        const result = await review.approveAndPublish(...given);
-        if (result.outcome === "reviewed") onMessageQueued();
-        return result;
-      },
+      requestChanges: async (...given: Parameters<typeof review.requestChanges>) =>
+        queued(await review.requestChanges(...given), "reviewed"),
+      approveAndPublish: async (...given: Parameters<typeof review.approveAndPublish>) =>
+        queued(await review.approveAndPublish(...given), "reviewed"),
+      archive: async (...given: Parameters<typeof review.archive>) =>
+        queued(await review.archive(...given), "reviewed"),
     },
     feeNote: volunteerFeeNote({ transaction, content: createContentRepository() }),
   };

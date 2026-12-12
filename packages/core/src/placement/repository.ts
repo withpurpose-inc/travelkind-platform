@@ -1,5 +1,6 @@
 // Where placements are kept. packages/db implements this.
 import type { Scope } from "../identity";
+import type { ImageSnapshot } from "../media";
 import type { TransactionContext } from "../ports";
 import type {
   Placement,
@@ -65,6 +66,15 @@ export interface PlacementRepository {
   // Only a placement that is published: one never published, or taken down, is
   // none, whoever asks.
   findPublished(context: TransactionContext, slug: string): Promise<PublishedPlacement | undefined>;
+  // The images of what the public reads of an organisation: those of the
+  // published submission of each of its live placements.
+  liveImages(
+    context: TransactionContext,
+    organisationId: string,
+  ): Promise<ReadonlyArray<ImageSnapshot>>;
+  // Taken, until the transaction ends, by whatever changes which of an
+  // organisation's images are public.
+  lockPublicImages(context: TransactionContext, organisationId: string): Promise<void>;
   // The submissions of a placement within the scope, the latest first.
   submissionsOf(
     context: TransactionContext,

@@ -17,6 +17,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { lockName } from "../lock";
 import { placement, placementSubmission } from "../schema/placement";
 import { sessionOf } from "../transaction";
 import { updateVersioned } from "../versioned-update";
@@ -54,6 +55,9 @@ const toSubmission = (row: typeof placementSubmission.$inferSelect): PlacementSu
 const within = (scope: PlacementScope) =>
   scope.kind === "host" ? eq(placement.organisationId, scope.organisationId) : undefined;
 
+// The same as core's `isLive`: published once, and not taken down.
+const live = and(isNotNull(placement.publishedSubmissionId), ne(placement.status, "archived"));
+
 export const createPlacementRepository = (): PlacementRepository => ({
   async create(context, { organisationId, formVersion }) {
     const [row] = await sessionOf(context)
@@ -71,8 +75,6 @@ export const createPlacementRepository = (): PlacementRepository => ({
   },
   async list(context, scope, { statuses, alsoLive, limit, offset }) {
     const wanted = statuses && inArray(placement.status, [...statuses]);
-    // The same as core's `isLive`: published once, and not taken down.
-    const live = and(isNotNull(placement.publishedSubmissionId), ne(placement.status, "archived"));
     const rows = await sessionOf(context)
       .select()
       .from(placement)
@@ -126,19 +128,24 @@ export const createPlacementRepository = (): PlacementRepository => ({
     const [row] = await session
       .select()
       .from(placement)
-      .where(
-        and(
-          eq(placement.slug, slug),
-          isNotNull(placement.publishedSubmissionId),
-          ne(placement.status, "archived"),
-        ),
-      );
+      .where(and(eq(placement.slug, slug), live));
     if (!row?.publishedSubmissionId) return undefined;
     const [approved] = await session
       .select()
       .from(placementSubmission)
       .where(eq(placementSubmission.id, row.publishedSubmissionId));
     return approved && { placement: toPlacement(row), submission: toSubmission(approved) };
+  },
+  async liveImages(context, organisationId) {
+    const rows = await sessionOf(context)
+      .select({ images: placementSubmission.images })
+      .from(placement)
+      .innerJoin(placementSubmission, eq(placementSubmission.id, placement.publishedSubmissionId))
+      .where(and(eq(placement.organisationId, organisationId), live));
+    return rows.flatMap(({ images }) => images);
+  },
+  async lockPublicImages(context, organisationId) {
+    await lockName(context, `travelkind public images of ${organisationId}`);
   },
   async submissionsOf(context, scope, placementId) {
     const rows = await sessionOf(context)

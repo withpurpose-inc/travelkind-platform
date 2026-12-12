@@ -80,6 +80,7 @@ export function placements(...held: Organisation[]) {
     return found && reaches(scope, found) ? found : undefined;
   };
 
+  const lockPublicImages = vi.fn(async () => {});
   const repository: PlacementRepository = {
     async create(_, values) {
       const number = saved.size + 1;
@@ -139,6 +140,12 @@ export function placements(...held: Organisation[]) {
       const submission = submitted.find(({ id }) => id === found?.publishedSubmissionId);
       return found && isLive(found) && submission ? { placement: found, submission } : undefined;
     },
+    async liveImages(_, organisationId) {
+      return [...saved.values()]
+        .filter((one) => one.organisationId === organisationId && isLive(one))
+        .flatMap((one) => submitted.find(({ id }) => id === one.publishedSubmissionId)!.images);
+    },
+    lockPublicImages,
     async submissionsOf(_, scope, placementId) {
       if (!find(scope, placementId)) return [];
       return submitted.filter((one) => one.placementId === placementId).reverse();
@@ -161,11 +168,13 @@ export function placements(...held: Organisation[]) {
   });
   const onChangesRequested = vi.fn(async () => {});
   const onPublished = vi.fn(async () => {});
+  const onImagesRetired = vi.fn(async () => {});
   const review = reviewPlacements({
     ...dependencies,
     storage: files.storage,
     onChangesRequested,
     onPublished,
+    onImagesRetired,
   });
   const read = readPlacements({
     ...dependencies,
@@ -211,6 +220,8 @@ export function placements(...held: Organisation[]) {
     onSubmitted,
     onChangesRequested,
     onPublished,
+    onImagesRetired,
+    lockPublicImages,
     review,
     read,
     saved,

@@ -38,6 +38,7 @@ export {
 export { reviewPlacements, type LinkTo, type ReviewResult, type TypedReview } from "./review";
 export { tellChangesRequested, tellPublished } from "./tell-decided";
 export { tellSubmitted, type SubmittedLinks } from "./tell-submitted";
+export { unsharePublicly } from "./unshare";
 export { VOLUNTEER_FEE_BLOCK, volunteerFeeNote } from "./fee-note";
 export { readPlacements, type PlacementRecord, type PublicPlacement } from "./read";
 export { placementImages } from "./images";

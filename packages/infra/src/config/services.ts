@@ -8,6 +8,7 @@ import {
   createHealthDatabase,
   createMediaRepository,
   createNotificationRepository,
+  createPlacementRepository,
   createRateLimitCleanup,
   createRateLimiter,
   createUserRepository,
@@ -16,6 +17,7 @@ import { createPgBossJobQueue } from "../adapters/jobs/pg-boss";
 import { MAINTENANCE_SECONDS } from "../adapters/jobs/pg-boss/boss";
 import { createHealthChecks } from "../health/checks";
 import { withAppMaintenance } from "../jobs/maintenance";
+import { mediaHandlers } from "../jobs/media-handlers";
 import { mediaSweep } from "../jobs/media-sweep";
 import { notificationHandlers } from "../jobs/notification-handlers";
 import { QUEUES } from "../jobs/queues";
@@ -74,13 +76,16 @@ export function createServices(
       storage && mediaSweep({ storage, media: createMediaRepository(), transaction, report }),
     report,
   });
-  const handlers = notificationHandlers({
-    transaction,
-    notifications,
-    sender: createEmailSender(config.email),
-    render: createMessageRenderer({ transaction, content: createContentRepository() }),
-    report,
-  });
+  const handlers = {
+    ...notificationHandlers({
+      transaction,
+      notifications,
+      sender: createEmailSender(config.email),
+      render: createMessageRenderer({ transaction, content: createContentRepository() }),
+      report,
+    }),
+    ...mediaHandlers({ transaction, placements: createPlacementRepository(), storage, report }),
+  };
   // Only in trigger mode.
   const trigger =
     config.jobs.mode === "trigger"
@@ -148,7 +153,7 @@ export function createServices(
       notifications,
       jobs,
       storage,
-      onMessageQueued: () => afterResponse(runJobsSoon),
+      onJobQueued: () => afterResponse(runJobsSoon),
     }),
     // What an operator's commands do.
     operator: operatorUseCases({ auth, transaction }),

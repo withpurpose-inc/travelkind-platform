@@ -48,6 +48,8 @@ const EXPECTED = [
   queue("email.send", [4, 60, true], LASTING, "email.failed"),
   queue("fee.due", [4, 60, true], LASTING, "fee.due.failed"),
   queue("fee.due.failed", [4, 60, true], LASTING),
+  queue("media.unpublish", [4, 60, true], LASTING, "media.unpublish.failed"),
+  queue("media.unpublish.failed", [4, 60, true], LASTING),
 ];
 
 describe("setting up the job queues", () => {

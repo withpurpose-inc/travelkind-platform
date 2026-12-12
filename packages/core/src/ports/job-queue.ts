@@ -8,6 +8,7 @@ type NotificationJob = Readonly<{ notificationId: string }>;
 type SignInJob = NotificationJob &
   Readonly<{ secret: Readonly<Record<string, string>>; validUntil: string }>;
 type FeeDueJob = Readonly<{ applicationId: string }>;
+type UnpublishJob = Readonly<{ placementId: string }>;
 
 // Each queue and what its jobs carry. A feature adds its queue here.
 export type JobData = Readonly<{
@@ -21,6 +22,10 @@ export type JobData = Readonly<{
   "fee.due": FeeDueJob;
   // The fee.due jobs that ran out of attempts.
   "fee.due.failed": FeeDueJob;
+  // Remove the public copies of images a placement no longer shows.
+  "media.unpublish": UnpublishJob;
+  // The media.unpublish jobs that ran out of attempts.
+  "media.unpublish.failed": UnpublishJob;
 }>;
 
 export type QueueName = keyof JobData;

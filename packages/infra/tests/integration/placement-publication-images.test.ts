@@ -1,10 +1,9 @@
 // What a placement is published with: its images, kept in the submission and made
 // public on approval, through the services with the real database, the
 // S3-compatible server compose.yaml starts, and sharp (docs/03 §2).
-import { variantKey, type ImageTarget } from "@travelkind/core";
+import { variantKey } from "@travelkind/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { LOCAL_STORAGE } from "../../../../tools/local-storage";
-import { makeImage } from "../../src/adapters/images/sharp/fixtures";
 import { createR2ObjectStorage } from "../../src/adapters/storage/r2";
 import { prepareBuckets } from "../../src/adapters/storage/r2/buckets";
 import {
@@ -19,50 +18,12 @@ import {
   shown,
   useServices,
 } from "./placements-fixture";
+import { inPublic, readyToSubmit } from "./placement-images-fixture";
 
 useServices();
 beforeAll(() => prepareBuckets(LOCAL_STORAGE));
 
-const SAID = { altText: "A team at work", permission: true } as const;
-
-async function addImage(target: ImageTarget, file: Uint8Array, type: "image/png" | "image/jpeg") {
-  const { images } = services.placements;
-  const started = await images.start(host, target, {
-    contentType: type,
-    size: file.length,
-    ...SAID,
-  });
-  if (started.outcome !== "started") throw new Error(JSON.stringify(started));
-  const put = await fetch(started.url, { method: "PUT", headers: started.headers, body: file });
-  if (!put.ok) throw new Error(`not stored: ${put.status}`);
-  const done = await images.finish(host, target, { id: started.id, ...SAID });
-  if (done.outcome !== "added") throw new Error(JSON.stringify(done));
-  return started.id;
-}
-
-async function readyToSubmit() {
-  const { id } = await create();
-  await services.placements.save(host, await shown(id), sent());
-  const logo = await addImage(
-    { kind: "logo" },
-    await makeImage("image/png", 900, 300),
-    "image/png",
-  );
-  const photo = await addImage(
-    { kind: "photo", placementId: id, slot: 1 },
-    await makeImage("image/jpeg", 1800, 1200),
-    "image/jpeg",
-  );
-  return { id, logo, photo };
-}
-
 const publicUrl = (key: string) => `${LOCAL_STORAGE.publicBaseUrl}/${key}`;
-// The public place, read as a private one: the server serves nothing unsigned.
-const inPublic = createR2ObjectStorage({
-  ...LOCAL_STORAGE,
-  privateBucket: LOCAL_STORAGE.publicBucket,
-});
-
 describe("a placement with images through the services", () => {
   it("keeps the images in the submission, in the database, as they were sent", async () => {
     const { id, logo, photo } = await readyToSubmit();
