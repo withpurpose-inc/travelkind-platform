@@ -3,7 +3,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import type { JobHandlers } from "@travelkind/core";
 import { expect, vi } from "vitest";
 import type { ContractCase } from "../contract";
-import { drain, drainAll, recorder, save, type JobQueueSubject } from "./subject";
+import { CONTRACT_QUEUES, drain, drainAll, recorder, save, type JobQueueSubject } from "./subject";
 
 const IDS = ["a", "b", "c", "d", "e"];
 
@@ -89,7 +89,9 @@ export const RUNNING_CASES: ReadonlyArray<ContractCase<JobQueueSubject>> = [
       try {
         await save(subject, "bad");
         await save(subject, "good");
-        await vi.waitFor(() => expect(ids()).toContain("good"), subject.patienceMs);
+        // An adapter may make all the attempts at "bad" before it takes "good".
+        const turns = CONTRACT_QUEUES["email.send"].attempts + 1;
+        await vi.waitFor(() => expect(ids()).toContain("good"), subject.patienceMs * turns);
       } finally {
         await worker.stop();
       }
