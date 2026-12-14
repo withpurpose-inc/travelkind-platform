@@ -1,5 +1,6 @@
 // The whole app from its image, as compose.yaml runs it: the release step, then
 // the web server and the worker (docs/07, M0). Needs Docker.
+import { currentForms } from "@travelkind/core";
 import { setTimeout as wait } from "node:timers/promises";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { composeStack } from "../../../../tools/stack";
@@ -9,6 +10,8 @@ import { describeTheAccount, signedInAsTheApp } from "./account";
 const INGEST = "ingest:3999";
 const REPORTS = `http://${INGEST}`;
 const DSN = `http://key@${INGEST}/1`;
+// The file store compose.yaml names, which pages show images from and send to.
+const STORE = "http://seaweedfs:8333";
 const RECIPIENT = "stack-test@example.test";
 const FIRST_ADMIN = "first-admin@example.test";
 const PATIENCE = { timeout: 60_000, interval: 500 };
@@ -63,7 +66,9 @@ describe("the stack, started from nothing", () => {
   it("serves the home page and its files, with the security headers", async () => {
     const home = await fetch(web);
     expect(home.status).toBe(200);
-    expect(home.headers.get("Content-Security-Policy")).toContain(`connect-src 'self' ${REPORTS};`);
+    const policy = home.headers.get("Content-Security-Policy");
+    expect(policy).toContain(`connect-src 'self' ${REPORTS} ${STORE};`);
+    expect(policy).toContain(`img-src 'self' ${STORE};`);
     expect(home.headers.get("X-Content-Type-Options")).toBe("nosniff");
     const page = await home.text();
     expect(page).toContain("A locally defined need.");
@@ -105,7 +110,8 @@ describe("the stack, started from nothing", () => {
 
   it("has the current form versions, which the app can read", async () => {
     const { stdout } = await asTheApp("SELECT key, version FROM field_set ORDER BY key, version");
-    expect(stdout.trim()).toBe("organisation_details|1");
+    const current = currentForms().map(({ key, version }) => `${key}|${version}`);
+    expect(stdout.trim().split("\n")).toEqual(current.sort());
   });
 
   it("makes the first Admin with the operator's command, and only the first", async () => {

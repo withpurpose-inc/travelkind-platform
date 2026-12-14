@@ -37,6 +37,7 @@ export const UNMEASURED = [
   "{apps,packages}/*/build.mjs",
   // Runs in Vitest's own process before the tests, which coverage does not watch.
   "tools/integration-build.mjs",
+  "tools/integration-buckets.ts",
   // Pages and what frames them, which the browser tests cover.
   "apps/web/src/app/**/{page,layout,error,not-found,global-error}.tsx",
   "apps/web/src/app/fonts.ts",

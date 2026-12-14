@@ -45,6 +45,20 @@ the release step, then the web server and the worker.
 | `SMTP_USER`, `SMTP_PASSWORD` | The Postmark server token, in both                        |
 | `SENTRY_DSN`                 | Optional                                                  |
 
+To keep uploaded files (placement images) in Cloudflare R2, set all of these, or
+none: without them the app runs and takes no uploads. The buckets need the rules
+in R2's dashboard: the private one lets the app's address upload to it (CORS),
+and only the public one can be read by anyone.
+
+| Name                                                 | Value                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------ |
+| `STORAGE_PROVIDER`                                   | `r2`                                                   |
+| `STORAGE_ENDPOINT`                                   | `https://<account-id>.r2.cloudflarestorage.com`        |
+| `STORAGE_REGION`                                     | `auto`                                                 |
+| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | An R2 token that reads and writes objects in both      |
+| `STORAGE_PRIVATE_BUCKET`, `STORAGE_PUBLIC_BUCKET`    | The two bucket names, which must differ                |
+| `STORAGE_PUBLIC_BASE_URL`                            | The public bucket's custom domain, or `r2.dev` address |
+
 Staging uses one database account for everything. Before production, give the app
 an account of its own, which can't change or drop a table (docs/02 §4), by
 setting three:

@@ -4,9 +4,7 @@ import { variantKey, type ImageTarget } from "@travelkind/core";
 import { createDatabase, createPlacementRepository } from "@travelkind/db";
 import { randomUUID } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import { LOCAL_STORAGE } from "../../../../tools/local-storage";
-import { prepareBuckets } from "../../src/adapters/storage/r2/buckets";
+import { describe, expect, it, vi } from "vitest";
 import { addImage, inPublic, readyToSubmit } from "./placement-images-fixture";
 import { makeImage } from "../../src/adapters/images/sharp/fixtures";
 import {
@@ -22,8 +20,6 @@ import {
 } from "./placements-fixture";
 
 useServices();
-beforeAll(() => prepareBuckets(LOCAL_STORAGE));
-
 const NOTHING_SAID = { message: "", note: "" };
 
 const approve = async (id: string) =>

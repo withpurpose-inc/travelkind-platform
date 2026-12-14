@@ -26,6 +26,11 @@ const STAGING = {
   DATABASE_ALLOW_UNENCRYPTED: "true",
 };
 
+// The file store's settings, which may be left out altogether.
+const STORAGE = Object.fromEntries(
+  Object.entries(PRODUCTION).filter(([name]) => name.startsWith("STORAGE_")),
+);
+
 type Service = Readonly<{
   environment: Record<string, string>;
   depends_on?: Record<string, { condition: string }>;
@@ -50,6 +55,16 @@ describe("the Coolify deployment", () => {
     expect(config.appEnv).toBe("staging");
     expect(config.database.url).toBe(STAGING.DATABASE_URL);
     expect(config.jobs).toEqual({ mode: "worker" });
+  });
+
+  it.each(["web", "worker"])("tells the %s where to keep files", async (name) => {
+    const { environment } = (await services({ ...STAGING, ...STORAGE }))[name];
+    expect(loadConfig(environment).storage).toEqual(loadConfig(PRODUCTION).storage);
+  });
+
+  it("stores no files until told where", async () => {
+    const { web } = await services(STAGING);
+    expect(loadConfig(web.environment).storage).toBeUndefined();
   });
 
   it("keeps encryption the rule unless told otherwise", async () => {

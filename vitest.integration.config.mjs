@@ -12,7 +12,7 @@ export default defineConfig({
       "{apps,packages}/*/tests/integration/**/*.test.ts",
       "tools/tests/integration/**/*.test.ts",
     ],
-    globalSetup: "./tools/integration-build.mjs",
+    globalSetup: ["./tools/integration-build.mjs", "./tools/integration-buckets.ts"],
     testTimeout: 30_000,
     hookTimeout: 60_000,
     coverage: {

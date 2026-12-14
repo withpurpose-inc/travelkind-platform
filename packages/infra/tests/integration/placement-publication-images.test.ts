@@ -2,10 +2,9 @@
 // public on approval, through the services with the real database, the
 // S3-compatible server compose.yaml starts, and sharp (docs/03 §2).
 import { variantKey } from "@travelkind/core";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LOCAL_STORAGE } from "../../../../tools/local-storage";
 import { createR2ObjectStorage } from "../../src/adapters/storage/r2";
-import { prepareBuckets } from "../../src/adapters/storage/r2/buckets";
 import {
   admin,
   form,
@@ -21,8 +20,6 @@ import {
 import { inPublic, readyToSubmit } from "./placement-images-fixture";
 
 useServices();
-beforeAll(() => prepareBuckets(LOCAL_STORAGE));
-
 const publicUrl = (key: string) => `${LOCAL_STORAGE.publicBaseUrl}/${key}`;
 describe("a placement with images through the services", () => {
   it("keeps the images in the submission, in the database, as they were sent", async () => {

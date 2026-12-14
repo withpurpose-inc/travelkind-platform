@@ -1,5 +1,5 @@
 // The R2 adapter against the S3-compatible server compose.yaml starts.
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LOCAL_STORAGE } from "../../../../../tools/local-storage";
 import { prepareBuckets, readFromPublicBucket } from "../../../src/adapters/storage/r2/buckets";
 import { createR2ObjectStorage } from "../../../src/adapters/storage/r2";
@@ -9,8 +9,6 @@ import { STORAGE_CASES } from "../../contracts/object-storage";
 // How many files S3's listing gives at most in one answer.
 const PAGE_OF_PROVIDER = 1000;
 const WRITES_AT_ONCE = 50;
-
-beforeAll(() => prepareBuckets(LOCAL_STORAGE));
 
 describeContract("the R2 object storage", STORAGE_CASES, async () => ({
   subject: {

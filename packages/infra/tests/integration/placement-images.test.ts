@@ -1,17 +1,14 @@
 // Images of placements through the services, with the real database, the
 // S3-compatible server compose.yaml starts, and sharp (docs/03 §2).
 import { MEDIA_VARIANTS, variantKey, uploadKey, type ImageTarget } from "@travelkind/core";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LOCAL_STORAGE } from "../../../../tools/local-storage";
 import { makeImage, recordedIn } from "../../src/adapters/images/sharp/fixtures";
 import { createR2ObjectStorage } from "../../src/adapters/storage/r2";
-import { prepareBuckets } from "../../src/adapters/storage/r2/buckets";
 import { createServices, loadConfig } from "../../src";
 import { app, create, host, otherHost, rows, services, useServices } from "./placements-fixture";
 
 useServices();
-beforeAll(() => prepareBuckets(LOCAL_STORAGE));
-
 const storage = createR2ObjectStorage(LOCAL_STORAGE);
 const SAID = { altText: "A team at work", permission: true } as const;
 
