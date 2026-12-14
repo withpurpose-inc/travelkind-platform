@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "dev": "pnpm build && pnpm start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -8,7 +8,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @travelkind/web dev",
+    "dev": "pnpm --parallel --filter @travelkind/web --filter @travelkind/worker dev",
     "build": "pnpm -r build",
     "start:web": "pnpm --filter @travelkind/web start",
     "start:worker": "pnpm --filter @travelkind/worker start",
