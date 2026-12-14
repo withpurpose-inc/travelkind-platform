@@ -5,13 +5,12 @@ import { randomBytes, randomInt } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
 import { accountCopy } from "../../src/features/account/copy";
 import { AREAS } from "../../src/features/roles/areas";
-import { mailMatching, type CaughtMail } from "../../../../tools/mail-catcher";
+import { codeIn, mailMatching, type CaughtMail } from "../../../../tools/mail-catcher";
 import { query } from "../../../../tools/test-database";
 import { expect, openMenu, test as base, takenOver } from "./fixtures";
 
 export { accountCopy as copy, AREAS, expect };
 
-const CODE = new RegExp(String.raw`\b\d{${SIGN_IN_CODE.digits}}\b`);
 // The worker takes a moment to send.
 const PATIENCE = { timeout: 20_000 };
 
@@ -43,17 +42,12 @@ function mailbox() {
     next,
     // Its plain text.
     nextText: async (address: string) => (await next(address)).Text,
-    // The code in the next message to arrive for the address.
+    // The code of the next message that gives one, past any other mail sent to the
+    // address: an Admin, for one, is told of what other tests submit.
     async nextCode(address: string) {
-      const code = CODE.exec(await this.nextText(address))?.[0];
-      expect(code).toBeDefined();
-      return code!;
-    },
-    // The code of the next sign-in message, past any other mail sent to the address.
-    async nextSignInCode(address: string) {
       let code: string | undefined;
       await expect(async () => {
-        code = CODE.exec(await this.nextText(address))?.[0];
+        code = codeIn(await this.nextText(address), SIGN_IN_CODE.digits);
         expect(code).toBeDefined();
       }).toPass(PATIENCE);
       return code!;

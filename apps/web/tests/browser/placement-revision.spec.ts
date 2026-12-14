@@ -65,9 +65,7 @@ test("a Host changes what is published while the public still reads what was", a
   await person.signOut();
   await person.signedOut();
   await person.askToSignIn(hostEmail);
-  // The notices of the placement came first.
-  const code = await mail.nextSignInCode(hostEmail);
-  await person.enter(code);
+  await person.enter(await mail.nextCode(hostEmail));
   await person.signedIn("host_member");
 
   await page.goto(`/host/placements/${id}`);

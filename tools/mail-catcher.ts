@@ -24,6 +24,13 @@ async function api<Answer>(path: string, request?: RequestInit): Promise<Answer>
   return (request ? response.text() : response.json()) as Promise<Answer>;
 }
 
+// A link may hold digits of its own, as the address of a placement's page does.
+const LINK = /https?:\/\/\S+/g;
+
+// The code of so many digits a message gives, outside any link in it.
+export const codeIn = (text: string, digits: number): string | undefined =>
+  new RegExp(String.raw`\b\d{${digits}}\b`).exec(text.replace(LINK, " "))?.[0];
+
 // The mail a search such as `to:"someone@example.test"` finds, and its removal.
 export function mailMatching(search: string) {
   const ids = async () => {

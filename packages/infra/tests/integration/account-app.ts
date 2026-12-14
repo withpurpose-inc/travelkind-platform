@@ -12,7 +12,7 @@ import {
 } from "@travelkind/db";
 import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, vi } from "vitest";
-import { mailMatching } from "../../../../tools/mail-catcher";
+import { codeIn, mailMatching } from "../../../../tools/mail-catcher";
 import { createTestApp } from "../../../../tools/test-app";
 import { query } from "../../../../tools/test-database";
 import { QUEUES } from "../../src/jobs/queues";
@@ -20,7 +20,6 @@ import { createPgBossJobQueue } from "../../src/adapters/jobs/pg-boss";
 import { createServices, loadConfig } from "../../src";
 
 const PATIENCE = { timeout: 15_000, interval: 200 };
-const CODE = new RegExp(String.raw`\b\d{${SIGN_IN_CODE.digits}}\b`);
 
 export function accountApp() {
   let started: Awaited<ReturnType<typeof start>>;
@@ -85,7 +84,7 @@ export function accountApp() {
       vi.waitFor(async () => {
         const caught = await mailMatching(`to:"${address}"`).caught();
         const mail = caught.find(({ MessageID }) => !read.has(MessageID));
-        const code = mail && CODE.exec(mail.Text)?.[0];
+        const code = mail && codeIn(mail.Text, SIGN_IN_CODE.digits);
         if (!mail || !code) throw new Error("No new code has arrived");
         read.add(mail.MessageID);
         return code;
