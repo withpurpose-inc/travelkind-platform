@@ -28,8 +28,12 @@ function setup() {
   const files = mediaWork();
   const records = memoryMedia();
   const transaction: Transaction = { run: (work) => work({} as never) };
-  const sweep = () =>
-    sweepUnusedMedia({ storage: files.storage, media: records.repository, transaction }, BEFORE);
+  const sweep = (stop?: { aborted: boolean }) =>
+    sweepUnusedMedia(
+      { storage: files.storage, media: records.repository, transaction },
+      BEFORE,
+      stop,
+    );
   const keep = (key: string, modifiedAt = OLD) =>
     files.put(key, bytes(1), "image/jpeg", modifiedAt);
   return { ...files, records, sweep, keep, transaction };
@@ -120,6 +124,41 @@ describe("sweeping unused image files", () => {
     expect(await sweep()).toEqual({ uploads: 0, files: total });
     expect(asked.mock.calls.map(([, given]) => given.length)).toEqual([SWEEP_BATCH, 1]);
     expect(asked.mock.calls.flatMap(([, given]) => given).sort()).toEqual(ids.sort());
+  });
+
+  it("ends between two files when told to stop", async () => {
+    const { keep, sweep, keys, storage } = setup();
+    for (const key of filesOf(GONE)) keep(key);
+    const stopping = { aborted: false };
+    const remove = storage.delete.bind(storage);
+    vi.spyOn(storage, "delete").mockImplementation((key) => {
+      stopping.aborted = true;
+      return remove(key);
+    });
+    expect(await sweep(stopping)).toEqual({ uploads: 0, files: 1 });
+    expect(keys()).toHaveLength(3);
+  });
+
+  it("reads no further into the folder once told to stop, even where all is in use", async () => {
+    const { sweep, storage } = setup();
+    const stopping = { aborted: false };
+    let read = 0;
+    vi.spyOn(storage, "list").mockImplementation(async function* () {
+      for (const key of filesOf(GONE)) {
+        read += 1;
+        stopping.aborted = true;
+        yield { key, modifiedAt: NEW };
+      }
+    });
+    await sweep(stopping);
+    expect(read).toBe(1);
+  });
+
+  it("sweeps everything while nothing tells it to stop", async () => {
+    const { keep, sweep, keys } = setup();
+    for (const key of filesOf(GONE)) keep(key);
+    expect(await sweep({ aborted: false })).toEqual({ uploads: 0, files: 4 });
+    expect(keys()).toEqual([]);
   });
 
   it("does nothing, and asks nothing, for an empty folder", async () => {

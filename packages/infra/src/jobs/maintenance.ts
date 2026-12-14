@@ -11,6 +11,7 @@ import {
   type Transaction,
 } from "@travelkind/core";
 import type { ManagedJobQueue } from "./managed-queue";
+import type { MediaSweep } from "./media-sweep";
 import { QUEUES } from "./queues";
 import { TRIGGER_LIMIT } from "./trigger-access";
 import { reportUndelivered } from "./undelivered";
@@ -35,7 +36,7 @@ type Dependencies = Readonly<{
   rateLimits: RateLimitCleanup;
   // Takes out the files no image uses, when it is due. None where no files are kept.
   // It reports its own failures.
-  sweepMedia?: () => Promise<void>;
+  sweepMedia?: MediaSweep;
   report: (error: Error) => void;
 }>;
 
@@ -54,7 +55,11 @@ export function withAppMaintenance({
       for (const id of given) reportUndelivered(report, id);
       await rateLimits.removeOlderThan(RATE_LIMIT_RETAIN_SECONDS);
       // Not waited for: a long sweep must not hold up the jobs that follow a pass.
-      void sweepMedia?.();
+      void sweepMedia?.run();
+    },
+    async close() {
+      // The sweep reads the database, which is closed once this has ended.
+      await Promise.all([sweepMedia?.stop(), jobs.close()]);
     },
   };
 }

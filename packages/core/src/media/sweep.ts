@@ -19,10 +19,14 @@ type Dependencies = Readonly<{
 
 type Listed = Readonly<{ key: string; id?: string }>;
 
+// Asked between files whether to end; an AbortSignal answers this.
+type Stop = Readonly<{ aborted: boolean }>;
+
 // Files untouched since `before`: a newer one may be an image being kept right
 // now, whose record is not saved yet.
-async function* idle(storage: ObjectStorage, before: Date): AsyncGenerator<Listed> {
+async function* idle(storage: ObjectStorage, before: Date, stop?: Stop): AsyncGenerator<Listed> {
   for await (const { key, modifiedAt } of storage.list(MEDIA_FOLDER)) {
+    if (stop?.aborted) return;
     const read = readMediaKey(key);
     if (!read || modifiedAt >= before) continue;
     yield read.kind === "file" ? { key, id: read.id } : { key };
@@ -32,6 +36,8 @@ async function* idle(storage: ObjectStorage, before: Date): AsyncGenerator<Liste
 export async function sweepUnusedMedia(
   { storage, media, transaction }: Dependencies,
   before: Date,
+  // Ends the sweep between two files. A later one takes what is left.
+  stop?: Stop,
 ): Promise<Swept> {
   const swept = { uploads: 0, files: 0 };
   let batch: Listed[] = [];
@@ -42,6 +48,7 @@ export async function sweepUnusedMedia(
       ? await transaction.run((context) => media.inUse(context, ids))
       : new Set<string>();
     for (const { key, id } of batch) {
+      if (stop?.aborted) break;
       if (id && used.has(id)) continue;
       await storage.delete(key);
       swept[id ? "files" : "uploads"]++;
@@ -49,7 +56,7 @@ export async function sweepUnusedMedia(
     batch = [];
   };
 
-  for await (const listed of idle(storage, before)) {
+  for await (const listed of idle(storage, before, stop)) {
     batch.push(listed);
     if (batch.length >= SWEEP_BATCH) await clear();
   }

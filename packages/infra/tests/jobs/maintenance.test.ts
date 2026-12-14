@@ -32,7 +32,10 @@ function setUp() {
     return 4;
   });
   const report = vi.fn<(error: Error) => void>();
-  const sweepMedia = vi.fn<() => Promise<void>>(async () => void order.push("media"));
+  const sweepMedia = {
+    run: vi.fn<() => Promise<void>>(async () => void order.push("media")),
+    stop: vi.fn(async () => {}),
+  };
   const jobs = withAppMaintenance({
     jobs: queue,
     transaction: createFakeTransaction(),
@@ -82,14 +85,14 @@ describe("a pass of maintenance", () => {
     const { jobs, queue, sweepMedia } = setUp();
     queue.maintain.mockRejectedValueOnce(new Error("The database is away."));
     await expect(jobs.maintain()).rejects.toThrow();
-    expect(sweepMedia).not.toHaveBeenCalled();
+    expect(sweepMedia.run).not.toHaveBeenCalled();
     await jobs.maintain();
-    expect(sweepMedia).toHaveBeenCalledOnce();
+    expect(sweepMedia.run).toHaveBeenCalledOnce();
   });
 
   it("does not wait for the sweep, so that a long one holds up nothing", async () => {
     const { jobs, sweepMedia } = setUp();
-    sweepMedia.mockReturnValueOnce(new Promise<void>(() => {}));
+    sweepMedia.run.mockReturnValueOnce(new Promise<void>(() => {}));
     const slow = new Promise<string>((resolve) => setTimeout(() => resolve("held up"), 200));
     await expect(Promise.race([jobs.maintain().then(() => "done"), slow])).resolves.toBe("done");
   });
@@ -115,6 +118,7 @@ describe("a pass of maintenance", () => {
     });
     await expect(bare.maintain()).resolves.toBeUndefined();
     expect(removeOlderThan).toHaveBeenCalledOnce();
+    await expect(bare.close()).resolves.toBeUndefined();
   });
 
   it("removes the rate limit's counts once the longest window is over", async () => {
@@ -139,10 +143,22 @@ describe("how long a count is kept", () => {
 });
 
 describe("the queue a pass of maintenance wraps", () => {
+  it("has not closed until the sweep has stopped too", async () => {
+    const { jobs, queue, sweepMedia } = setUp();
+    let release = () => {};
+    sweepMedia.stop.mockReturnValueOnce(new Promise<void>((resolve) => (release = resolve)));
+    let closed = false;
+    const closing = jobs.close().then(() => (closed = true));
+    await new Promise((resolve) => setImmediate(resolve));
+    // The queue is told at once, without waiting on the sweep.
+    expect(queue.close).toHaveBeenCalledOnce();
+    expect(closed).toBe(false);
+    release();
+    await closing;
+  });
+
   it("leaves the rest of the queue as it was", async () => {
     const { jobs, queue } = setUp();
-    await jobs.close();
-    expect(queue.close).toHaveBeenCalledOnce();
     expect(jobs.enqueue).toBe(queue.enqueue);
     expect(jobs.drain).toBe(queue.drain);
   });

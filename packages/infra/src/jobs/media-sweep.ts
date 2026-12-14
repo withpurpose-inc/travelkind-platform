@@ -24,7 +24,15 @@ type Dependencies = Readonly<{
   now?: () => Date;
 }>;
 
-// A sweep to call as often as maintenance runs: it does its work when it is due,
+export type MediaSweep = Readonly<{
+  // Sweeps if it is due and no sweep is going. Resolves once the one going ends.
+  run: () => Promise<void>;
+  // Ends the one going, if any, between two files, and starts no more. Resolves
+  // once it has let go of the storage and the database.
+  stop: () => Promise<void>;
+}>;
+
+// A sweep to run as often as maintenance does: it does its work when it is due,
 // and a failure is reported and tried again at the next one that is due.
 export function mediaSweep({
   storage,
@@ -32,19 +40,36 @@ export function mediaSweep({
   transaction,
   report,
   now = () => new Date(),
-}: Dependencies): () => Promise<void> {
+}: Dependencies): MediaSweep {
   let lastStarted: number | undefined;
-  return async () => {
-    const at = now();
-    if (lastStarted !== undefined && at.getTime() - lastStarted < SWEEP_EVERY_MS) return;
-    lastStarted = at.getTime();
+  let going: Promise<void> | undefined;
+  const stopping = new AbortController();
+  const sweep = async (at: Date) => {
     try {
       await sweepUnusedMedia(
         { storage, media, transaction },
         new Date(at.getTime() - SWEEP_AFTER_MS),
+        stopping.signal,
       );
     } catch (error) {
       report(error as Error);
+    } finally {
+      going = undefined;
     }
+  };
+  return {
+    run() {
+      const at = now();
+      const due = lastStarted === undefined || at.getTime() - lastStarted >= SWEEP_EVERY_MS;
+      if (due && !going && !stopping.signal.aborted) {
+        lastStarted = at.getTime();
+        going = sweep(at);
+      }
+      return going ?? Promise.resolve();
+    },
+    async stop() {
+      stopping.abort();
+      await going;
+    },
   };
 }

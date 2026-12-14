@@ -5,11 +5,15 @@ import { createTestApp, TRIGGER_SECRET } from "../../../../tools/test-app";
 import { createServices, loadConfig, type Services } from "../../src";
 
 // What the services' maintenance calls, as the sweep.
-const sweeps = vi.hoisted(() => ({ run: vi.fn(async () => {}), made: vi.fn() }));
+const sweeps = vi.hoisted(() => ({
+  run: vi.fn(async () => {}),
+  stop: vi.fn(async () => {}),
+  made: vi.fn(),
+}));
 vi.mock("../../src/jobs/media-sweep", () => ({
   mediaSweep: (...given: unknown[]) => {
     sweeps.made(...given);
-    return sweeps.run;
+    return { run: sweeps.run, stop: sweeps.stop };
   },
 }));
 
@@ -18,6 +22,7 @@ let services: Services | undefined;
 
 beforeEach(async () => {
   sweeps.run.mockClear();
+  sweeps.stop.mockClear();
   sweeps.made.mockClear();
   app = await createTestApp();
 });
@@ -52,6 +57,19 @@ describe("the services' sweep of unused image files", () => {
     );
     await expect(open.runJobsOnRequest(`Bearer ${TRIGGER_SECRET}`)).resolves.toBe("ran");
     expect(sweeps.run).toHaveBeenCalledOnce();
+  });
+
+  it("is stopped before the services are closed", async () => {
+    const open = start({ STORAGE_PROVIDER: "fake" });
+    let release = () => {};
+    sweeps.stop.mockReturnValueOnce(new Promise<void>((resolve) => (release = resolve)));
+    let closed = false;
+    const closing = open.close().then(() => (closed = true));
+    await vi.waitFor(() => expect(sweeps.stop).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(closed).toBe(false);
+    release();
+    await closing;
   });
 
   it("is not made where no files are kept", async () => {
