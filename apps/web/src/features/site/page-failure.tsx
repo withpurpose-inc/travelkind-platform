@@ -4,9 +4,9 @@
 
 import { useReportedError } from "@/features/error-reporting/use-reported-error";
 import { siteCopy } from "./copy";
-import { Notice } from "./notice";
+import { PagePanel } from "./page-panel";
 
 export function PageFailure({ error }: Readonly<{ error: Error }>) {
   useReportedError(error);
-  return <Notice {...siteCopy.placeholders.failed} />;
+  return <PagePanel {...siteCopy.placeholders.failed} />;
 }

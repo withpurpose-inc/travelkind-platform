@@ -5,7 +5,7 @@
 
 import { useReportedError } from "@/features/error-reporting/use-reported-error";
 import { siteCopy } from "@/features/site/copy";
-import { Notice } from "@/features/site/notice";
+import { PagePanel } from "@/features/site/page-panel";
 import { routes } from "@/features/site/routes";
 import { BrandLockup } from "@/ui/brand-lockup";
 import { fontVariables } from "./fonts";
@@ -23,7 +23,7 @@ export default function GlobalError({ error }: Readonly<{ error: Error }>) {
           <BrandLockup href={routes.home} label={siteCopy.homeLabel} variant="header" />
         </header>
         <main>
-          <Notice {...failed} />
+          <PagePanel {...failed} />
         </main>
       </body>
     </html>

@@ -5,7 +5,7 @@ import { PageLink } from "@/ui/page-link";
 import { siteCopy } from "./copy";
 import { routes } from "./routes";
 
-export function Notice({ title, body }: Readonly<{ title: string; body: string }>) {
+export function PagePanel({ title, body }: Readonly<{ title: string; body: string }>) {
   return (
     <CentredPanel title={title}>
       <p className="mb-6">{body}</p>
