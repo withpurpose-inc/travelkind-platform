@@ -14,6 +14,12 @@ export const conditionsCopy = {
       done: (label: string) => `[Added ${label}.]`,
     },
     errors: { invalid: "[Give the version a label and its words.]" },
+    // On the overview, while Hosts have nothing they can sign.
+    missing: {
+      title: "[No Host conditions are current]",
+      body: "[Hosts cannot sign or be activated until a version of the conditions is made current.]",
+      action: "[Add or choose a version]",
+    },
     list: {
       title: "[Versions]",
       none: "[No versions yet.]",

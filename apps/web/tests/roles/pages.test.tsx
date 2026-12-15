@@ -84,7 +84,10 @@ vi.mock("@/server/services", () => ({
     organisations: {
       signature: async () => undefined,
       toSign: async () => ({ id: "c1", label: "2030 v1", body: "Words." }),
-      conditions: { list: async () => ({ outcome: "listed", versions: [] }) },
+      conditions: {
+        list: async () => ({ outcome: "listed", versions: [] }),
+        current: async () => ({ outcome: "none" }),
+      },
       own: async () => ({
         outcome: "found",
         organisation: {

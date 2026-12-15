@@ -1,6 +1,7 @@
 // Where an organisation stands, as every view of it shows it.
 import type { OrganisationStatus } from "@travelkind/core";
-import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
+import { StatusBadge } from "@/ui/workspace/status-badge";
+import type { Tone } from "@/ui/workspace/tones";
 import { recordCopy } from "./copy";
 
 const TONES: Readonly<Record<OrganisationStatus, Tone>> = {

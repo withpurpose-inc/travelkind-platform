@@ -16,18 +16,22 @@ export const instant = false;
 export default async function AdminHome() {
   const actor = await requireRole("admin", routes.admin);
   const { organisations } = getServices().directory;
-  const [counts, newest, queue] = await Promise.all([
+  const [counts, newest, queue, conditions] = await Promise.all([
     organisations.counts(actor),
     organisations.list(actor, 1),
     getServices().placements.countQueue(actor),
+    getServices().organisations.conditions.current(actor),
   ]);
   // All are answered to an Admin, which the line above has made sure of.
-  if (!counts || !newest || !queue) throw new Error("The overview was refused to an Admin");
+  if (!counts || !newest || !queue || conditions.outcome === "denied") {
+    throw new Error("The overview was refused to an Admin");
+  }
   return (
     <AdminOverview
       counts={counts}
       organisations={newest.items}
       awaiting={totalsOf(queue).awaiting}
+      signable={conditions.outcome === "current"}
     />
   );
 }

@@ -6,10 +6,12 @@ import { AdminWorkspace } from "@/features/admin/admin-frame";
 import { adminCopy } from "@/features/admin/copy";
 import { ADMIN_LINKS, SETTINGS_LINKS } from "@/features/admin/links";
 import { AdminOverview, NEWEST_SHOWN } from "@/features/admin/overview";
+import { conditionsCopy } from "@/features/conditions/copy";
 import { directoryCopy } from "@/features/directory/copy";
 import { reviewCopy } from "@/features/placement-review/copy";
 import { recordCopy } from "@/features/organisation/copy";
 import { AREAS } from "@/features/roles/areas";
+import { routes } from "@/features/site/routes";
 import { hrefs, render, texts, tones } from "../site/render";
 
 const visitor = vi.hoisted(() => vi.fn());
@@ -39,8 +41,20 @@ const organisation = (id: string, changes: Partial<Organisation> = {}): Organisa
 
 const COUNTS = { active: 4, ready_to_sign: 2, draft: 7 };
 
-const overview = (organisations: Organisation[] = [], counts = COUNTS, awaiting = 0) =>
-  render(<AdminOverview counts={counts} organisations={organisations} awaiting={awaiting} />);
+const overview = (
+  organisations: Organisation[] = [],
+  counts = COUNTS,
+  awaiting = 0,
+  signable = true,
+) =>
+  render(
+    <AdminOverview
+      counts={counts}
+      organisations={organisations}
+      awaiting={awaiting}
+      signable={signable}
+    />,
+  );
 
 const signedIn = (...roles: Role[]) =>
   visitor.mockResolvedValue({
@@ -71,6 +85,23 @@ describe("the overview", () => {
     );
     expect(next?.getAttribute("href")).toBe("/admin/organisations");
     expect(next?.querySelector("[aria-hidden=true]")?.textContent).toBe("→");
+  });
+
+  it("says nothing of the conditions while Hosts can sign them", async () => {
+    const page = await overview();
+    expect(page.textContent).not.toContain(conditionsCopy.admin.missing.title);
+  });
+
+  it("warns first, with the way to the conditions, while Hosts have none to sign", async () => {
+    const page = await overview([], COUNTS, 0, false);
+    const { title, body, action } = conditionsCopy.admin.missing;
+    const banner = page.querySelector(`section[aria-label="${title}"]`);
+    expect(banner?.textContent).toContain(body);
+    expect(banner?.className).toContain("bg-status-attention");
+    expect(hrefs(banner!, "a")).toEqual([routes.adminConditions]);
+    expect(texts(banner!, "a")).toEqual([action]);
+    // Before what is suggested next.
+    expect(banner?.nextElementSibling?.textContent).toContain(adminCopy.next.title);
   });
 
   it("counts the organisations in each status, each count leading to them", async () => {

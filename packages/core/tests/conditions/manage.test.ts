@@ -42,10 +42,11 @@ describe("making a version of the conditions", () => {
     ["a Host", HOST],
     ["a Volunteer", actor("v", "volunteer")],
   ])("is refused to %s", async (_, who) => {
-    const { make, list, choose, versions } = setUp(version());
+    const { make, list, choose, current, versions } = setUp(version());
     await expect(make(who, draft)).resolves.toEqual({ outcome: "denied" });
     await expect(choose(who, "c1")).resolves.toEqual({ outcome: "denied" });
     await expect(list(who)).resolves.toEqual({ outcome: "denied" });
+    await expect(current(who)).resolves.toEqual({ outcome: "denied" });
     expect(versions.size).toBe(1);
   });
 });
@@ -69,4 +70,22 @@ describe("choosing the current version", () => {
     const listed = await list(ADMIN);
     expect(listed).toMatchObject({ outcome: "listed", versions: [{ id: "c2" }, { id: "c1" }] });
   });
+});
+
+describe("whether there is a current version", () => {
+  it("is the one Hosts can sign", async () => {
+    const { current } = setUp(version({ id: "c1", isCurrent: false }), version({ id: "c2" }));
+    await expect(current(ADMIN)).resolves.toMatchObject({
+      outcome: "current",
+      version: { id: "c2" },
+    });
+  });
+
+  it.each([[[]], [[version({ isCurrent: false })]]])(
+    "is none when nothing is current: %#",
+    async (held) => {
+      const { current } = setUp(...held);
+      await expect(current(ADMIN)).resolves.toEqual({ outcome: "none" });
+    },
+  );
 });

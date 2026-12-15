@@ -26,6 +26,11 @@ export type ConditionsList =
   | Readonly<{ outcome: "listed"; versions: ReadonlyArray<ConditionsVersion> }>
   | Readonly<{ outcome: "denied" }>;
 
+// Whether Hosts have anything to sign: only the current version can be signed.
+export type CurrentConditions =
+  | Readonly<{ outcome: "current"; version: ConditionsVersion }>
+  | Readonly<{ outcome: "none" | "denied" }>;
+
 export function manageConditions({ transaction, conditions, audit }: Dependencies) {
   const by = (actor: Actor) => ({ actorRole: "admin", actorUserId: actor.userId }) as const;
   return {
@@ -60,6 +65,11 @@ export function manageConditions({ transaction, conditions, audit }: Dependencie
         });
         return { outcome: "chosen" };
       });
+    },
+    async current(actor: Actor | undefined): Promise<CurrentConditions> {
+      if (!actor || !mayManageConditions(actor, undefined)) return { outcome: "denied" };
+      const version = await transaction.run((context) => conditions.current(context));
+      return version ? { outcome: "current", version } : { outcome: "none" };
     },
     async list(actor: Actor | undefined): Promise<ConditionsList> {
       if (!actor || !mayManageConditions(actor, undefined)) return { outcome: "denied" };

@@ -7,7 +7,8 @@ import { hasRole, requireRole } from "@/server/guard";
 import { getServices } from "@/server/services";
 import { formatMoment } from "@/ui/day";
 import type { Column } from "@/ui/workspace/data-table";
-import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
+import { StatusBadge } from "@/ui/workspace/status-badge";
+import type { Tone } from "@/ui/workspace/tones";
 
 const { notifications: words } = directoryCopy;
 

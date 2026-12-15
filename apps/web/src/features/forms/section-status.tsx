@@ -1,7 +1,8 @@
 // How far a section of a form is filled in, as a badge.
 import type { SectionState } from "@travelkind/core";
 import { LabelledStatus } from "@/ui/labelled-status";
-import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
+import { StatusBadge } from "@/ui/workspace/status-badge";
+import type { Tone } from "@/ui/workspace/tones";
 import { formsCopy } from "./copy";
 
 const TONES: Readonly<Record<SectionState, Tone>> = {

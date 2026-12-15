@@ -18,7 +18,8 @@ import { FaultMessage, useFormFault } from "@/ui/form/fault";
 import { PendingButton } from "@/ui/form/pending-button";
 import { TextArea } from "@/ui/form/text-area";
 import { TextField } from "@/ui/form/text-field";
-import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
+import { StatusBadge } from "@/ui/workspace/status-badge";
+import type { Tone } from "@/ui/workspace/tones";
 import { wordingCopy } from "./copy";
 import { NOTHING_SENT, WORDING_CONTROL, WORDING_INTENT, type WordingAction } from "./states";
 

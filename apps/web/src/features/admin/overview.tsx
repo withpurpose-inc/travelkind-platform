@@ -4,7 +4,9 @@ import type { Organisation, OrganisationCounts } from "@travelkind/core";
 import { recordCopy } from "@/features/organisation/copy";
 import { reviewCopy } from "@/features/placement-review/copy";
 import { routes } from "@/features/site/routes";
+import { conditionsCopy } from "@/features/conditions/copy";
 import { ActionPanel } from "@/ui/workspace/action-panel";
+import { Banner } from "@/ui/workspace/banner";
 import { LinkCards } from "@/ui/link-cards";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { RecordSection } from "@/ui/workspace/record-section";
@@ -23,9 +25,11 @@ type Props = Readonly<{
   organisations: ReadonlyArray<Organisation>;
   // How many placements wait for review.
   awaiting: number;
+  // Whether Hosts have conditions they can sign.
+  signable: boolean;
 }>;
 
-export function AdminOverview({ counts, organisations, awaiting }: Props) {
+export function AdminOverview({ counts, organisations, awaiting, signable }: Props) {
   const { eyebrow, title, intro, next, onboarding, settings } = adminCopy;
   const href = routes.adminOrganisations;
   // What needs doing first: a placement to review, else the organisations.
@@ -39,6 +43,15 @@ export function AdminOverview({ counts, organisations, awaiting }: Props) {
   return (
     <>
       <PageHeader eyebrow={eyebrow} title={title} intro={intro} />
+      {!signable && (
+        <Banner
+          tone="attention"
+          title={conditionsCopy.admin.missing.title}
+          action={{ href: routes.adminConditions, label: conditionsCopy.admin.missing.action }}
+        >
+          {conditionsCopy.admin.missing.body}
+        </Banner>
+      )}
       {reviewing ? (
         <ActionPanel
           eyebrow={reviewCopy.next.eyebrow}

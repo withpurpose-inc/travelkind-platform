@@ -6,7 +6,8 @@ import { formatDay } from "@/ui/day";
 import { RowAction } from "@/ui/form/row-action";
 import { DataTable, type Column } from "@/ui/workspace/data-table";
 import { EmptyState } from "@/ui/workspace/empty-state";
-import { StatusBadge, type Tone } from "@/ui/workspace/status-badge";
+import { StatusBadge } from "@/ui/workspace/status-badge";
+import type { Tone } from "@/ui/workspace/tones";
 import { withdrawAnInvitation } from "../actions";
 
 const { list } = invitationsCopy;
