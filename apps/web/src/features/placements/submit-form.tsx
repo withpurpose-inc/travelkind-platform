@@ -5,6 +5,7 @@
 import { useActionState } from "react";
 import { FORM_CONTROL } from "@/features/forms/state";
 import { ACTION_STYLE } from "@/ui/action-style";
+import { FaultMessage } from "@/ui/form/fault";
 import { PendingButton } from "@/ui/form/pending-button";
 import { placementsCopy } from "./copy";
 import { NOT_SUBMITTED, type SubmitAction } from "./submit-state";
@@ -25,11 +26,7 @@ export function SubmitPlacement({ action, recordVersion, incomplete, sendingLabe
   return (
     <form action={send}>
       <input type="hidden" name={FORM_CONTROL.recordVersion} value={recordVersion} />
-      {state.problem && (
-        <p role="alert" className="mb-3 text-note font-semibold text-danger">
-          {preview.problems[state.problem]}
-        </p>
-      )}
+      <FaultMessage>{state.problem && preview.problems[state.problem]}</FaultMessage>
       <PendingButton
         pendingLabel={sendingLabel}
         className={`${ACTION_STYLE} w-full justify-center disabled:cursor-not-allowed disabled:opacity-60`}

@@ -65,11 +65,7 @@ export function SectionForm({
       {recordVersion !== undefined && (
         <input type="hidden" name={FORM_CONTROL.recordVersion} value={recordVersion} />
       )}
-      {state.stale && (
-        <p role="alert" className="mb-4 text-note font-semibold text-danger">
-          {formsCopy.stale[state.stale]}
-        </p>
-      )}
+      <FaultMessage>{state.stale && formsCopy.stale[state.stale]}</FaultMessage>
       {wrong.length > 0 && (
         <div role="alert" className="mb-4 rounded-control border border-line-danger p-4">
           <p className="mb-2 text-note font-semibold text-danger">{formsCopy.summary}</p>

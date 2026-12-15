@@ -5,6 +5,7 @@ import { act, useState } from "react";
 import { describe, expect, it } from "vitest";
 import { DetailsList } from "@/ui/details-list";
 import { DoneMessage } from "@/ui/form/done";
+import { FaultMessage } from "@/ui/form/fault";
 import { Pager } from "@/ui/pager";
 import { DataTable } from "@/ui/workspace/data-table";
 import { Disclosure } from "@/ui/disclosure";
@@ -84,6 +85,27 @@ describe("what is told once something is done", () => {
     const page = await render(<DoneMessage>{nothing}</DoneMessage>);
     expect(page.querySelector("[role=status]")).toBeNull();
   });
+});
+
+describe("what is told when something went wrong", () => {
+  it("is read out as it appears, and is named when a field points to it", async () => {
+    const page = await render(<FaultMessage id="why">Not saved</FaultMessage>);
+    expect(texts(page, "[role=alert]")).toEqual(["Not saved"]);
+    expect(page.querySelector("[role=alert]")?.id).toBe("why");
+  });
+
+  it("needs no name when it is about the form as a whole", async () => {
+    const page = await render(<FaultMessage>Not saved</FaultMessage>);
+    expect(page.querySelector("[role=alert]")?.hasAttribute("id")).toBe(false);
+  });
+
+  it.each([undefined, "", false])(
+    "is not there when there is nothing to tell: %j",
+    async (nothing) => {
+      const page = await render(<FaultMessage>{nothing}</FaultMessage>);
+      expect(page.querySelector("[role=alert]")).toBeNull();
+    },
+  );
 });
 
 describe("a part that opens", () => {

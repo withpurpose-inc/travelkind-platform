@@ -78,16 +78,8 @@ export function DecisionForm({ action, recordVersion, saved, sendingLabel }: Pro
     <form action={send} noValidate className="grid gap-5">
       <input type="hidden" name={FORM_CONTROL.recordVersion} value={recordVersion} />
       <h2 className="text-small font-semibold">{review.assessment}</h2>
-      {state.stale && (
-        <p role="alert" className="text-note font-semibold text-danger">
-          {review.stale[state.stale]}
-        </p>
-      )}
-      {state.unpublished && (
-        <p role="alert" className="text-note font-semibold text-danger">
-          {review.unpublished[state.unpublished]}
-        </p>
-      )}
+      <FaultMessage>{state.stale && review.stale[state.stale]}</FaultMessage>
+      <FaultMessage>{state.unpublished && review.unpublished[state.unpublished]}</FaultMessage>
       <div className="grid gap-2 rounded-control bg-sunken p-4">
         <Audience tone="private">{review.noteOnly}</Audience>
         {box("note", review.note, review.noteHint)}
