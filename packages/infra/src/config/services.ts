@@ -27,6 +27,7 @@ import { drainSoon, triggeredRun } from "../jobs/triggered-run";
 import { runWorker } from "../jobs/worker-run";
 import { createMessageRenderer } from "../messages/render";
 import { accountUseCases } from "./account";
+import { applicationUseCases } from "./applications";
 import { directoryUseCases } from "./directory";
 import { wordingUseCases } from "./wording";
 import { invitationUseCases } from "./invitations";
@@ -154,6 +155,11 @@ export function createServices(
       jobs,
       storage,
       onJobQueued: () => afterResponse(runJobsSoon),
+    }),
+    // Applications: what Volunteers make, Hosts decide on and Admin reads.
+    applications: applicationUseCases({
+      transaction,
+      maxActive: config.applications.maxActive,
     }),
     // What an operator's commands do.
     operator: operatorUseCases({ auth, transaction }),

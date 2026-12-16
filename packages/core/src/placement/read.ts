@@ -15,6 +15,7 @@ import {
   pageQuery,
   toPage,
   type Page,
+  readWithin,
   type ObjectStorage,
   type Transaction,
   type TransactionContext,
@@ -81,21 +82,18 @@ export function readPlacements({
     addressBy: (storage: ObjectStorage) => AddressOf,
   ) => (storage ? showPictures(images, addressBy(storage)) : Promise.resolve(NO_PICTURES));
 
-  // Nothing for someone who may not: an empty answer would read as "none yet".
   const asking = <Result>(
     actor: Actor | undefined,
     role: "host" | "admin",
     work: (context: TransactionContext, within: Within) => Promise<Result>,
-  ): Promise<Result | undefined> => {
-    if (!actor) return Promise.resolve(undefined);
-    return transaction.run(async (context) => {
-      const within =
-        role === "admin"
-          ? asAdmin(actor)
-          : await asHost(organisations, context, actor, mayReadOwnPlacements);
-      return within && work(context, within);
-    });
-  };
+  ): Promise<Result | undefined> =>
+    readWithin(
+      transaction,
+      actor,
+      (context, who) =>
+        role === "admin" ? asAdmin(who) : asHost(organisations, context, who, mayReadOwnPlacements),
+      work,
+    );
 
   const record = (actor: Actor | undefined, role: "host" | "admin", id: string) =>
     asking<PlacementRecord | undefined>(actor, role, async (context, { scope }) => {

@@ -1,6 +1,7 @@
 // Repositories that implement core's data interfaces. Used by infra's wiring only.
 export { createDatabase, type Database } from "./client";
 export { createHealthDatabase } from "./health";
+export { createApplicationRepository } from "./repositories/application";
 export { createAuditLog } from "./repositories/audit";
 export { createAgreementRepository } from "./repositories/agreement";
 export { createAuthIdentityRepository } from "./repositories/auth-identity";

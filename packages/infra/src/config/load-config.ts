@@ -1,6 +1,7 @@
 // Reads the environment once, at start-up, and refuses to go on with settings
 // that are missing, unknown or unsafe for the environment (ADR-00).
 import { z } from "zod";
+import { applicationLimitSection } from "./application-limit";
 import { appSection } from "./app";
 import { authSection } from "./auth";
 import { databaseSection } from "./database";
@@ -47,6 +48,7 @@ export function loadConfig(environment: Environment) {
     email: emailSection(policy),
     storage: storageSection(policy),
     jobs: jobsSection,
+    applications: applicationLimitSection,
     errorReporting: errorReportingSection,
   });
   // Every section reads the same flat list of settings.

@@ -34,6 +34,7 @@ describe("accepted settings", () => {
         triggerSecret: PRODUCTION.JOB_TRIGGER_SECRET,
         runSeconds: 45,
       },
+      applications: { maxActive: 3 },
       errorReporting: { dsn: PRODUCTION.SENTRY_DSN },
     });
   });
@@ -47,6 +48,7 @@ describe("accepted settings", () => {
       email: { provider: "fake" },
       storage: undefined,
       jobs: { mode: "worker" },
+      applications: { maxActive: undefined },
       errorReporting: {},
     });
   });
@@ -124,6 +126,16 @@ describe("accepted settings", () => {
 
   it.each(["1", "600"])("accepts a run of %s seconds", (JOB_RUN_SECONDS) => {
     expect(problemsWith({ ...PRODUCTION, JOB_RUN_SECONDS })).toEqual([]);
+  });
+
+  it("puts no limit on applications unless told", () => {
+    expect(loadConfig(without(PRODUCTION, "MAX_ACTIVE_APPLICATIONS")).applications).toEqual({
+      maxActive: undefined,
+    });
+  });
+
+  it.each(["1", "100"])("accepts a limit of %s open applications", (MAX_ACTIVE_APPLICATIONS) => {
+    expect(problemsWith({ ...PRODUCTION, MAX_ACTIVE_APPLICATIONS })).toEqual([]);
   });
 
   it("ignores the trigger settings in worker mode", () => {

@@ -137,6 +137,12 @@ describe("malformed values", () => {
     ]);
   });
 
+  it.each(["0", "101", "many", "2.5"])("refuses a limit of %s open applications", (value) => {
+    expect(problemsWith({ ...PRODUCTION, MAX_ACTIVE_APPLICATIONS: value })).toEqual([
+      "MAX_ACTIVE_APPLICATIONS: must be a whole number from 1 to 100",
+    ]);
+  });
+
   it.each(["0", "601", "ten", "2.5"])("refuses a run of %s seconds", (JOB_RUN_SECONDS) => {
     expect(problemsWith({ ...PRODUCTION, JOB_RUN_SECONDS })).toEqual([
       "JOB_RUN_SECONDS: must be a whole number from 1 to 600",

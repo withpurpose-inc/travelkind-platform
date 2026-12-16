@@ -27,6 +27,7 @@ export const PRODUCTION = {
   JOBS_MODE: "trigger",
   JOB_TRIGGER_SECRET: "trigger-secret-of-32-characters!",
   JOB_RUN_SECONDS: "45",
+  MAX_ACTIVE_APPLICATIONS: "3",
   SENTRY_DSN: "https://key@errors.example.test/1",
 } as const;
 
@@ -52,6 +53,7 @@ export const OPTIONAL = [
   "DATABASE_POOL_SIZE",
   "DATABASE_ALLOW_UNENCRYPTED",
   "JOB_RUN_SECONDS",
+  "MAX_ACTIVE_APPLICATIONS",
   "SENTRY_DSN",
   // Storage is left unset until something needs it; set, it needs all of these
   // (storage.test.ts).

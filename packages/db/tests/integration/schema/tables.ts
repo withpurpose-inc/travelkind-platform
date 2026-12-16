@@ -1,6 +1,7 @@
 // Every table the definitions declare, read from the definitions themselves.
 import { is } from "drizzle-orm";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
+import * as applications from "../../../src/schema/application";
 import * as audit from "../../../src/schema/audit";
 import * as auth from "../../../src/schema/auth";
 import * as content from "../../../src/schema/content";
@@ -13,6 +14,7 @@ import * as placements from "../../../src/schema/placement";
 import * as rateLimits from "../../../src/schema/rate-limit";
 
 const MODULES = [
+  applications,
   audit,
   auth,
   content,

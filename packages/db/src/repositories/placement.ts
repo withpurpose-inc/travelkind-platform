@@ -19,7 +19,7 @@ import {
 } from "drizzle-orm";
 import { lockName } from "../lock";
 import { placement, placementSubmission } from "../schema/placement";
-import { sessionOf } from "../transaction";
+import { sessionOf, type Session } from "../transaction";
 import { updateVersioned } from "../versioned-update";
 
 const toPlacement = (row: typeof placement.$inferSelect): Placement => ({
@@ -57,6 +57,16 @@ const within = (scope: PlacementScope) =>
 
 // The same as core's `isLive`: published once, and not taken down.
 const live = and(isNotNull(placement.publishedSubmissionId), ne(placement.status, "archived"));
+
+// A live placement with the approved submission the public reads.
+async function publishedWith(session: Session, row?: typeof placement.$inferSelect) {
+  if (!row?.publishedSubmissionId) return undefined;
+  const [approved] = await session
+    .select()
+    .from(placementSubmission)
+    .where(eq(placementSubmission.id, row.publishedSubmissionId));
+  return approved && { placement: toPlacement(row), submission: toSubmission(approved) };
+}
 
 export const createPlacementRepository = (): PlacementRepository => ({
   async create(context, { organisationId, formVersion }) {
@@ -129,12 +139,15 @@ export const createPlacementRepository = (): PlacementRepository => ({
       .select()
       .from(placement)
       .where(and(eq(placement.slug, slug), live));
-    if (!row?.publishedSubmissionId) return undefined;
-    const [approved] = await session
+    return publishedWith(session, row);
+  },
+  async findLive(context, id) {
+    const session = sessionOf(context);
+    const [row] = await session
       .select()
-      .from(placementSubmission)
-      .where(eq(placementSubmission.id, row.publishedSubmissionId));
-    return approved && { placement: toPlacement(row), submission: toSubmission(approved) };
+      .from(placement)
+      .where(and(eq(placement.id, id), live));
+    return publishedWith(session, row);
   },
   async liveImages(context, organisationId) {
     const rows = await sessionOf(context)

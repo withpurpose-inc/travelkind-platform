@@ -3,6 +3,7 @@
 import { SYSTEM_ACTOR } from "@travelkind/core";
 import { getTableName } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { applicationSupportNote } from "../../../src/schema/application";
 import { auditEvent } from "../../../src/schema/audit";
 import { contentBlock, contentHistory, contentOverride } from "../../../src/schema/content";
 import { authIdentity, user, userRole } from "../../../src/schema/identity";
@@ -10,6 +11,7 @@ import { adminInvitation } from "../../../src/schema/invitation";
 import { notification } from "../../../src/schema/notification";
 import { organisationMember } from "../../../src/schema/organisation";
 import type { Session } from "../../../src/transaction";
+import { addApplication } from "./application-rows";
 import { addMedia } from "./media-rows";
 import { migratedDatabase } from "./migrated";
 import { addAgreement, addOrganisation } from "./organisation-rows";
@@ -69,6 +71,18 @@ const REFERENCES: Readonly<Record<string, Naming>> = {
   placement_media_uploaded_by_user_id_fk: async (session, uploadedBy) => {
     const { id: organisationId } = await addOrganisation(session);
     return addMedia(session, { kind: "logo", organisationId, uploadedBy });
+  },
+  application_volunteer_id_user_id_fk: (session, volunteerId) =>
+    addApplication(session, { volunteerId }),
+  application_support_note_admin_user_id_user_id_fk: async (session, adminUserId) => {
+    const [volunteer] = await session
+      .insert(user)
+      .values({ email: "volunteer@example.test" })
+      .returning();
+    const { id: applicationId } = await addApplication(session, { volunteerId: volunteer.id });
+    return session
+      .insert(applicationSupportNote)
+      .values({ applicationId, adminUserId, body: "[Note]" });
   },
   content_block_updated_by_user_id_fk: (session, updatedBy) =>
     session.insert(contentBlock).values({ key: "home.lead", body: "[placeholder]", updatedBy }),

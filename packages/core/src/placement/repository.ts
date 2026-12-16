@@ -66,6 +66,9 @@ export interface PlacementRepository {
   // Only a placement that is published: one never published, or taken down, is
   // none, whoever asks.
   findPublished(context: TransactionContext, slug: string): Promise<PublishedPlacement | undefined>;
+  // As `findPublished`, by the placement's ID: for what is done to a placement an
+  // application names.
+  findLive(context: TransactionContext, id: string): Promise<PublishedPlacement | undefined>;
   // The images of what the public reads of an organisation: those of the
   // published submission of each of its live placements.
   liveImages(

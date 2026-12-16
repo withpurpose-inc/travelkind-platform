@@ -7,6 +7,7 @@ export {
   type OrganisationDetails,
 } from "./model";
 export { mayCreateOrganisation, mayEditDetails, mayReadOrganisation, maySign } from "./policy";
+export { organisationOf } from "./of-actor";
 export { ownOrganisation, readOrganisation, type OwnOrganisation } from "./read";
 export { recomputeStatuses } from "./recompute";
 export type { OrganisationRepository, OrganisationScope } from "./repository";

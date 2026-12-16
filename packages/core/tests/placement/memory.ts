@@ -5,7 +5,6 @@ import {
   isLive,
   readPlacements,
   reviewPlacements,
-  StaleWriteError,
   toForm,
   type Organisation,
   type Placement,
@@ -15,6 +14,7 @@ import {
   type PlacementSubmission,
 } from "../../src";
 import { vi } from "vitest";
+import { countByStatus, shownOf, updateVersioned } from "../ports/versioned-memory";
 import { mediaWork, memoryMedia } from "../media/memory";
 import { ADMIN, HOST, idOf, inMemory, organisation, OTHER_HOST } from "../organisation/memory";
 
@@ -104,18 +104,11 @@ export function placements(...held: Organisation[]) {
         .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
         .slice(offset, offset + limit);
     },
-    async countByStatus(_, scope) {
-      const counts: PlacementCounts = {};
-      for (const one of saved.values()) {
-        if (reaches(scope, one)) counts[one.status] = (counts[one.status] ?? 0) + 1;
-      }
-      return counts;
+    async countByStatus(_, scope): Promise<PlacementCounts> {
+      return countByStatus(saved, (one) => reaches(scope, one));
     },
     async update(_, read, change) {
-      if (saved.get(read.id)?.version !== read.version) throw new StaleWriteError();
-      const changed = { ...read, ...change, version: read.version + 1, updatedAt: now() };
-      saved.set(read.id, changed);
-      return changed;
+      return updateVersioned(saved, read, change, now);
     },
     async addSubmission(_, draft) {
       const made = { ...draft, id: idOf(200 + submitted.length), submittedAt: now() };
@@ -138,6 +131,11 @@ export function placements(...held: Organisation[]) {
     async findPublished(_, slug) {
       const found = [...saved.values()].find((one) => one.slug === slug);
       const submission = submitted.find(({ id }) => id === found?.publishedSubmissionId);
+      return found && isLive(found) && submission ? { placement: found, submission } : undefined;
+    },
+    async findLive(_, id) {
+      const found = saved.get(id);
+      const submission = submitted.find(({ id: one }) => one === found?.publishedSubmissionId);
       return found && isLive(found) && submission ? { placement: found, submission } : undefined;
     },
     async liveImages(_, organisationId) {
@@ -182,9 +180,7 @@ export function placements(...held: Organisation[]) {
     storage: files.storage,
   });
 
-  const current = (id: string) => saved.get(id)!;
-  // As a page would send it: the placement as it now is.
-  const shown = (id: string) => ({ id, recordVersion: current(id).version });
+  const { current, shown } = shownOf(saved);
   const sent = (entries: Record<string, string>) => ({
     version: FORM.version,
     sections: ["overview"],
@@ -214,6 +210,8 @@ export function placements(...held: Organisation[]) {
   return {
     ...base,
     repository,
+    // The organisations, which `saved` (the placements) hides.
+    organisationsSaved: base.saved,
     media,
     files,
     develop,
