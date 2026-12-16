@@ -2,13 +2,11 @@
 // Pages that are linked but not built say so, with the wireframe's wording.
 import { describe, expect, it } from "vitest";
 import * as contact from "@/app/(public)/contact/page";
-import * as placements from "@/app/(public)/placements/page";
 import * as privacy from "@/app/(public)/privacy/page";
 import * as terms from "@/app/(public)/terms/page";
 import { hrefs, render, texts } from "./render";
 
 const PAGES = [
-  ["Placements", placements, "[Page to be built.]"],
   ["Contact", contact, "[Contact details and contact route — to be supplied.]"],
   ["Terms", terms, "[Final terms — to be supplied.]"],
   ["Privacy", privacy, "[Privacy notice and final policy wording — to be supplied.]"],

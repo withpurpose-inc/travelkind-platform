@@ -19,7 +19,7 @@ import { Card } from "@/ui/workspace/card";
 import { placementsCopy } from "./copy";
 import { FeePanel } from "./fee-panel";
 import { titleOf } from "./names";
-import { afterOpening, OVERVIEW_FIELDS, withImageSection } from "./overview";
+import { afterOpening, openingOf, withImageSection } from "./overview";
 import { hasPictures, PlacementPictures } from "./placement-pictures";
 
 const CHIP = "rounded-pill bg-sunken px-3 py-1 text-caption font-semibold";
@@ -66,12 +66,7 @@ export function PlacementView({
 }: Props) {
   const sections = (everything ? answeredSections : publicSections)(form, answers);
   const pictured = pictures !== undefined && hasPictures(pictures);
-  const opening = Object.fromEntries(
-    Object.entries(OVERVIEW_FIELDS).map(([name, key]) => {
-      const shown = sections.flatMap(({ fields }) => fields).find(({ field }) => field.key === key);
-      return [name, shown && FIELD_DISPLAYS[shown.field.type](shown.answer, shown.field.options)];
-    }),
-  );
+  const opening = openingOf(sections);
   return (
     <AsideLayout
       wide={wide}

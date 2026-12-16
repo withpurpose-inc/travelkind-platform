@@ -1,38 +1,15 @@
 // Anyone reads a placement once TravelKind has approved it, and nothing else
 // (docs/06, "Public placement").
-import { query } from "../../../../tools/test-database";
 import { NARROWEST } from "../../playwright.config";
-import { reviewCopy } from "../../src/features/placement-review/copy";
 import { placementsCopy } from "../../src/features/placements/copy";
 import { expect, test } from "./account";
 import { sideways, violations } from "./fixtures";
 import { shot } from "./placement-steps";
-import { decide, submittedForReview } from "./placement-review-steps";
+import { query } from "../../../../tools/test-database";
 import { database } from "./shared-state";
+import { published } from "./placement-published-steps";
 
-const { review } = reviewCopy;
 const { public: words, preview } = placementsCopy;
-
-// The address a placement was given when it was published.
-const slugOf = async (id: string) =>
-  (await query<{ slug: string }>(database(), `SELECT slug FROM placement WHERE id = '${id}'`))[0]
-    .slug;
-
-// A placement approved by an Admin, who then leaves.
-async function published(
-  page: Parameters<typeof submittedForReview>[0],
-  visitor: Parameters<typeof submittedForReview>[1],
-) {
-  const made = await submittedForReview(page, visitor);
-  await page.goto(`/admin/placements/${made.id}`);
-  await page.getByLabel(review.note).fill("Secret internal note.");
-  await page.getByLabel(review.message).fill("Secret message to host.");
-  await decide(page, review.approve).click();
-  await expect(page.getByText(review.decisions.approved)).toBeVisible();
-  await visitor.person.signOut();
-  await visitor.person.signedOut();
-  return { ...made, slug: await slugOf(made.id) };
-}
 
 // The browser tells of an answer that says there is no such page.
 test.use({ expected: [/status of 404/] });

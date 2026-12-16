@@ -1,6 +1,8 @@
 // Where placements are kept. packages/db implements this.
 import type { Scope } from "../identity";
 import type { ImageSnapshot } from "../media";
+import type { PlacementCriteria } from "./criteria";
+import type { PlacementListing } from "./listing";
 import type { TransactionContext } from "../ports";
 import type {
   Placement,
@@ -66,6 +68,23 @@ export interface PlacementRepository {
   // Only a placement that is published: one never published, or taken down, is
   // none, whoever asks.
   findPublished(context: TransactionContext, slug: string): Promise<PublishedPlacement | undefined>;
+  // How many live placements match, whatever page is asked for.
+  countPublished(context: TransactionContext, criteria: PlacementCriteria): Promise<number>;
+  // The live placements that match, a window of them: by how well the keywords
+  // fit when there are any, and the latest published first otherwise.
+  searchPublished(
+    context: TransactionContext,
+    criteria: PlacementCriteria,
+    window: Readonly<{ limit: number; offset: number }>,
+  ): Promise<ReadonlyArray<PublishedPlacement>>;
+  // Every live placement, for making their listings again.
+  listLive(context: TransactionContext): Promise<ReadonlyArray<PublishedPlacement>>;
+  // Replaces what a live placement is found by, without any other change.
+  setListing(
+    context: TransactionContext,
+    placementId: string,
+    listing: PlacementListing,
+  ): Promise<void>;
   // As `findPublished`, by the placement's ID: for what is done to a placement an
   // application names.
   findLive(context: TransactionContext, id: string): Promise<PublishedPlacement | undefined>;

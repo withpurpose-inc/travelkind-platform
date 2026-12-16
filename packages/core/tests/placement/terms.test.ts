@@ -5,7 +5,11 @@ import { term } from "../taxonomy/memory";
 import { HOST, placements } from "./memory";
 
 const answered = (app: ReturnType<typeof placements>, id: string, ...areas: string[]) =>
-  app.develop.save(HOST, app.shown(id), app.sent({ title: "A title", areas: joinEntries(areas) }));
+  app.develop.save(
+    HOST,
+    app.shown(id),
+    app.sent({ title: "A title", expertise: joinEntries(areas) }),
+  );
 
 describe("saving a placement's expertise", () => {
   it("keeps the terms chosen, when they are offered now", async () => {
@@ -19,7 +23,7 @@ describe("saving a placement's expertise", () => {
     const result = await answered(app, id, "health", "teaching");
     expect(result).toMatchObject({
       outcome: "saved",
-      placement: { answers: { areas: ["health", "teaching"] } },
+      placement: { answers: { expertise: ["health", "teaching"] } },
     });
   });
 
@@ -31,7 +35,7 @@ describe("saving a placement's expertise", () => {
     for (const key of ["health", "made_up"]) {
       await expect(answered(app, id, key)).resolves.toMatchObject({
         outcome: "refused",
-        findings: [{ key: "areas", problem: "not_a_choice" }],
+        findings: [{ key: "expertise", problem: "not_a_choice" }],
       });
     }
     expect(app.current(id)).toEqual(before);
@@ -56,7 +60,7 @@ describe("submitting a placement", () => {
       outcome: "submitted",
       placement: { status: "submitted" },
     });
-    expect(app.submitted[0].answers.areas).toEqual(["health"]);
+    expect(app.submitted[0].answers.expertise).toEqual(["health"]);
   });
 });
 
@@ -70,7 +74,7 @@ describe("submitting a placement whose term has since been retired", () => {
     const held = await app.develop.submit(HOST, app.shown(id));
     expect(held).toMatchObject({
       outcome: "incomplete",
-      findings: [{ key: "areas", problem: "not_a_choice" }],
+      findings: [{ key: "expertise", problem: "not_a_choice" }],
     });
     expect(app.current(id).status).toBe("draft");
     await answered(app, id);

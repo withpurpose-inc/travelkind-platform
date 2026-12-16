@@ -11,6 +11,7 @@ import * as invitations from "../../../src/schema/invitation";
 import * as media from "../../../src/schema/media";
 import * as notifications from "../../../src/schema/notification";
 import * as organisations from "../../../src/schema/organisation";
+import * as placementListing from "../../../src/schema/placement-listing";
 import * as placements from "../../../src/schema/placement";
 import * as rateLimits from "../../../src/schema/rate-limit";
 import * as taxonomy from "../../../src/schema/taxonomy";
@@ -26,6 +27,7 @@ const MODULES = [
   media,
   notifications,
   organisations,
+  placementListing,
   placements,
   rateLimits,
   taxonomy,

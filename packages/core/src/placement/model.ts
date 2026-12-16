@@ -1,6 +1,7 @@
 // A placement a Host offers, and each submission of it (docs/03 §2).
 import type { Answers } from "../content";
 import type { ImageSnapshot } from "../media";
+import type { PlacementListing } from "./listing";
 import type { PlacementStatus } from "./state";
 
 export const PLACEMENT_DECISIONS = ["changes_requested", "approved"] as const;
@@ -32,7 +33,10 @@ export type PlacementChange = Partial<
   Pick<
     Placement,
     "status" | "answers" | "formVersion" | "currentSubmissionId" | "publishedSubmissionId" | "slug"
-  >
+  > & {
+    // What the public can search the published submission by: set with it.
+    listing: PlacementListing;
+  }
 >;
 
 // What an Admin writes about a submission.

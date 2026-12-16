@@ -2,6 +2,7 @@
 // the organisation tests, and the people and form these tests share.
 import {
   developPlacements,
+  discoverPlacements,
   isLive,
   readPlacements,
   reviewPlacements,
@@ -17,6 +18,7 @@ import { vi } from "vitest";
 import { termsMemory } from "../taxonomy/memory";
 import { countByStatus, shownOf, updateVersioned } from "../ports/versioned-memory";
 import { mediaWork, memoryMedia } from "../media/memory";
+import { searchMemory } from "./search-memory";
 import { ADMIN, HOST, idOf, inMemory, organisation, OTHER_HOST } from "../organisation/memory";
 
 export {
@@ -45,13 +47,29 @@ export const FORM = toForm({
           wording: { label: "[Title]" },
         },
         {
+          key: "location",
+          type: "short_text",
+          visibility: "public",
+          wording: { label: "[Location]" },
+        },
+        {
+          key: "delivery_mode",
+          type: "choice",
+          visibility: "public",
+          options: [
+            { key: "remote", label: "Remote" },
+            { key: "in_person", label: "In person" },
+          ],
+          wording: { label: "[Mode]" },
+        },
+        {
           key: "summary",
           type: "long_text",
           visibility: "admin_only",
           wording: { label: "[Summary]" },
         },
         {
-          key: "areas",
+          key: "expertise",
           type: "multi_choice",
           visibility: "public",
           optionsFrom: "expertise",
@@ -88,6 +106,8 @@ export function placements(...held: Organisation[]) {
     return found && reaches(scope, found) ? found : undefined;
   };
 
+  const search = searchMemory(saved, submitted);
+
   const lockPublicImages = vi.fn(async () => {});
   const repository: PlacementRepository = {
     async create(_, values) {
@@ -115,8 +135,10 @@ export function placements(...held: Organisation[]) {
     async countByStatus(_, scope): Promise<PlacementCounts> {
       return countByStatus(saved, (one) => reaches(scope, one));
     },
-    async update(_, read, change) {
-      return updateVersioned(saved, read, change, now);
+    async update(_, read, { listing, ...change }) {
+      const placement = updateVersioned(saved, read, change, now);
+      if (listing) search.listings.set(read.id, listing);
+      return placement;
     },
     async addSubmission(_, draft) {
       const made = { ...draft, id: idOf(200 + submitted.length), submittedAt: now() };
@@ -146,6 +168,7 @@ export function placements(...held: Organisation[]) {
       const submission = submitted.find(({ id: one }) => one === found?.publishedSubmissionId);
       return found && isLive(found) && submission ? { placement: found, submission } : undefined;
     },
+    ...search.repository,
     async liveImages(_, organisationId) {
       return [...saved.values()]
         .filter((one) => one.organisationId === organisationId && isLive(one))
@@ -180,10 +203,12 @@ export function placements(...held: Organisation[]) {
   const review = reviewPlacements({
     ...dependencies,
     storage: files.storage,
+    form: FORM,
     onChangesRequested,
     onPublished,
     onImagesRetired,
   });
+  const discover = discoverPlacements(dependencies);
   const read = readPlacements({
     ...dependencies,
     media: media.repository,
@@ -227,6 +252,8 @@ export function placements(...held: Organisation[]) {
     // The terms the form takes its choices from.
     terms: kept,
     develop,
+    discover,
+    listings: search.listings,
     onSubmitted,
     onChangesRequested,
     onPublished,

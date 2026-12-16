@@ -18,6 +18,10 @@ const CATALOGUE_TYPES: Readonly<Record<string, string>> = {
   "timestamp with time zone": "timestamptz",
 };
 
+// A list of a type is named for the type, with an underscore before it.
+const catalogueType = (type: string): string =>
+  type.endsWith("[]") ? `_${catalogueType(type.slice(0, -2))}` : (CATALOGUE_TYPES[type] ?? type);
+
 // And its letters for what a foreign key does when its target changes.
 const ACTIONS = {
   "no action": "a",
@@ -71,7 +75,7 @@ describe("the migrated database", () => {
       const type = column.getSQLType();
       return [
         column.name,
-        CATALOGUE_TYPES[type] ?? type,
+        catalogueType(type),
         column.notNull ? "NO" : "YES",
         defaultOf(column),
       ].join(" ");

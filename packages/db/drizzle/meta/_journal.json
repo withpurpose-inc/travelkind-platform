@@ -134,6 +134,13 @@
       "when": 1797403239269,
       "tag": "0018_taxonomy_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797411318267,
+      "tag": "0019_placement_listing",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 // What an Admin does with a placement: notes, asks for changes, approves and
 // publishes, or archives (docs/03 §2).
-import { FIELD_TYPE_RULES, type Finding } from "../content";
+import { FIELD_TYPE_RULES, type Finding, type Form } from "../content";
 import type { Actor } from "../identity";
 import type { ObjectStorage, TransactionContext } from "../ports";
 import {
@@ -9,6 +9,7 @@ import {
   type PlacementRefusal,
   type Shown,
 } from "./change";
+import { placementForm } from "./form";
 import type { Placement, PlacementChange, PlacementSubmission, Review, Verdict } from "./model";
 import { approval, ImagesMissingError, publication, sharePublicly } from "./publication";
 import type { PlacementAction } from "./state";
@@ -62,6 +63,8 @@ type Dependencies = ChangeDependencies &
     onPublished?: Tell;
     // Where the images of what is published are made public.
     storage?: ObjectStorage;
+    // Left out, the app's own.
+    form?: Form;
     // Told, as part of deciding, that a placement the public could read now
     // shows something else, or nothing.
     onImagesRetired?: (context: TransactionContext, placementId: string) => Promise<void>;
@@ -88,6 +91,7 @@ type Decision = Readonly<{
 
 export function reviewPlacements(dependencies: Dependencies) {
   const { placements, onChangesRequested, onPublished, onImagesRetired, storage } = dependencies;
+  const { form = placementForm() } = dependencies;
   // Only what has been public can have left something there.
   const retire = async (context: TransactionContext, { id, publishedSubmissionId }: Placement) => {
     if (publishedSubmissionId) await onImagesRetired?.(context, id);
@@ -155,7 +159,7 @@ export function reviewPlacements(dependencies: Dependencies) {
         await placements.lockPublicImages(context, organisationId);
         await sharePublicly(storage, images);
       },
-      then: publication,
+      then: (found, reviewed) => publication(found, reviewed, form),
     }),
     // Takes a published placement out of sight, keeping its record.
     archive: (actor: Actor | undefined, shown: Shown) =>

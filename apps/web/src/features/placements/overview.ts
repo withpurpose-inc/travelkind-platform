@@ -1,12 +1,29 @@
 // What opens a placement's page: the fields that say what and where it is. They
 // are the form's locked ones, which the app relies on, so a form can't drop them.
 import { PLACEMENT_IMAGE_SECTION, type Form, type ShownSection } from "@travelkind/core";
+import { FIELD_DISPLAYS } from "@/features/forms/inputs";
+import type { ReactNode } from "react";
 
 export const OVERVIEW_FIELDS = {
   place: "location",
   mode: "delivery_mode",
   summary: "short_summary",
 } as const;
+
+// What says what and where a placement is, as it is shown: each in words, or
+// nothing where it was not answered or is not public.
+export function displayOf(sections: ReadonlyArray<ShownSection>, key: string): ReactNode {
+  const shown = sections.flatMap(({ fields }) => fields).find(({ field }) => field.key === key);
+  return shown && FIELD_DISPLAYS[shown.field.type](shown.answer, shown.field.options);
+}
+
+export const openingOf = (
+  sections: ReadonlyArray<ShownSection>,
+): Readonly<Record<keyof typeof OVERVIEW_FIELDS, ReactNode>> => ({
+  place: displayOf(sections, OVERVIEW_FIELDS.place),
+  mode: displayOf(sections, OVERVIEW_FIELDS.mode),
+  summary: displayOf(sections, OVERVIEW_FIELDS.summary),
+});
 
 // With the title, which is the page's heading.
 const OPENING: ReadonlyArray<string> = ["title", ...Object.values(OVERVIEW_FIELDS)];

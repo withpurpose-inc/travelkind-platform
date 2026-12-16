@@ -6,6 +6,7 @@ import {
   defaultEmailBlocks,
   publishForms,
   recomputeStatuses,
+  reindexListings,
   VOLUNTEER_FEE_BLOCK,
   type Form,
 } from "@travelkind/core";
@@ -15,6 +16,7 @@ import {
   createDatabase,
   createFormRepository,
   createOrganisationRepository,
+  createPlacementRepository,
 } from "@travelkind/db";
 
 // Every block a database starts with: the emails' and the placement fee note.
@@ -39,8 +41,15 @@ export async function publishContent(url: string, forms: ReadonlyArray<Form> = c
       const published = await publishForms(createFormRepository(), context, forms);
       // Under the same lock as the publishing: one release at a time.
       const recomputed = await recomputeStatuses({ organisations, audit }, context, forms);
+      // What a visitor finds each live placement by, made again from the forms as
+      // they now are: placements published before it was made are found too.
+      const placementForm = forms.find(({ key }) => key === "placement");
+      const listed = placementForm
+        ? await reindexListings(createPlacementRepository(), context, placementForm)
+        : 0;
       return {
         blocks,
+        listed,
         forms: published.map(({ key, version }) => `${key} ${version}`),
         recomputed,
       };

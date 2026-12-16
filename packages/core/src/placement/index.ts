@@ -21,6 +21,18 @@ export {
 export { mayDevelopPlacements, mayReadOwnPlacements, mayReviewPlacements } from "./policy";
 export { referenceOf, slugFor } from "./reference";
 export { placementForm } from "./form";
+export {
+  CRITERIA_TEXT_MAX,
+  criteriaOf,
+  isNarrowed,
+  offeredIn,
+  type Offered,
+  type PlacementCriteria,
+  type RawCriteria,
+} from "./criteria";
+export { discoverPlacements, type ListedPlacement, type ListingPage } from "./discover";
+export { LISTING_FIELDS, listingOf, type PlacementListing } from "./listing";
+export { reindexListings } from "./reindex";
 export type {
   PlacementCounts,
   PlacementQuery,

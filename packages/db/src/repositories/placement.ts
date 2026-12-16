@@ -1,12 +1,15 @@
 // Placements and their submissions (docs/03 §2).
 import type {
   Placement,
+  PlacementCriteria,
+  PlacementListing,
   PlacementRepository,
   PlacementScope,
   PlacementSubmission,
 } from "@travelkind/core";
 import {
   and,
+  asc,
   count,
   desc,
   eq,
@@ -19,6 +22,7 @@ import {
 } from "drizzle-orm";
 import { lockName } from "../lock";
 import { placement, placementSubmission } from "../schema/placement";
+import { placementListing, SEARCH_CONFIG } from "../schema/placement-listing";
 import { sessionOf, type Session } from "../transaction";
 import { updateVersioned } from "../versioned-update";
 
@@ -57,6 +61,56 @@ const within = (scope: PlacementScope) =>
 
 // The same as core's `isLive`: published once, and not taken down.
 const live = and(isNotNull(placement.publishedSubmissionId), ne(placement.status, "archived"));
+
+// What a visitor asked for, of the live placements that have a listing. The
+// keyword is handed to the database as a value, and read as a web search is, so
+// that no input is an error or an operator.
+const asked = ({ q, mode, location, expertise }: PlacementCriteria) =>
+  and(
+    live,
+    q ? sql`${placementListing.search} @@ websearch_to_tsquery(${SEARCH_CONFIG}, ${q})` : undefined,
+    mode ? eq(placementListing.mode, mode) : undefined,
+    // A place is found within the words, whatever the capitals: no pattern is made.
+    location
+      ? sql`position(lower(${location}) in lower(${placementListing.location})) > 0`
+      : undefined,
+    expertise ? sql`${expertise} = ANY(${placementListing.expertise})` : undefined,
+  );
+
+const listed = (session: Session) =>
+  session
+    .select({
+      placement: getTableColumns(placement),
+      submission: getTableColumns(placementSubmission),
+    })
+    .from(placement)
+    .innerJoin(placementListing, eq(placementListing.placementId, placement.id))
+    .innerJoin(placementSubmission, eq(placementSubmission.id, placement.publishedSubmissionId));
+
+const toPublished = ({
+  placement: row,
+  submission,
+}: {
+  placement: typeof placement.$inferSelect;
+  submission: typeof placementSubmission.$inferSelect;
+}) => ({ placement: toPlacement(row), submission: toSubmission(submission) });
+
+// Replaces what a placement is found by.
+async function keepListing(session: Session, placementId: string, listing: PlacementListing) {
+  const values = {
+    text: listing.text,
+    mode: listing.mode ?? null,
+    location: listing.location ?? null,
+    expertise: [...listing.expertise],
+  };
+  await session
+    .insert(placementListing)
+    .values({ placementId, ...values })
+    .onConflictDoUpdate({
+      target: placementListing.placementId,
+      set: { ...values, updatedAt: sql`now()` },
+    });
+}
 
 // A live placement with the approved submission the public reads.
 async function publishedWith(session: Session, row?: typeof placement.$inferSelect) {
@@ -102,12 +156,14 @@ export const createPlacementRepository = (): PlacementRepository => ({
       .groupBy(placement.status);
     return Object.fromEntries(rows.map(({ status, held }) => [status, held]));
   },
-  async update(context, read, { formVersion, ...change }) {
-    const row = await updateVersioned(sessionOf(context), placement, {
+  async update(context, read, { formVersion, listing, ...change }) {
+    const session = sessionOf(context);
+    const row = await updateVersioned(session, placement, {
       id: read.id,
       readVersion: read.version,
       values: { ...change, fieldSetVersion: formVersion },
     });
+    if (listing) await keepListing(session, row.id, listing);
     return toPlacement(row);
   },
   async addSubmission(context, { formVersion, ...draft }) {
@@ -140,6 +196,44 @@ export const createPlacementRepository = (): PlacementRepository => ({
       .from(placement)
       .where(and(eq(placement.slug, slug), live));
     return publishedWith(session, row);
+  },
+  async countPublished(context, criteria) {
+    const [{ held }] = await sessionOf(context)
+      .select({ held: count() })
+      .from(placement)
+      .innerJoin(placementListing, eq(placementListing.placementId, placement.id))
+      .where(asked(criteria));
+    return held;
+  },
+  async searchPublished(context, criteria, { limit, offset }) {
+    const rank = criteria.q
+      ? sql`ts_rank(${placementListing.search}, websearch_to_tsquery(${SEARCH_CONFIG}, ${criteria.q})) desc`
+      : undefined;
+    const rows = await listed(sessionOf(context))
+      .where(asked(criteria))
+      .orderBy(
+        ...(rank ? [rank] : []),
+        sql`${placementSubmission.decidedAt} desc nulls last`,
+        desc(placement.number),
+      )
+      .limit(limit)
+      .offset(offset);
+    return rows.map(toPublished);
+  },
+  async listLive(context) {
+    const rows = await sessionOf(context)
+      .select({
+        placement: getTableColumns(placement),
+        submission: getTableColumns(placementSubmission),
+      })
+      .from(placement)
+      .innerJoin(placementSubmission, eq(placementSubmission.id, placement.publishedSubmissionId))
+      .where(live)
+      .orderBy(asc(placement.number));
+    return rows.map(toPublished);
+  },
+  async setListing(context, placementId, listing) {
+    await keepListing(sessionOf(context), placementId, listing);
   },
   async findLive(context, id) {
     const session = sessionOf(context);

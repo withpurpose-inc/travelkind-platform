@@ -2,6 +2,8 @@
 // MVP so that they can be parted later (O17).
 import { sharedKeys, type ImageSnapshot } from "../media";
 import { ObjectExistsError, ObjectMissingError, type ObjectStorage } from "../ports";
+import type { Form } from "../content";
+import { listingOf } from "./listing";
 import type { Placement, PlacementChange, PlacementSubmission, Verdict } from "./model";
 import { slugFor } from "./reference";
 
@@ -9,9 +11,14 @@ export const approval = (decidedBy: string): Verdict => ({ decision: "approved",
 
 // The approved submission becomes what the public sees. The address stays the
 // one first given.
-export function publication(placement: Placement, approved: PlacementSubmission): PlacementChange {
+export function publication(
+  placement: Placement,
+  approved: PlacementSubmission,
+  form: Form,
+): PlacementChange {
   return {
     publishedSubmissionId: approved.id,
+    listing: listingOf(form, approved.answers),
     slug: placement.slug ?? slugFor(String(approved.answers.title ?? ""), placement.number),
   };
 }

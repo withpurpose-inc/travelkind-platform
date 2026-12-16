@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import {
   developPlacements,
+  discoverPlacements,
   MAX_MEDIA_PIXELS,
   placementImages,
   readPlacements,
@@ -89,6 +90,8 @@ export function placementUseCases(dependencies: Dependencies) {
     submit: async (...given: Parameters<typeof develop.submit>) =>
       queued(await develop.submit(...given), "submitted"),
     ...readPlacements({ transaction, placements, organisations, media, storage }),
+    // What a visitor finds, and searches by.
+    discover: discoverPlacements({ transaction, placements, organisations }),
     review: {
       ...review,
       requestChanges: async (...given: Parameters<typeof review.requestChanges>) =>

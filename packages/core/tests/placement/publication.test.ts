@@ -10,6 +10,7 @@ import {
 import { publication } from "../../src/placement/publication";
 import { HOST, placements } from "./memory";
 
+const FORM = placementForm();
 const placement = { number: 3 } as Placement;
 const approved = (title?: string): PlacementSubmission => ({
   id: "s1",
@@ -23,16 +24,19 @@ const approved = (title?: string): PlacementSubmission => ({
 
 describe("a publication", () => {
   it("points to the approved submission, under an address from its title", () => {
-    expect(publication(placement, approved("New roof"))).toEqual({
+    expect(publication(placement, approved("New roof"), FORM)).toEqual({
       publishedSubmissionId: "s1",
       slug: "new-roof-3",
+      listing: { text: "New roof", mode: undefined, location: undefined, expertise: [] },
     });
-    expect(publication(placement, approved())).toMatchObject({ slug: "placement-3" });
+    expect(publication(placement, approved(), FORM)).toMatchObject({ slug: "placement-3" });
   });
 
   it("keeps the address first given, whatever the title has become", () => {
     const published = { ...placement, slug: "old-roof-3" };
-    expect(publication(published, approved("New roof"))).toMatchObject({ slug: "old-roof-3" });
+    expect(publication(published, approved("New roof"), FORM)).toMatchObject({
+      slug: "old-roof-3",
+    });
   });
 });
 

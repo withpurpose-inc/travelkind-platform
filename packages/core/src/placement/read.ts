@@ -22,6 +22,7 @@ import {
   isRecordId,
 } from "../ports";
 import type { Placement, PlacementSubmission } from "./model";
+import { hostNameOf } from "./host-name";
 import { imagesOf } from "./images-of";
 import { mayReadOwnPlacements } from "./policy";
 import type { PlacementCounts, PlacementQuery, PlacementRepository } from "./repository";
@@ -134,13 +135,12 @@ export function readPlacements({
         if (!found || !slug) return undefined;
         const { placement, submission } = found;
         const [held] = await organisations.findMany(context, [placement.organisationId]);
-        const name = held?.details.organisation_name;
         return {
           number: placement.number,
           slug,
           answers: publicAnswers(form, submission.answers),
           publishedAt: submission.decidedAt,
-          host: typeof name === "string" ? name : undefined,
+          host: hostNameOf(held),
           pictures: await shownIn(submission.images, publicAddress),
         };
       }),

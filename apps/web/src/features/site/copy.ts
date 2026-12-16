@@ -125,7 +125,6 @@ export const siteCopy = {
   },
   // Pages that are linked but not built yet.
   placeholders: {
-    placements: { title: "Placements", body: "[Page to be built.]" },
     contact: { title: "Contact", body: "[Contact details and contact route — to be supplied.]" },
     terms: {
       title: "Terms",
