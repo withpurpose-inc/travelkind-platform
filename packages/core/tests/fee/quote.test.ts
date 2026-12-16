@@ -24,20 +24,13 @@ describe("whether a fee can be paid", () => {
 });
 
 describe("the offer", () => {
-  it("is the fee asked now, and nothing before one has been set", async () => {
-    const { fees } = feeRepository(
-      setting({ id: "f9", amountMinor: 5000, daysAfterCommitment: 2 }),
-    );
-    const quotes = feeQuotes({ fees });
-    await expect(quotes.offer(context, NOW)).resolves.toEqual({
+  it("is what the setting asks, with the setting it is from", () => {
+    expect(offerOf(setting({ id: "f9", amountMinor: 5000, daysAfterCommitment: 2 }))).toEqual({
       feeSettingId: "f9",
       amountMinor: 5000,
       currency: "USD",
       daysAfterCommitment: 2,
     });
-    const none = feeQuotes({ fees: feeRepository().fees });
-    await expect(none.offer(context, NOW)).resolves.toBeUndefined();
-    expect(offerOf(setting())).toMatchObject({ feeSettingId: "f1" });
   });
 });
 
@@ -60,8 +53,6 @@ describe("issuing a quote", () => {
     });
     await expect(issue(quotes)).rejects.toBeInstanceOf(StaleWriteError);
     expect(kept).toHaveLength(1);
-    await expect(quotes.quoteOf(context, "a1")).resolves.toEqual(kept[0]);
-    await expect(quotes.quoteOf(context, "a2")).resolves.toBeUndefined();
   });
 
   it("is none while none is set, and changed while another is current", async () => {

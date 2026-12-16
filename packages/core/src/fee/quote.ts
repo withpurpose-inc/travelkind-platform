@@ -32,11 +32,6 @@ export type Issued =
 
 export function feeQuotes({ fees }: Readonly<{ fees: FeeRepository }>) {
   return {
-    // The fee asked at the moment: nothing before one has been set.
-    async offer(context: TransactionContext, at: Date): Promise<FeeOffer | undefined> {
-      const current = await fees.current(context, at);
-      return current && offerOf(current);
-    },
     // Quotes the fee that was shown, if it is still the one asked.
     async issue(
       context: TransactionContext,
@@ -64,8 +59,6 @@ export function feeQuotes({ fees }: Readonly<{ fees: FeeRepository }>) {
       if (!quote) throw new StaleWriteError();
       return { outcome: "issued", quote };
     },
-    quoteOf: (context: TransactionContext, applicationId: string) =>
-      fees.quoteOf(context, applicationId),
   };
 }
 

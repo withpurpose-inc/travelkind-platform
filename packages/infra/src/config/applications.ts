@@ -2,8 +2,8 @@
 import {
   applyToPlacements,
   commitToPlacements,
-  feeQuotes,
   decideOnApplications,
+  feeQuotes,
   readApplications,
   respondToApplications,
   supportNotes,
@@ -11,8 +11,8 @@ import {
 } from "@travelkind/core";
 import {
   createApplicationRepository,
-  createFeeRepository,
   createAuditLog,
+  createFeeRepository,
   createOrganisationRepository,
   createPlacementRepository,
   createUserRepository,
