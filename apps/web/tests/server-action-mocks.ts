@@ -2,7 +2,7 @@
 // guard, of Next.js's cache and of its "no such page". Imported first by each.
 import { vi } from "vitest";
 
-export const guard = { requireRole: vi.fn() };
+export const guard = { requireRole: vi.fn(), actorWith: vi.fn() };
 export const cache = { refresh: vi.fn() };
 
 vi.mock("@/server/guard", () => guard);

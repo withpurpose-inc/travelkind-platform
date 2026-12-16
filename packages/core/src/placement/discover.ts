@@ -3,7 +3,7 @@
 import type { Form } from "../content";
 import { PAGE_SIZE, type Transaction } from "../ports";
 import type { PlacementCriteria } from "./criteria";
-import { publicView, type ListedPlacement } from "./public-view";
+import { publicViews, type ListedPlacement } from "./public-view";
 import type { PlacementRepository } from "./repository";
 import type { Organisations } from "./within";
 
@@ -35,14 +35,8 @@ export function discoverPlacements({ transaction, placements, organisations }: D
           limit: PAGE_SIZE,
           offset: (page - 1) * PAGE_SIZE,
         });
-        const hosts = await organisations.findMany(context, [
-          ...new Set(found.map(({ placement }) => placement.organisationId)),
-        ]);
-        const byId = new Map(hosts.map((host) => [host.id, host]));
         return {
-          items: found.flatMap(
-            (one) => publicView(form, one, byId.get(one.placement.organisationId)) ?? [],
-          ),
+          items: await publicViews(organisations, context, form, found),
           page,
           pages,
           total,

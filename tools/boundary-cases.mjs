@@ -19,6 +19,7 @@ export const targets = [
   `${CORE}/brand/index.ts`,
   ...[
     "application",
+    "saved-placement",
     "placement",
     "fee",
     "preparation",
@@ -138,6 +139,9 @@ export const rejected = [
   ["core-root-through-index", `${CORE}/extra.ts`, "./organisation/state"],
   ["core-unlisted-feature-imports", `${CORE}/newthing/use.ts`, "../ports/index"],
   ["core-unlisted-feature-imported", `${CORE}/application/new.ts`, "../newthing/index"],
+  // Saving a placement and applying to one know nothing of each other.
+  ["feature-layer:application", `${CORE}/application/side.ts`, "../saved-placement/index"],
+  ["feature-layer:saved-placement", `${CORE}/saved-placement/side.ts`, "../application/index"],
   ["feature-layer:placement", `${CORE}/placement/up.ts`, "../application/index"],
   ["feature-layer:fee", `${CORE}/fee/up.ts`, "../application/index"],
   ["feature-layer:preparation", `${CORE}/preparation/side.ts`, "../fee/index"],

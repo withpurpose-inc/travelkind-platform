@@ -38,9 +38,26 @@ describe("the page that asked for a sign-in", () => {
     expect(carried).toMatchObject({ type: "hidden", value: "/host?tab=1" });
   });
 
+  it("is carried by the sign-up form too, and along to the other form", async () => {
+    server.currentVisitor.mockResolvedValue({ status: "signed-out", cookies: [] });
+    const next = "/placements/records-7";
+    const shown = await render(await SignUp(asked({ next })));
+    const carried = shown.querySelector<HTMLInputElement>('input[name="next"]');
+    expect(carried).toMatchObject({ type: "hidden", value: next });
+    expect(hrefs(shown, "nav a")).toEqual([
+      "/sign-up?next=%2Fplacements%2Frecords-7",
+      "/sign-in?next=%2Fplacements%2Frecords-7",
+    ]);
+    const signIn = await render(await SignIn(asked({ next })));
+    expect(hrefs(signIn, "nav a")).toEqual(hrefs(shown, "nav a"));
+  });
+
   it("is carried by no form where none asked", async () => {
     const shown = await open.signIn();
     expect(shown.querySelector('input[name="next"]')).toBeNull();
+    const signUp = await open.signUp("volunteer");
+    expect(signUp.querySelector('input[name="next"]')).toBeNull();
+    expect(hrefs(signUp, "nav a")).toEqual(["/sign-up", "/sign-in"]);
   });
 });
 

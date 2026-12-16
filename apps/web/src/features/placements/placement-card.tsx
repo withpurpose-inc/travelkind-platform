@@ -1,24 +1,24 @@
-// One placement in the search: what and where it is, in the words of its page, and
-// the way to it.
+// One placement in a list, such as the search: what and where it is, in the words
+// of its page, the way to it and what else can be done with it.
 import { publicSections, type Form, type ListedPlacement } from "@travelkind/core";
+import type { ReactNode } from "react";
 import { hostCopy } from "@/features/host/copy";
-import { PlaceChips, ReferenceLine } from "@/features/placements/identity";
-import { titleOf } from "@/features/placements/names";
-import { displayOf, openingOf } from "@/features/placements/overview";
 import { publicPlacementAt } from "@/features/site/routes";
 import { PageLink } from "@/ui/page-link";
 import { PADDED_PANEL } from "@/ui/surface";
-import { searchCopy } from "./copy";
+import { placementsCopy } from "./copy";
+import { PlaceChips, ReferenceLine } from "./identity";
+import { titleOf } from "./names";
+import { displayOf, openingOf } from "./overview";
 
-const { card } = searchCopy;
+const { card } = placementsCopy;
 
 // The answer that says for how long and how much, on the card as on the page.
 const COMMITMENT_FIELD = "duration";
 
-export function ResultCard({
-  form,
-  placement,
-}: Readonly<{ form: Form; placement: ListedPlacement }>) {
+type Props = Readonly<{ form: Form; placement: ListedPlacement; actions?: ReactNode }>;
+
+export function PlacementCard({ form, placement, actions }: Props) {
   const sections = publicSections(form, placement.answers);
   const { place, mode, summary } = openingOf(sections);
   const commitment = displayOf(sections, COMMITMENT_FIELD);
@@ -34,7 +34,7 @@ export function ResultCard({
           <span className="font-semibold">{card.commitment}:</span> {commitment}
         </p>
       )}
-      <p className="mt-5">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         <PageLink
           href={publicPlacementAt(placement.slug)}
           prefetch={false}
@@ -45,7 +45,8 @@ export function ResultCard({
           {card.view}
           <span aria-hidden="true">→</span>
         </PageLink>
-      </p>
+        {actions}
+      </div>
     </li>
   );
 }

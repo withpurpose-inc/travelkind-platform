@@ -14,6 +14,7 @@ import * as organisations from "../../../src/schema/organisation";
 import * as placementListing from "../../../src/schema/placement-listing";
 import * as placements from "../../../src/schema/placement";
 import * as rateLimits from "../../../src/schema/rate-limit";
+import * as savedPlacements from "../../../src/schema/saved-placement";
 import * as taxonomy from "../../../src/schema/taxonomy";
 
 const MODULES = [
@@ -30,6 +31,7 @@ const MODULES = [
   placementListing,
   placements,
   rateLimits,
+  savedPlacements,
   taxonomy,
 ];
 

@@ -2,6 +2,7 @@
 // (docs/06, "Public placement").
 import { NARROWEST } from "../../playwright.config";
 import { placementsCopy } from "../../src/features/placements/copy";
+import { savedCopy } from "../../src/features/saved/copy";
 import { expect, test } from "./account";
 import { sideways, violations } from "./fixtures";
 import { shot } from "./placement-steps";
@@ -32,9 +33,12 @@ for (const scripts of [true, false]) {
       // What was said of it in review is for TravelKind and the Host alone.
       await expect(page.getByText("Secret internal note.")).toHaveCount(0);
       await expect(page.getByText("Secret message to host.")).toHaveCount(0);
-      // Applying and saving open with applications.
+      // Applying opens with applications; saving asks a visitor to sign up.
       await expect(page.getByRole("button", { name: preview.apply })).toBeDisabled();
-      await expect(page.getByRole("button", { name: preview.save })).toBeDisabled();
+      await expect(page.getByRole("link", { name: `${savedCopy.save}: ${title}` })).toHaveAttribute(
+        "href",
+        `/sign-up?next=%2Fplacements%2F${slug}`,
+      );
       await expect(page.getByRole("link", { name: words.back })).toHaveAttribute(
         "href",
         "/placements",

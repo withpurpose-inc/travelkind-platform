@@ -4,12 +4,14 @@ import type { Page } from "@playwright/test";
 import { CRITERIA_TEXT_MAX } from "../../../../packages/core/src";
 import { NARROWEST } from "../../playwright.config";
 import { searchCopy } from "../../src/features/placement-search/copy";
+import { placementsCopy } from "../../src/features/placements/copy";
 import { expect, test } from "./account";
 import { drawnWell, sideways, violations } from "./fixtures";
 import { published } from "./placement-published-steps";
 import { shot } from "./placement-steps";
 
-const { filters, results, none, card } = searchCopy;
+const { filters, results, none } = searchCopy;
+const { card } = placementsCopy;
 
 // Follows a link back to the plain search, where the box says what is now
 // searched for: nothing.

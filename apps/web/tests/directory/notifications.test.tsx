@@ -67,10 +67,7 @@ describe("the log of messages", () => {
     expect((await render(await Notifications(asked() as never))).textContent).toContain(log.none);
     services.log.mockResolvedValue({ items: [row("a", "sent")], page: 2, hasMore: true });
     const page = await render(await Notifications(asked({ page: "2" }) as never));
-    expect(hrefs(page, "nav a")).toEqual([
-      "/admin/notifications?page=1",
-      "/admin/notifications?page=3",
-    ]);
+    expect(hrefs(page, "nav a")).toEqual(["/admin/notifications", "/admin/notifications?page=3"]);
     services.log.mockResolvedValue(undefined);
     expect((await render(await Notifications(asked() as never))).textContent).toContain(log.none);
   });

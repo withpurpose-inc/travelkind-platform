@@ -13,7 +13,6 @@ export const volunteerCopy = {
     action: "Find placements",
   },
   applications: { title: "My applications", none: "[Applications come next.]" },
-  saved: { title: "Saved placements", none: "[Saved placements come next.]" },
   journey: {
     title: "From interest to placement",
     stages: [

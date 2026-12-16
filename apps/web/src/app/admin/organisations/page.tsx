@@ -1,4 +1,4 @@
-import { pageNumberOf, type Organisation } from "@travelkind/core";
+import type { Organisation } from "@travelkind/core";
 import type { Metadata } from "next";
 import { directoryCopy } from "@/features/directory/copy";
 import { OrganisationStatusBadge } from "@/features/organisation/status-badge";
@@ -6,6 +6,7 @@ import { textOf } from "@/features/organisation/answer-text";
 import { ListPage } from "@/features/directory/list-page";
 import { organisationAt, routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
+import { pageAsked } from "@/server/search-params";
 import { getServices } from "@/server/services";
 import { PageLink } from "@/ui/page-link";
 import type { Column } from "@/ui/workspace/data-table";
@@ -40,7 +41,7 @@ const COLUMNS: ReadonlyArray<Column<Organisation>> = [
 export default async function Organisations({ searchParams }: PageProps<"/admin/organisations">) {
   const actor = await requireRole("admin", routes.adminOrganisations);
   const { page: asked } = await searchParams;
-  const page = pageNumberOf(typeof asked === "string" ? asked : undefined);
+  const page = pageAsked(asked);
   const found = await getServices().directory.organisations.list(actor, page);
   return (
     <ListPage

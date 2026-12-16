@@ -68,6 +68,11 @@ export interface PlacementRepository {
   // Only a placement that is published: one never published, or taken down, is
   // none, whoever asks.
   findPublished(context: TransactionContext, slug: string): Promise<PublishedPlacement | undefined>;
+  // Those of the addresses that are published, in no order.
+  findPublishedAmong(
+    context: TransactionContext,
+    slugs: ReadonlyArray<string>,
+  ): Promise<ReadonlyArray<PublishedPlacement>>;
   // How many live placements match, whatever page is asked for.
   countPublished(context: TransactionContext, criteria: PlacementCriteria): Promise<number>;
   // The live placements that match, a window of them: by how well the keywords

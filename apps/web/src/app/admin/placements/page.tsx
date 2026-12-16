@@ -1,4 +1,3 @@
-import { pageNumberOf } from "@travelkind/core";
 import type { Metadata } from "next";
 import { ListPage } from "@/features/directory/list-page";
 import { reviewCopy } from "@/features/placement-review/copy";
@@ -8,6 +7,7 @@ import { queueStatusOf } from "@/features/placement-review/queue-status";
 import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { hostNames } from "@/server/placement-hosts";
+import { pageAsked } from "@/server/search-params";
 import { getServices } from "@/server/services";
 
 const { queue } = reviewCopy;
@@ -22,7 +22,7 @@ export const instant = false;
 export default async function PlacementQueue({ searchParams }: PageProps<"/admin/placements">) {
   const actor = await requireRole("admin", routes.adminPlacements);
   const { page: asked, status: narrowed } = await searchParams;
-  const page = pageNumberOf(typeof asked === "string" ? asked : undefined);
+  const page = pageAsked(asked);
   const status = queueStatusOf(narrowed);
   const found = await getServices().placements.queue(actor, page, status);
   const hosts = await hostNames(actor, found?.items ?? []);

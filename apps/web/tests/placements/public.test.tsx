@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 // A published placement, as anyone reads it.
+import { saving } from "../saved/saving-mock";
 import { currentForm } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PublicPlacement, { generateMetadata } from "@/app/(public)/placements/[slug]/page";
 import { siteCopy } from "@/features/site/copy";
 import { hostCopy } from "@/features/host/copy";
+import { savedCopy } from "@/features/saved/copy";
 import { placementsCopy } from "@/features/placements/copy";
 import { SHARED_LENGTH } from "@/features/placements/share";
 import { hrefs, render, texts } from "../site/render";
@@ -67,6 +69,20 @@ describe("the public page of a placement", () => {
     expect(page.querySelector("img")?.alt).toBe("About logo");
   });
 
+  it("lets the one asking save it from the fee panel, where they can", async () => {
+    saving.savingFor.mockResolvedValue({ as: "visitor" });
+    const visitor = await shown();
+    expect(saving.savingFor).toHaveBeenCalledWith(["records-7"]);
+    expect(hrefs(visitor, "aside a")).toEqual(["/sign-up?next=%2Fplacements%2Frecords-7"]);
+    saving.savingFor.mockResolvedValue({ as: "volunteer", saved: new Set() });
+    expect((await shown()).querySelector("aside form button")?.textContent).toBe(savedCopy.save);
+    saving.savingFor.mockResolvedValue(undefined);
+    const other = await shown();
+    expect(other.querySelector("aside")?.textContent).not.toContain(savedCopy.save);
+    // Applying alone is left, not yet usable.
+    expect(other.querySelectorAll("aside button")).toHaveLength(1);
+  });
+
   it("asks for the address's placement, by the form that says what is public", async () => {
     await shown();
     expect(services.placements.published).toHaveBeenCalledWith("records-7", form);
@@ -91,11 +107,11 @@ describe("the public page of a placement", () => {
     expect(texts(page, "main section h2, section h2")).toContain(preview.fee);
   });
 
-  it("says how applying works, and offers Apply and Save as not yet usable", async () => {
+  it("says how applying works, and offers Apply as not yet usable", async () => {
     const page = await shown();
     expect(page.textContent).toContain("Made-up fee words.");
     const apply = [...page.querySelectorAll("button")].filter(({ disabled }) => disabled);
-    expect(apply.map(({ textContent }) => textContent)).toEqual([preview.apply, preview.save]);
+    expect(apply.map(({ textContent }) => textContent)).toEqual([preview.apply]);
   });
 
   it("leads back to the search", async () => {

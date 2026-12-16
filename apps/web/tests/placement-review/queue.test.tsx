@@ -102,7 +102,7 @@ describe("the queue of placements", () => {
     found([placed("submitted")], { page: 2, hasMore: true });
     const page = await shown({ status: "submitted", page: "2" });
     expect(hrefs(page, `nav[aria-label="${queue.pager.label}"] a`)).toEqual([
-      "/admin/placements?status=submitted&page=1",
+      "/admin/placements?status=submitted",
       "/admin/placements?status=submitted&page=3",
     ]);
   });
@@ -111,7 +111,7 @@ describe("the queue of placements", () => {
     found([placed("submitted")], { page: 2, hasMore: true });
     const page = await shown({ page: "2" });
     expect(hrefs(page, `nav[aria-label="${queue.pager.label}"] a`)).toEqual([
-      "/admin/placements?page=1",
+      "/admin/placements",
       "/admin/placements?page=3",
     ]);
   });

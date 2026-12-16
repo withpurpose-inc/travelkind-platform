@@ -11,6 +11,11 @@ type Props = Readonly<{
   words: Readonly<{ previous: string; next: string; at: (page: number) => string }>;
 }>;
 
+// The address of each page of a list kept at one address: the first is the
+// address itself.
+export const pagesOf = (address: string) => (page: number) =>
+  page === 1 ? address : `${address}${address.includes("?") ? "&" : "?"}page=${page}`;
+
 export function Pager({ label, page, hasMore, hrefFor, words }: Props) {
   if (page === 1 && !hasMore) return null;
   return (

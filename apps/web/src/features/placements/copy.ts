@@ -43,6 +43,8 @@ export const placementsCopy = {
     published: "Published",
   },
   pager: { label: "[Pages of placements]", ...pagerWords },
+  // A placement in a list.
+  card: { view: "View placement", commitment: "Commitment" },
   editor: {
     back: "Host dashboard",
     eyebrow: "Individual placement",
@@ -115,7 +117,7 @@ export const placementsCopy = {
     fee: "Volunteer application and fees",
     apply: "Apply",
     save: "Save",
-    later: "[Applying and saving open when volunteer applications do.]",
+    later: "[Applying opens when volunteer applications do.]",
     edit: "Edit draft",
     submit: "Submit to TravelKind",
     missing: "[These answers are needed before you can submit]",

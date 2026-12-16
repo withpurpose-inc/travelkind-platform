@@ -197,6 +197,12 @@ export const createPlacementRepository = (): PlacementRepository => ({
       .where(and(eq(placement.slug, slug), live));
     return publishedWith(session, row);
   },
+  async findPublishedAmong(context, slugs) {
+    const rows = await withApproved(sessionOf(context)).where(
+      and(inArray(placement.slug, [...slugs]), live),
+    );
+    return rows.map(toPublished);
+  },
   async countPublished(context, criteria) {
     const [{ held }] = await sessionOf(context)
       .select({ held: count() })

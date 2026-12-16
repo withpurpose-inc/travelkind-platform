@@ -15,20 +15,24 @@ import { keepCookies, sentCookies } from "./session-cookies";
 
 const account = () => getServices().account;
 
+// The page to come back to. Whose it is isn't known yet: any role's area will do
+// until then.
+const askedFor = (form: FormData) => returnPath(textOf(form, "next"), ROLES);
+
 export async function submitRegistration(form: FormData): Promise<FormState> {
   const email = textOf(form, "email");
   const role = textOf(form, "role");
+  const next = askedFor(form);
   const result = await account().register({ email, role }, await requestClient());
   if (result.outcome === "invalid") return { error: result.field, email, role };
   if (result.outcome === "limited") return { error: "limited", email, role };
-  await keepPending({ email: email.trim(), role });
+  await keepPending({ email: email.trim(), role, next });
   redirect(routes.enterCode);
 }
 
 export async function submitSignIn(form: FormData): Promise<FormState> {
   const email = textOf(form, "email");
-  // Whose it is isn't known yet: any role's area will do until then.
-  const next = returnPath(textOf(form, "next"), ROLES);
+  const next = askedFor(form);
   const result = await account().askForCode(email, await requestClient());
   if (result.outcome === "invalid") return { error: result.field, email };
   if (result.outcome === "limited") return { error: "limited", email };

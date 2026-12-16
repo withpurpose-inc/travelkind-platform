@@ -4,6 +4,7 @@ import { AppliedFilters } from "@/features/placement-search/applied-filters";
 import { searchCopy } from "@/features/placement-search/copy";
 import { FilterForm } from "@/features/placement-search/filter-form";
 import { Results } from "@/features/placement-search/results";
+import { savingFor } from "@/server/saving";
 import { rawCriteriaOf } from "@/server/search-params";
 import { getServices } from "@/server/services";
 import { Eyebrow } from "@/ui/eyebrow";
@@ -23,6 +24,7 @@ export default async function Placements({ searchParams }: PageProps<"/placement
   const offered = offeredIn(form);
   const criteria = criteriaOf(raw, offered);
   const found = await placements.discover.search(criteria, form);
+  const saving = await savingFor(found.items.map(({ slug }) => slug));
   return (
     <div className="page-column py-12">
       <header className="rise-in mb-8">
@@ -34,7 +36,7 @@ export default async function Placements({ searchParams }: PageProps<"/placement
       </header>
       <FilterForm criteria={criteria} offered={offered} />
       <AppliedFilters criteria={criteria} offered={offered} />
-      <Results form={form} criteria={criteria} found={found} />
+      <Results form={form} criteria={criteria} found={found} saving={saving} />
     </div>
   );
 }

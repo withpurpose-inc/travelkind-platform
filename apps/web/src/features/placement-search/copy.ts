@@ -23,10 +23,6 @@ export const searchCopy = {
     label: "Placements found",
     count: (total: number) => (total === 1 ? "1 placement found" : `${total} placements found`),
   },
-  card: {
-    view: "View placement",
-    commitment: "Commitment",
-  },
   pager: {
     label: "Pages of placements",
     previous: "Previous",

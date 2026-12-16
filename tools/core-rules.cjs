@@ -5,7 +5,7 @@ const { lib } = require("./package-rules.cjs");
 const CORE_LIBS = "zod";
 
 const LEVELS = [
-  ["application"],
+  ["application", "saved-placement"],
   ["placement", "fee", "preparation"],
   // What the operator's commands do, which uses the sign-in rules.
   ["operator", "directory"],

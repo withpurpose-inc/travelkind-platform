@@ -1,9 +1,10 @@
-import { pageNumberOf, type LoggedNotification, type NotificationStatus } from "@travelkind/core";
+import type { LoggedNotification, NotificationStatus } from "@travelkind/core";
 import type { Metadata } from "next";
 import { directoryCopy } from "@/features/directory/copy";
 import { ListPage } from "@/features/directory/list-page";
 import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
+import { pageAsked } from "@/server/search-params";
 import { getServices } from "@/server/services";
 import { formatMoment } from "@/ui/day";
 import type { Column } from "@/ui/workspace/data-table";
@@ -40,7 +41,7 @@ const COLUMNS: ReadonlyArray<Column<LoggedNotification>> = [
 export default async function Notifications({ searchParams }: PageProps<"/admin/notifications">) {
   const actor = await requireRole("admin", routes.adminNotifications);
   const { page: asked } = await searchParams;
-  const page = pageNumberOf(typeof asked === "string" ? asked : undefined);
+  const page = pageAsked(asked);
   const found = await getServices().directory.notifications(actor, page);
   return (
     <ListPage

@@ -1,4 +1,3 @@
-import { pageNumberOf } from "@travelkind/core";
 import type { Metadata } from "next";
 import { hostLinks } from "@/features/host/links";
 import { placementsCopy } from "@/features/placements/copy";
@@ -9,8 +8,9 @@ import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { hostWorkspace } from "@/server/host-workspace";
+import { pageAsked } from "@/server/search-params";
 import { getServices } from "@/server/services";
-import { Pager } from "@/ui/pager";
+import { Pager, pagesOf } from "@/ui/pager";
 import { EmptyState } from "@/ui/workspace/empty-state";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { Workspace } from "@/ui/workspace/workspace";
@@ -27,7 +27,7 @@ export const instant = false;
 export default async function Placements({ searchParams }: PageProps<"/host/placements">) {
   const actor = await requireRole("host_member", routes.hostPlacements);
   const asked = (await searchParams).page;
-  const page = pageNumberOf(typeof asked === "string" ? asked : undefined);
+  const page = pageAsked(asked);
   const { organisation, mayCreate, counts } = await hostWorkspace(actor);
   const found = organisation ? await getServices().placements.listOwn(actor, page) : undefined;
   const links = hostLinks({
@@ -51,7 +51,7 @@ export default async function Placements({ searchParams }: PageProps<"/host/plac
           label={placementsCopy.pager.label}
           page={found.page}
           hasMore={found.hasMore}
-          hrefFor={(next) => `${routes.hostPlacements}?page=${next}`}
+          hrefFor={pagesOf(routes.hostPlacements)}
           words={placementsCopy.pager}
         />
       )}

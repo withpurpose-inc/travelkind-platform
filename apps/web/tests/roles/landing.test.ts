@@ -47,6 +47,14 @@ describe("the page asked for", () => {
     },
   );
 
+  it("is followed to a published placement, whatever the roles, and no other public page", () => {
+    expect(returnPath("/placements/records-7", [])).toBe("/placements/records-7");
+    expect(landingPath(["volunteer"], "/placements/records-7")).toBe("/placements/records-7");
+    for (const asked of ["/placements", "/placements/../admin", "//elsewhere/placements/a"]) {
+      expect(returnPath(asked, HOST)).toBeUndefined();
+    }
+  });
+
   it("is followed to no area for someone with no role", () => {
     expect(returnPath("/host", [])).toBeUndefined();
   });

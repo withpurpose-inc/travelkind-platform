@@ -3,7 +3,7 @@
 import type { Page } from "@travelkind/core";
 import type { ReactNode } from "react";
 import { AREAS } from "@/features/roles/areas";
-import { Pager } from "@/ui/pager";
+import { Pager, pagesOf } from "@/ui/pager";
 import { DataTable, type Column } from "@/ui/workspace/data-table";
 import { EmptyState } from "@/ui/workspace/empty-state";
 import { PageHeader } from "@/ui/workspace/page-header";
@@ -39,7 +39,7 @@ export function ListPage<Item extends Readonly<{ id: string }>>(props: Props<Ite
           label={pager.label}
           page={found.page}
           hasMore={found.hasMore}
-          hrefFor={(next) => `${address}${address.includes("?") ? "&" : "?"}page=${next}`}
+          hrefFor={pagesOf(address)}
           words={pager}
         />
       )}

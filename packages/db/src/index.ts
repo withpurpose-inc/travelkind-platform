@@ -16,6 +16,7 @@ export { createNotificationRepository } from "./repositories/notification";
 export { createOrganisationRepository } from "./repositories/organisation";
 export { createPlacementRepository } from "./repositories/placement";
 export { createRateLimitCleanup, createRateLimiter } from "./repositories/rate-limit";
+export { createSavedPlacementRepository } from "./repositories/saved-placement";
 export { createTermRepository } from "./repositories/taxonomy";
 export { createUserRepository } from "./repositories/user";
 export { writeFictionalRecords } from "./seed/write";

@@ -11,8 +11,9 @@ import { feeSetting } from "../../../src/schema/fee";
 import { adminInvitation } from "../../../src/schema/invitation";
 import { notification } from "../../../src/schema/notification";
 import { organisationMember } from "../../../src/schema/organisation";
+import { savedPlacement } from "../../../src/schema/saved-placement";
 import type { Session } from "../../../src/transaction";
-import { addApplication } from "./application-rows";
+import { addApplication, addPublishedPlacement } from "./application-rows";
 import { FEE } from "./fee-rows";
 import { addMedia } from "./media-rows";
 import { migratedDatabase } from "./migrated";
@@ -87,6 +88,10 @@ const REFERENCES: Readonly<Record<string, Naming>> = {
     return session
       .insert(applicationSupportNote)
       .values({ applicationId, adminUserId, body: "[Note]" });
+  },
+  saved_placement_user_id_user_id_fk: async (session, userId) => {
+    const { placement } = await addPublishedPlacement(session);
+    return session.insert(savedPlacement).values({ userId, placementId: placement.id });
   },
   content_block_updated_by_user_id_fk: (session, updatedBy) =>
     session.insert(contentBlock).values({ key: "home.lead", body: "[placeholder]", updatedBy }),

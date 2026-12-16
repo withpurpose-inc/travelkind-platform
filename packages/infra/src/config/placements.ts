@@ -7,6 +7,7 @@ import {
   placementImages,
   readPlacements,
   reviewPlacements,
+  savedPlacements,
   tellChangesRequested,
   tellPublished,
   tellSubmitted,
@@ -24,6 +25,7 @@ import {
   createMediaRepository,
   createOrganisationRepository,
   createPlacementRepository,
+  createSavedPlacementRepository,
   createTermRepository,
   createUserRepository,
 } from "@travelkind/db";
@@ -92,6 +94,13 @@ export function placementUseCases(dependencies: Dependencies) {
     ...readPlacements({ transaction, placements, organisations, media, storage }),
     // What a visitor finds, and searches by.
     discover: discoverPlacements({ transaction, placements, organisations }),
+    // A Volunteer's saved placements.
+    bookmarks: savedPlacements({
+      transaction,
+      placements,
+      organisations,
+      saved: createSavedPlacementRepository(),
+    }),
     review: {
       ...review,
       requestChanges: async (...given: Parameters<typeof review.requestChanges>) =>

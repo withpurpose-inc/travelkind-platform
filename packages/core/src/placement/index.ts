@@ -31,7 +31,7 @@ export {
   type RawCriteria,
 } from "./criteria";
 export { discoverPlacements, type ListingPage } from "./discover";
-export type { ListedPlacement } from "./public-view";
+export { publicViews, type ListedPlacement } from "./public-view";
 export { LISTING_FIELDS, listingOf, type PlacementListing } from "./listing";
 export { reindexListings } from "./reindex";
 export type {

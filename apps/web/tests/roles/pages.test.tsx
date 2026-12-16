@@ -55,6 +55,10 @@ vi.mock("@/server/services", () => ({
         }),
       },
       countOwn: async () => ({}),
+      bookmarks: {
+        list: async () => ({ items: [], page: 1, hasMore: false }),
+        count: async () => 0,
+      },
       feeNote: async () => "Made-up fee words.",
       countQueue: async () => ({}),
       queue: async () => ({ items: [], page: 1, hasMore: false }),

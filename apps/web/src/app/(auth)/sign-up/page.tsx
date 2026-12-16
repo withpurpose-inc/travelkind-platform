@@ -6,6 +6,7 @@ import { FormIntro } from "../_components/form-intro";
 import { ModeSwitch } from "../_components/mode-switch";
 import { RegisterForm } from "../_components/register-form";
 import { signedInInstead } from "../_components/signed-in";
+import { onlyValue } from "@/server/search-params";
 
 export const metadata: Metadata = { title: accountCopy.titles.signUp };
 // Made whole for each request: it depends on who asks and on the address's
@@ -13,17 +14,19 @@ export const metadata: Metadata = { title: accountCopy.titles.signUp };
 export const instant = false;
 
 export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
-  const { role } = await searchParams;
+  // The page to go back to is checked when it is used.
+  const { role, next } = await searchParams;
+  const back = onlyValue(next);
   const signedIn = await signedInInstead();
   return (
     <AccountEntry>
       {signedIn ?? (
         <>
-          <ModeSwitch current="signUp" />
+          <ModeSwitch current="signUp" next={back} />
           <SignInStages at="email" />
           <FormIntro {...accountCopy.register} />
           {/* Links that say "?role=host" open with the Host role chosen. */}
-          <RegisterForm chosen={role === "host" ? "host_member" : "volunteer"} />
+          <RegisterForm chosen={role === "host" ? "host_member" : "volunteer"} next={back} />
         </>
       )}
     </AccountEntry>

@@ -28,6 +28,18 @@ describe("the registration form", () => {
     expect(kept()).toBe("email=person%40example.test&role=host_member");
   });
 
+  it("remembers the page to come back to, where it may be gone back to", async () => {
+    account.register.mockResolvedValue(SENT);
+    const asking = (next: string) =>
+      submitRegistration(formWith({ email: EMAIL, role: "volunteer", next }));
+    await goesTo("/enter-code", asking("/placements/records-7"));
+    expect(kept()).toBe(
+      "email=person%40example.test&role=volunteer&next=%2Fplacements%2Frecords-7",
+    );
+    await goesTo("/enter-code", asking("//elsewhere.example/placements/a"));
+    expect(kept()).toBe("email=person%40example.test&role=volunteer");
+  });
+
   it.each([
     [{ outcome: "invalid", field: "email" }, "email"],
     [{ outcome: "invalid", field: "role" }, "role"],

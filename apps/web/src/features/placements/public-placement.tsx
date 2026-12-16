@@ -1,19 +1,28 @@
 // A published placement as anyone reads it: the shared view, with the fee panel
 // that says how applying works, and a way back to the search.
 import type { Form, PublicPlacement } from "@travelkind/core";
+import { hostCopy } from "@/features/host/copy";
+import { SaveControl } from "@/features/saved/save-control";
+import type { Saving } from "@/features/saved/saving";
 import { routes } from "@/features/site/routes";
 import { BackLink } from "@/ui/back-link";
 import { formatDay } from "@/ui/day";
-import { hostCopy } from "@/features/host/copy";
 import { placementsCopy } from "./copy";
+import { titleOf } from "./names";
 import { PlacementView } from "./placement-view";
 
 const { public: words } = placementsCopy;
 
-type Props = Readonly<{ form: Form; placement: PublicPlacement; feeNote: string }>;
+type Props = Readonly<{
+  form: Form;
+  placement: PublicPlacement;
+  feeNote: string;
+  // What the one asking may do about saving it: nothing for some.
+  saving?: Saving;
+}>;
 
-export function PublicPlacementPage({ form, placement, feeNote }: Props) {
-  const { number, answers, host, publishedAt, pictures } = placement;
+export function PublicPlacementPage({ form, placement, feeNote, saving }: Props) {
+  const { slug, number, answers, host, publishedAt, pictures } = placement;
   return (
     <PlacementView
       form={form}
@@ -21,6 +30,7 @@ export function PublicPlacementPage({ form, placement, feeNote }: Props) {
       number={number}
       host={host ?? hostCopy.unnamed}
       feeNote={feeNote}
+      save={saving ? <SaveControl slug={slug} of={titleOf(answers)} saving={saving} full /> : null}
       pictures={pictures}
       top={<BackLink href={routes.placements}>{words.back}</BackLink>}
       notice={

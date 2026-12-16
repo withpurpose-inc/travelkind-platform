@@ -1,6 +1,6 @@
 // Where to go once signed in: the page asked for, where it is this app's own and
-// either their account page or in an area the person holds, and otherwise the
-// start of their first area.
+// either their account page, a published placement or in an area the person
+// holds, and otherwise the start of their first area.
 import { byRank, type Role } from "@travelkind/core";
 import { routes } from "@/features/site/routes";
 import { AREAS } from "./areas";
@@ -22,7 +22,11 @@ export function returnPath(
   if (!asked?.startsWith("/")) return undefined;
   if (!URL.canParse(asked, HERE)) return undefined;
   const { origin, pathname, search } = new URL(asked, HERE);
-  const theirs = pathname === routes.account || roles.some((role) => inArea(pathname, role));
+  const theirs =
+    pathname === routes.account ||
+    // Where someone who was asked to sign in to save it was.
+    pathname.startsWith(`${routes.placements}/`) ||
+    roles.some((role) => inArea(pathname, role));
   return origin === HERE && theirs ? `${pathname}${search}` : undefined;
 }
 
@@ -31,10 +35,10 @@ export function landingPath(roles: ReadonlyArray<Role>, asked?: string): string 
   return returnPath(asked, roles) ?? (first ? AREAS[first].home : routes.signIn);
 }
 
-// The sign-in page, to come back from to the page given.
-const signInFor = (path: string) =>
-  `${routes.signIn}?${new URLSearchParams({ next: path }).toString()}`;
+// A page that signs someone in, to come back from to the page given.
+export const withNext = (route: string, next?: string) =>
+  next === undefined ? route : `${route}?${new URLSearchParams({ next }).toString()}`;
 
 // Where someone sent away from the page at `path` goes.
 export const sentTo = (to: "sign-in" | "second-step", path: string) =>
-  to === "sign-in" ? signInFor(path) : routes.secondStep;
+  to === "sign-in" ? withNext(routes.signIn, path) : routes.secondStep;

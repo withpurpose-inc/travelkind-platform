@@ -21,13 +21,16 @@ const WHEN_CHOSEN: Readonly<Record<RegistrationRole, string>> = {
   host_member: String.raw`hidden group-has-[input[value=host\_member]:checked]/register:block`,
 };
 
-export function RegisterForm({ chosen }: Readonly<{ chosen: RegistrationRole }>) {
+type Props = Readonly<{ chosen: RegistrationRole; next?: string }>;
+
+export function RegisterForm({ chosen, next }: Props) {
   const [state, send] = useActionState(createAccount, NOTHING_SENT);
   const role = REGISTRATION_ROLES.find((each) => each === state.role) ?? chosen;
   const { roles } = accountCopy.register;
   const fault = useFormFault(state.error);
   return (
     <form action={send} className="group/register">
+      {next !== undefined && <input type="hidden" name="next" value={next} />}
       <RoleChoice chosen={role} fault={fault.of("role")} />
       <EmailField value={state.email} fault={fault.of("email")} />
       <ErrorMessage id={fault.id} error={state.error} />

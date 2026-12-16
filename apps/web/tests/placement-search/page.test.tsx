@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 // The placement search, as anyone reads it.
+import { saving } from "../saved/saving-mock";
 import { CRITERIA_TEXT_MAX, currentForm } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Placements, { metadata } from "@/app/(public)/placements/page";
 import { hostCopy } from "@/features/host/copy";
+import { placementsCopy } from "@/features/placements/copy";
 import { searchCopy } from "@/features/placement-search/copy";
+import { savedCopy } from "@/features/saved/copy";
 import { hrefs, render, texts } from "../site/render";
 
 const services = vi.hoisted(() => ({
@@ -133,10 +136,10 @@ describe("the placement search", () => {
     expect(card.textContent).toContain("Made-up town");
     expect(card.textContent).toContain("Remote");
     expect(card.textContent).toContain("A made-up summary.");
-    expect(card.textContent).toContain(`${searchCopy.card.commitment}: Six weeks`);
+    expect(card.textContent).toContain(`${placementsCopy.card.commitment}: Six weeks`);
     expect(card.querySelector("a")?.getAttribute("href")).toBe("/placements/records-7");
     expect(card.querySelector("a")?.getAttribute("aria-label")).toBe(
-      `${searchCopy.card.view}: Records and training`,
+      `${placementsCopy.card.view}: Records and training`,
     );
   });
 
@@ -146,7 +149,21 @@ describe("the placement search", () => {
     );
     const card = (await shown()).querySelector("section li")!;
     expect(card.textContent).toContain(`PLC-007 · ${hostCopy.unnamed}`);
-    expect(card.querySelectorAll("p")).toHaveLength(2);
+    expect(card.querySelectorAll("p")).toHaveLength(1);
+  });
+
+  it("offers each card's saving to the one asking, and none where there is none", async () => {
+    expect((await shown()).querySelector("section li form")).toBeNull();
+    services.placements.discover.search.mockResolvedValue(
+      found({ total: 2, items: [LISTED, { ...LISTED, slug: "b-8", number: 8 }] }),
+    );
+    saving.savingFor.mockResolvedValue({ as: "volunteer", saved: new Set(["b-8"]) });
+    const cards = [...(await shown()).querySelectorAll("section li")];
+    expect(saving.savingFor).toHaveBeenLastCalledWith(["records-7", "b-8"]);
+    expect(cards.map((card) => card.querySelector("button")?.textContent)).toEqual([
+      savedCopy.save,
+      savedCopy.remove,
+    ]);
   });
 
   it("counts many in the plural", async () => {

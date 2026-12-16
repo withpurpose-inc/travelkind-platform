@@ -163,6 +163,10 @@ export function placements(...held: Organisation[]) {
       const submission = submitted.find(({ id }) => id === found?.publishedSubmissionId);
       return found && isLive(found) && submission ? { placement: found, submission } : undefined;
     },
+    async findPublishedAmong(context, slugs) {
+      const found = await Promise.all(slugs.map((slug) => repository.findPublished(context, slug)));
+      return found.flatMap((one) => one ?? []);
+    },
     async findLive(_, id) {
       const found = saved.get(id);
       const submission = submitted.find(({ id: one }) => one === found?.publishedSubmissionId);

@@ -85,7 +85,7 @@ describe("the list of placements", () => {
     const page = await list({ page: "2" });
     expect(listOwn).toHaveBeenCalledWith(expect.anything(), 2);
     expect(hrefs(page, `nav[aria-label="${placementsCopy.pager.label}"] a`)).toEqual([
-      "/host/placements?page=1",
+      "/host/placements",
       "/host/placements?page=3",
     ]);
     await list({ page: "nonsense" });

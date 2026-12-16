@@ -4,6 +4,7 @@ import { siteCopy } from "@/features/site/copy";
 import { PublicPlacementPage } from "@/features/placements/public-placement";
 import { shareOf } from "@/features/placements/share";
 import { readPublished } from "@/server/public-placement";
+import { savingFor } from "@/server/saving";
 import { getServices } from "@/server/services";
 
 // Made whole for each request: a placement can be taken down at any time.
@@ -26,5 +27,6 @@ export default async function PublicPlacement({ params }: PageProps<"/placements
   const found = await readPublished((await params).slug);
   if (!found) notFound();
   const feeNote = await getServices().placements.feeNote();
-  return <PublicPlacementPage {...found} feeNote={feeNote} />;
+  const saving = await savingFor([found.placement.slug]);
+  return <PublicPlacementPage {...found} feeNote={feeNote} saving={saving} />;
 }

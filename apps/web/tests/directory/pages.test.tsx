@@ -103,10 +103,7 @@ describe("the directory of organisations", () => {
   it("leads to the next page and the previous, only where there is one", async () => {
     services.list.mockResolvedValue({ items: [org("o1", "draft")], page: 2, hasMore: true });
     const middle = await render(await Organisations(asked({ page: "2" }) as never));
-    expect(hrefs(middle, "nav a")).toEqual([
-      "/admin/organisations?page=1",
-      "/admin/organisations?page=3",
-    ]);
+    expect(hrefs(middle, "nav a")).toEqual(["/admin/organisations", "/admin/organisations?page=3"]);
     expect(texts(middle, "nav [aria-current]")).toEqual([words.pager.at(2)]);
     services.list.mockResolvedValue({ items: [org("o1", "draft")], page: 1, hasMore: true });
     const first = await render(await Organisations(asked() as never));
