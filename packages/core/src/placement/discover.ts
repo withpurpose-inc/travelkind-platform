@@ -1,10 +1,9 @@
 // What a visitor finds among the published placements (docs/03 §2). Only what is
 // live is searched, and only its public answers leave here.
-import { publicAnswers, type Form } from "../content";
+import type { Form } from "../content";
 import { PAGE_SIZE, type Transaction } from "../ports";
 import type { PlacementCriteria } from "./criteria";
-import { hostNameOf } from "./host-name";
-import type { PublicPlacement } from "./read";
+import { publicView, type ListedPlacement } from "./public-view";
 import type { PlacementRepository } from "./repository";
 import type { Organisations } from "./within";
 
@@ -13,9 +12,6 @@ type Dependencies = Readonly<{
   placements: PlacementRepository;
   organisations: Organisations;
 }>;
-
-// A placement as the listing shows it: what a card draws from, none of the images.
-export type ListedPlacement = Omit<PublicPlacement, "pictures">;
 
 export type ListingPage = Readonly<{
   items: ReadonlyArray<ListedPlacement>;
@@ -28,8 +24,8 @@ export type ListingPage = Readonly<{
 
 export function discoverPlacements({ transaction, placements, organisations }: Dependencies) {
   return {
-    // The form is what says which answers are public. A page past the last is the
-    // last: the address may be from before placements were taken down.
+    // A page past the last is the last: the address may be from before placements
+    // were taken down.
     search: (criteria: PlacementCriteria, form: Form): Promise<ListingPage> =>
       transaction.run(async (context) => {
         const total = await placements.countPublished(context, criteria);
@@ -44,18 +40,8 @@ export function discoverPlacements({ transaction, placements, organisations }: D
         ]);
         const byId = new Map(hosts.map((host) => [host.id, host]));
         return {
-          items: found.flatMap(({ placement, submission }) =>
-            placement.slug
-              ? [
-                  {
-                    number: placement.number,
-                    slug: placement.slug,
-                    answers: publicAnswers(form, submission.answers),
-                    publishedAt: submission.decidedAt,
-                    host: hostNameOf(byId.get(placement.organisationId)),
-                  },
-                ]
-              : [],
+          items: found.flatMap(
+            (one) => publicView(form, one, byId.get(one.placement.organisationId)) ?? [],
           ),
           page,
           pages,

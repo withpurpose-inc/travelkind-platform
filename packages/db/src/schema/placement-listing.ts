@@ -11,7 +11,7 @@ const searchVector = customType<{ data: string }>({ dataType: () => "tsvector" }
 
 // The language that keywords are stemmed in, so that "record" finds "records".
 // The content is English, as the sign-in and the forms are.
-export const SEARCH_LANGUAGE = "english";
+const SEARCH_LANGUAGE = "english";
 export const SEARCH_CONFIG = sql.raw(`'${SEARCH_LANGUAGE}'::regconfig`);
 
 export const placementListing = pgTable(

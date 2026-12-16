@@ -8,6 +8,9 @@ import { placement } from "../../../src/schema/placement";
 import { addPublishedPlacement } from "../schema/application-rows";
 import { migratedDatabase } from "../schema/migrated";
 
+// Long enough for an approval that nothing holds back to be done.
+const WAIT = 500;
+
 const database = migratedDatabase();
 const placements = createPlacementRepository();
 
@@ -179,5 +182,22 @@ describe("keeping a listing", () => {
     const { live } = await liveAndTakenDown();
     const all = await database.run((context) => placements.listLive(context));
     expect(all.map(({ placement: one }) => one.id)).toEqual([live]);
+  });
+
+  it("holds what it lists until the listings are made, so that a later approval is not undone", async () => {
+    const id = await listed({ text: "first words" });
+    const read = await database.run((context) => placements.find(context, { kind: "admin" }, id));
+    let approval: Promise<unknown> = Promise.resolve();
+    await database.run(async (context) => {
+      await placements.listLive(context);
+      // An approval arrives while the release is making the listings again.
+      approval = database.run((other) =>
+        placements.update(other, read!, { listing: listing({ text: "approved words" }) }),
+      );
+      await Promise.race([approval, new Promise((resolve) => setTimeout(resolve, WAIT))]);
+      await placements.setListing(context, id, listing({ text: "first words" }));
+    });
+    await approval;
+    expect((await found({ q: "approved" })).ids).toEqual([id]);
   });
 });

@@ -6,7 +6,7 @@ import { searchCopy } from "./copy";
 
 const { filters } = searchCopy;
 
-type FilterName = "q" | "mode" | "location" | "expertise";
+type FilterName = Exclude<keyof PlacementCriteria, "page">;
 
 const labelOf = (choices: Offered["modes"], key: string | undefined) =>
   choices.find((choice) => choice.key === key)?.label;

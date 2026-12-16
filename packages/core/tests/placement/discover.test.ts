@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   PAGE_SIZE,
   criteriaOf,
+  formWithTerms,
   offeredIn,
   reindexListings,
   type PlacementCriteria,
@@ -30,14 +31,9 @@ describe("searching the published placements", () => {
     const taken = await publish(app, { title: "Taken down" });
     await app.review.archive(ADMIN, app.shown(taken));
     const sentOnly = await app.develop.create(HOST);
-    if (sentOnly.outcome === "saved") {
-      await app.develop.save(
-        HOST,
-        app.shown(sentOnly.placement.id),
-        app.sent({ title: "Waiting" }),
-      );
-      await app.develop.submit(HOST, app.shown(sentOnly.placement.id));
-    }
+    if (sentOnly.outcome !== "saved") throw new Error(sentOnly.outcome);
+    await app.develop.save(HOST, app.shown(sentOnly.placement.id), app.sent({ title: "Waiting" }));
+    await app.develop.submit(HOST, app.shown(sentOnly.placement.id));
     await app.develop.create(HOST);
     const found = await app.discover.search(none, FORM);
     expect(found.items.map(({ answers }) => answers.title)).toEqual(["Live one"]);
@@ -132,7 +128,6 @@ describe("making the listings again", () => {
 });
 
 // The form as it is with the terms in it.
-async function withTerms(app: App) {
-  const { formWithTerms } = await import("../../src");
+function withTerms(app: App) {
   return app.transaction.run((context) => formWithTerms(app.terms.terms, context, FORM));
 }

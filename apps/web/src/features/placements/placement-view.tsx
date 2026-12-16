@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import {
   answeredSections,
   publicSections,
-  referenceOf,
   type Answers,
   type Form,
   type Pictures,
@@ -18,11 +17,10 @@ import { Eyebrow } from "@/ui/eyebrow";
 import { Card } from "@/ui/workspace/card";
 import { placementsCopy } from "./copy";
 import { FeePanel } from "./fee-panel";
+import { PlaceChips, ReferenceLine } from "./identity";
 import { titleOf } from "./names";
 import { afterOpening, openingOf, withImageSection } from "./overview";
 import { hasPictures, PlacementPictures } from "./placement-pictures";
-
-const CHIP = "rounded-pill bg-sunken px-3 py-1 text-caption font-semibold";
 
 type Props = Readonly<{
   form: Form;
@@ -85,15 +83,8 @@ export function PlacementView({
         <h1 className="max-w-152.5 text-heading font-medium leading-heading tracking-heading wide:text-title">
           {titleOf(answers)}
         </h1>
-        <p className="mt-2 text-note">
-          <span className="font-semibold">{referenceOf(number)}</span> · {host}
-        </p>
-        {(opening.place || opening.mode) && (
-          <p className="mt-4 flex flex-wrap gap-2">
-            {opening.place && <span className={CHIP}>{opening.place}</span>}
-            {opening.mode && <span className={CHIP}>{opening.mode}</span>}
-          </p>
-        )}
+        <ReferenceLine number={number} host={host} className="mt-2" />
+        <PlaceChips place={opening.place} mode={opening.mode} className="mt-4" />
         {opening.summary && <p className="mt-5 max-w-152.5 text-small">{opening.summary}</p>}
       </header>
       {notice}

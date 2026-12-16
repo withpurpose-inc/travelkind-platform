@@ -77,7 +77,8 @@ export interface PlacementRepository {
     criteria: PlacementCriteria,
     window: Readonly<{ limit: number; offset: number }>,
   ): Promise<ReadonlyArray<PublishedPlacement>>;
-  // Every live placement, for making their listings again.
+  // Every live placement, for making their listings again: each is held against
+  // change until the transaction ends.
   listLive(context: TransactionContext): Promise<ReadonlyArray<PublishedPlacement>>;
   // Replaces what a live placement is found by, without any other change.
   setListing(

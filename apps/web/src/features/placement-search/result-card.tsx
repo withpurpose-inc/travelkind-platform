@@ -1,7 +1,8 @@
 // One placement in the search: what and where it is, in the words of its page, and
 // the way to it.
-import { publicSections, referenceOf, type Form, type ListedPlacement } from "@travelkind/core";
+import { publicSections, type Form, type ListedPlacement } from "@travelkind/core";
 import { hostCopy } from "@/features/host/copy";
+import { PlaceChips, ReferenceLine } from "@/features/placements/identity";
 import { titleOf } from "@/features/placements/names";
 import { displayOf, openingOf } from "@/features/placements/overview";
 import { publicPlacementAt } from "@/features/site/routes";
@@ -13,7 +14,6 @@ const { card } = searchCopy;
 
 // The answer that says for how long and how much, on the card as on the page.
 const COMMITMENT_FIELD = "duration";
-const CHIP = "rounded-pill bg-sunken px-3 py-1 text-caption font-semibold";
 
 export function ResultCard({
   form,
@@ -25,17 +25,9 @@ export function ResultCard({
   const title = titleOf(placement.answers);
   return (
     <li className={`lift min-w-0 [overflow-wrap:anywhere] ${PADDED_PANEL}`}>
-      <p className="text-note">
-        <span className="font-semibold">{referenceOf(placement.number)}</span> ·{" "}
-        {placement.host ?? hostCopy.unnamed}
-      </p>
+      <ReferenceLine number={placement.number} host={placement.host ?? hostCopy.unnamed} />
       <h2 className="mt-1 text-lead font-medium leading-heading">{title}</h2>
-      {(place || mode) && (
-        <p className="mt-3 flex flex-wrap gap-2">
-          {place && <span className={CHIP}>{place}</span>}
-          {mode && <span className={CHIP}>{mode}</span>}
-        </p>
-      )}
+      <PlaceChips place={place} mode={mode} className="mt-3" />
       {summary && <p className="mt-4 max-w-152.5 text-small">{summary}</p>}
       {commitment && (
         <p className="mt-3 text-small">

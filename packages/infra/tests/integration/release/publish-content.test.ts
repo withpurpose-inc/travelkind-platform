@@ -153,14 +153,16 @@ describe("the publish command", () => {
       stdout: [
         `The wording is in place (${DEFAULTS.length} added).`,
         `The forms are in place (new: ${NAMED}).`,
-        "Organisations are up to date (status changed: 0).\n",
+        "Organisations are up to date (status changed: 0).",
+        "Published placements can be searched (0 listed).\n",
       ].join("\n"),
     });
     await expect(publish(server.url)).resolves.toMatchObject({
       stdout: [
         "The wording is in place (0 added).",
         "The forms are in place (new: none).",
-        "Organisations are up to date (status changed: 0).\n",
+        "Organisations are up to date (status changed: 0).",
+        "Published placements can be searched (0 listed).\n",
       ].join("\n"),
     });
     expect(await wording()).toEqual(DEFAULTS);

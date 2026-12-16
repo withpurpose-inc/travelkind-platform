@@ -1,6 +1,7 @@
 // Gives a database the wording it starts with, leaving anything already written
 // as it is, and a copy of each version of the forms. Then works out again which
-// unsigned organisations are ready to sign. Part of the release step (ADR-09).
+// unsigned organisations are ready to sign, and what each published placement is
+// searched by. Part of the release step (ADR-09).
 import {
   currentForms,
   defaultEmailBlocks,
@@ -25,8 +26,8 @@ export const startingBlocks = () => [...defaultEmailBlocks(), VOLUNTEER_FEE_BLOC
 // It is all one transaction, which needs one connection.
 const CONNECTIONS = 1;
 
-// Says how many blocks were added, which form versions, and how many
-// organisations changed status.
+// Says how many blocks were added, which form versions, how many organisations
+// changed status and how many placements were listed for the search.
 export async function publishContent(url: string, forms: ReadonlyArray<Form> = currentForms()) {
   const database = createDatabase({ url, poolSize: CONNECTIONS });
   const content = createContentRepository();

@@ -5,6 +5,7 @@ import { publishContent } from "../../src/config/publish-content";
 import {
   admin,
   app,
+  create,
   form,
   host,
   rows,
@@ -56,6 +57,30 @@ describe("finding a placement", () => {
     const id = await published("Short-lived");
     await services.placements.review.archive(admin, await shown(id));
     expect(await titles({})).toEqual([]);
+  });
+
+  it("is by an area Admin has added, once a Host has chosen it", async () => {
+    const added = await services.taxonomy.add(admin, "expertise", "Public health");
+    if (added.outcome !== "added") throw new Error(added.outcome);
+    const { key } = added.term;
+    const id = await submitted("Without the area");
+    await services.placements.review.approveAndPublish(admin, await shown(id), approved);
+    const chosen = await create();
+    await services.placements.save(
+      host,
+      await shown(chosen.id),
+      sent({ title: "With the area", expertise: key }),
+    );
+    await services.placements.submit(host, await shown(chosen.id));
+    await services.placements.review.approveAndPublish(admin, await shown(chosen.id), approved);
+    // As the page asks: what is offered is what the form is shown with.
+    const offered = offeredIn(await services.forms.form("placement"));
+    expect(offered.expertise).toMatchObject([{ key, label: "Public health" }]);
+    const found = await services.placements.discover.search(
+      criteriaOf({ expertise: key }, offered),
+      form,
+    );
+    expect(found.items.map(({ answers }) => answers.title)).toEqual(["With the area"]);
   });
 
   it("is made possible again by the release step, for what was published before listings", async () => {

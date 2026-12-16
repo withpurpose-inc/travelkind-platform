@@ -1,12 +1,18 @@
 // What opens a placement's page: the fields that say what and where it is. They
 // are the form's locked ones, which the app relies on, so a form can't drop them.
-import { PLACEMENT_IMAGE_SECTION, type Form, type ShownSection } from "@travelkind/core";
+import {
+  LISTING_FIELDS,
+  PLACEMENT_IMAGE_SECTION,
+  type Form,
+  type ShownSection,
+} from "@travelkind/core";
 import { FIELD_DISPLAYS } from "@/features/forms/inputs";
 import type { ReactNode } from "react";
 
 export const OVERVIEW_FIELDS = {
-  place: "location",
-  mode: "delivery_mode",
+  // The ones the search filters by, so that they are named in one place.
+  place: LISTING_FIELDS.location,
+  mode: LISTING_FIELDS.mode,
   summary: "short_summary",
 } as const;
 

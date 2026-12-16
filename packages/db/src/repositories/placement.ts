@@ -77,14 +77,14 @@ const asked = ({ q, mode, location, expertise }: PlacementCriteria) =>
     expertise ? sql`${expertise} = ANY(${placementListing.expertise})` : undefined,
   );
 
-const listed = (session: Session) =>
+// Each placement with the submission the public reads.
+const withApproved = (session: Session) =>
   session
     .select({
       placement: getTableColumns(placement),
       submission: getTableColumns(placementSubmission),
     })
     .from(placement)
-    .innerJoin(placementListing, eq(placementListing.placementId, placement.id))
     .innerJoin(placementSubmission, eq(placementSubmission.id, placement.publishedSubmissionId));
 
 const toPublished = ({
@@ -209,7 +209,8 @@ export const createPlacementRepository = (): PlacementRepository => ({
     const rank = criteria.q
       ? sql`ts_rank(${placementListing.search}, websearch_to_tsquery(${SEARCH_CONFIG}, ${criteria.q})) desc`
       : undefined;
-    const rows = await listed(sessionOf(context))
+    const rows = await withApproved(sessionOf(context))
+      .innerJoin(placementListing, eq(placementListing.placementId, placement.id))
       .where(asked(criteria))
       .orderBy(
         ...(rank ? [rank] : []),
@@ -221,15 +222,12 @@ export const createPlacementRepository = (): PlacementRepository => ({
     return rows.map(toPublished);
   },
   async listLive(context) {
-    const rows = await sessionOf(context)
-      .select({
-        placement: getTableColumns(placement),
-        submission: getTableColumns(placementSubmission),
-      })
-      .from(placement)
-      .innerJoin(placementSubmission, eq(placementSubmission.id, placement.publishedSubmissionId))
+    const rows = await withApproved(sessionOf(context))
       .where(live)
-      .orderBy(asc(placement.number));
+      .orderBy(asc(placement.number))
+      // Held, so that an approval made meanwhile waits and is not written over
+      // by what was read before it.
+      .for("update", { of: placement });
     return rows.map(toPublished);
   },
   async setListing(context, placementId, listing) {

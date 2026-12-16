@@ -1,5 +1,5 @@
 // Reading placements, each as far as the person may (docs/04).
-import { publicAnswers, type Answers, type Form } from "../content";
+import type { Form } from "../content";
 import type { Actor } from "../identity";
 import {
   NO_PICTURES,
@@ -22,9 +22,9 @@ import {
   isRecordId,
 } from "../ports";
 import type { Placement, PlacementSubmission } from "./model";
-import { hostNameOf } from "./host-name";
 import { imagesOf } from "./images-of";
 import { mayReadOwnPlacements } from "./policy";
+import { publicView, type ListedPlacement } from "./public-view";
 import type { PlacementCounts, PlacementQuery, PlacementRepository } from "./repository";
 import { QUEUED_STATUSES, type PlacementStatus } from "./state";
 import { asAdmin, asHost, type Organisations, type Within } from "./within";
@@ -39,18 +39,12 @@ type Dependencies = Readonly<{
   storage?: ObjectStorage;
 }>;
 
-// What anyone may be shown of a published placement: the approved answers to
-// public fields, and nothing else of the record.
-export type PublicPlacement = Readonly<{
-  number: number;
-  slug: string;
-  answers: Answers;
-  publishedAt?: Date;
-  // The organisation's name, when it has one.
-  host?: string;
-  // Its images as they were when approved, by the addresses of their public files.
-  pictures: Pictures;
-}>;
+// A published placement as its page shows it.
+export type PublicPlacement = ListedPlacement &
+  Readonly<{
+    // Its images as they were when approved, by the addresses of their public files.
+    pictures: Pictures;
+  }>;
 
 export type PlacementRecord = Readonly<{
   placement: Placement;
@@ -127,22 +121,13 @@ export function readPlacements({
     });
 
   return {
-    // The form is what says which answers are public.
     published: (address: string, form: Form) =>
       transaction.run(async (context): Promise<PublicPlacement | undefined> => {
         const found = await placements.findPublished(context, address);
-        const slug = found?.placement.slug;
-        if (!found || !slug) return undefined;
-        const { placement, submission } = found;
-        const [held] = await organisations.findMany(context, [placement.organisationId]);
-        return {
-          number: placement.number,
-          slug,
-          answers: publicAnswers(form, submission.answers),
-          publishedAt: submission.decidedAt,
-          host: hostNameOf(held),
-          pictures: await shownIn(submission.images, publicAddress),
-        };
+        if (!found) return undefined;
+        const [held] = await organisations.findMany(context, [found.placement.organisationId]);
+        const view = publicView(form, found, held);
+        return view && { ...view, pictures: await shownIn(found.submission.images, publicAddress) };
       }),
     own: (actor: Actor | undefined, id: string) => record(actor, "host", id),
     forReview: (actor: Actor | undefined, id: string) => record(actor, "admin", id),

@@ -3,6 +3,7 @@
 import { CRITERIA_TEXT_MAX, currentForm } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Placements, { metadata } from "@/app/(public)/placements/page";
+import { hostCopy } from "@/features/host/copy";
 import { searchCopy } from "@/features/placement-search/copy";
 import { hrefs, render, texts } from "../site/render";
 
@@ -137,6 +138,15 @@ describe("the placement search", () => {
     expect(card.querySelector("a")?.getAttribute("aria-label")).toBe(
       `${searchCopy.card.view}: Records and training`,
     );
+  });
+
+  it("names a host with no name by what it is, and draws no chip or commitment unsaid", async () => {
+    services.placements.discover.search.mockResolvedValue(
+      found({ items: [{ number: 7, slug: "bare-7", answers: { title: "Bare" } }] }),
+    );
+    const card = (await shown()).querySelector("section li")!;
+    expect(card.textContent).toContain(`PLC-007 · ${hostCopy.unnamed}`);
+    expect(card.querySelectorAll("p")).toHaveLength(2);
   });
 
   it("counts many in the plural", async () => {
