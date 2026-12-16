@@ -6,6 +6,7 @@ import { directoryCopy } from "@/features/directory/copy";
 import { reviewCopy } from "@/features/placement-review/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { routes } from "@/features/site/routes";
+import { taxonomyCopy } from "@/features/taxonomy/copy";
 import { wordingCopy } from "@/features/wording/copy";
 import { adminCopy } from "./copy";
 
@@ -18,6 +19,7 @@ export const SETTINGS_LINKS = [
   { href: routes.adminUsers, label: invitationsCopy.link },
   { href: routes.adminConditions, label: conditionsCopy.admin.link },
   { href: routes.adminFees, label: feesCopy.admin.link },
+  { href: routes.adminTaxonomy, label: taxonomyCopy.admin.link },
   { href: routes.adminFormWording, label: wordingCopy.forms.organisation_details.link },
   { href: routes.adminPlacementWording, label: wordingCopy.forms.placement.link },
   { href: routes.adminApplicationWording, label: wordingCopy.forms.application.link },

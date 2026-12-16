@@ -1,7 +1,7 @@
 // How a form is written down (docs/03 §4). A form is defined in code, once, and
 // everything else is drawn from the definition.
 import type { Choice, FieldType } from "./field-types";
-import type { FIELD_SET_KEYS } from "./model";
+import type { FIELD_SET_KEYS, TaxonomyKind } from "./model";
 
 export type FieldSetKey = (typeof FIELD_SET_KEYS)[number];
 
@@ -30,6 +30,8 @@ export type FieldDefinition = Requirement &
     type: FieldType;
     // What a choice field offers, in the order shown.
     options?: ReadonlyArray<Choice>;
+    // Where the choices are kept instead, in a list Admin edits.
+    optionsFrom?: TaxonomyKind;
     // host_private unless said otherwise.
     visibility?: Visibility;
     wording: Wording;

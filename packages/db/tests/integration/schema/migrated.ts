@@ -31,13 +31,14 @@ export function migratedDatabase() {
         "fee_setting",
         "host_agreement",
         "placement_submission",
+        "taxonomy_term",
       ]
         .map((table) => `ALTER TABLE ${table} ${action} TRIGGER ${table}_not_emptied;`)
         .join(" ");
     await query(
       server.url,
       `${guards("DISABLE")}
-       TRUNCATE "user", organisation, conditions_version, field_set, audit_event, content_history,
+       TRUNCATE "user", organisation, conditions_version, field_set, audit_event, content_history, taxonomy_term,
          rate_limit CASCADE;
        ${guards("ENABLE")}`,
     );

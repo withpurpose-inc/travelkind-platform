@@ -26,7 +26,7 @@ export default async function ReviewOrganisation() {
   const own = await getServices().organisations.own(actor);
   // Nothing to review until something is saved.
   if (own.outcome !== "found") notFound();
-  const form = await getServices().wording.form("organisation_details");
+  const form = await getServices().forms.form("organisation_details");
   return (
     <NarrowPage>
       <BackLink href={routes.host}>{organisationCopy.back}</BackLink>

@@ -30,6 +30,8 @@ import { accountUseCases } from "./account";
 import { applicationUseCases } from "./applications";
 import { directoryUseCases } from "./directory";
 import { feeUseCases } from "./fees";
+import { formUseCases } from "./forms";
+import { taxonomyUseCases } from "./taxonomy";
 import { wordingUseCases } from "./wording";
 import { invitationUseCases } from "./invitations";
 import { operatorUseCases } from "./operator";
@@ -106,6 +108,7 @@ export function createServices(
     report,
   });
   const wording = wordingUseCases({ transaction });
+  const forms = formUseCases({ transaction });
   let closing: Promise<void> | undefined;
 
   // Call after saving a change that queued a job. A worker needs no telling.
@@ -138,10 +141,14 @@ export function createServices(
       jobs,
       onMessageQueued: () => afterResponse(runJobsSoon),
     }),
-    // The wording of the forms, as Hosts see it and as Admin changes it.
+    // The forms as people are shown them: the wording and the terms in them.
+    forms,
+    // The wording of the forms, as Admin changes it.
     wording,
+    // The lists of terms Admin keeps, such as the expertise areas.
+    taxonomy: taxonomyUseCases({ transaction }),
     // What Admin reads of the organisations and of the messages.
-    directory: directoryUseCases({ transaction, wording }),
+    directory: directoryUseCases({ transaction, forms }),
     // Host organisations: their details, and who may read them.
     organisations: organisationUseCases({
       transaction,

@@ -1,7 +1,8 @@
 // The overrides of the forms' wording, and the history of their changes (docs/03 §4).
 import type { WordingOverride, WordingRepository } from "@travelkind/core";
 import { and, eq } from "drizzle-orm";
-import { contentHistory, contentOverride } from "../schema/content";
+import { contentOverride } from "../schema/content";
+import { keepHistory } from "./content-history";
 import { sessionOf, type Session } from "../transaction";
 import { updateVersioned } from "../versioned-update";
 
@@ -21,11 +22,11 @@ const toOverride = (row: Row): WordingOverride => ({
 
 // Keeps the override as it now stands.
 const keep = (session: Session, row: Row) =>
-  session.insert(contentHistory).values({
-    subjectType: "content_override",
-    subjectId: row.id,
-    version: row.version,
-    content: {
+  keepHistory(
+    session,
+    "content_override",
+    row,
+    {
       fieldSetKey: row.fieldSetKey,
       target: row.target,
       targetKey: row.targetKey,
@@ -33,8 +34,8 @@ const keep = (session: Session, row: Row) =>
       prompt: row.prompt,
       guidance: row.guidance,
     },
-    changedBy: row.updatedBy,
-  });
+    row.updatedBy,
+  );
 
 export const createWordingRepository = (): WordingRepository => ({
   async list(context, formKey) {

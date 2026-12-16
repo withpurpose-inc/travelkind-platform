@@ -1,9 +1,8 @@
 // The placement form (docs/03 §4). PROVISIONAL: its sections, in the order a
 // volunteer reads them, their questions, guidance and what is required to submit
 // come from the wireframe (handoff placements/). The expertise areas are
-// TravelKind's to supply (docs/09, S04). Images join with their upload. Changing
-// anything here means raising the version.
-import { toBeSupplied } from "../../placeholder";
+// TravelKind's to supply (docs/09, S04): Admin keeps that list, so it is not here.
+// Images join with their upload. Changing anything here means raising the version.
 import type { FormDefinition } from "../definition";
 import type { Choice } from "../field-types";
 import { fieldsFor, section } from "./builders";
@@ -19,25 +18,21 @@ const DELIVERY_MODES: ReadonlyArray<Choice> = [
   { key: "combined", label: "Combined" },
 ];
 
-const EXPERTISE_AREAS: ReadonlyArray<Choice> = ["first", "second", "third"].map((which) => ({
-  key: `area_${which}`,
-  label: toBeSupplied("Expertise area", which),
-}));
-
 // The section that holds the placement's images, which the app draws beside its
 // questions (docs/03 §2).
 export const PLACEMENT_IMAGE_SECTION = "organisation";
 
 export const PLACEMENT: FormDefinition = {
   key: "placement",
-  version: 1,
+  // 2: the expertise areas come from the list Admin keeps, under a new key.
+  version: 2,
   sections: [
     section("overview", "Overview", "Give volunteers a clear summary of the opportunity.", [
       locked("title", "short_text", "Placement title"),
       locked("location", "short_text", "Location / country"),
       locked("delivery_mode", "choice", "Delivery mode", { options: DELIVERY_MODES }),
       needed("short_summary", "long_text", "Short summary"),
-      shown("expertise_areas", "multi_choice", "Expertise areas", { options: EXPERTISE_AREAS }),
+      shown("expertise", "multi_choice", "Expertise areas", { optionsFrom: "expertise" }),
     ]),
     section(PLACEMENT_IMAGE_SECTION, "Organisation and images", "Introduce your organisation.", [
       shown("organisation_context", "long_text", "Organisation and work-relevant context"),

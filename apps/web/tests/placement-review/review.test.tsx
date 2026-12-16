@@ -30,7 +30,7 @@ const shown = async () =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  services.wording.form.mockResolvedValue(form);
+  services.forms.form.mockResolvedValue(form);
   services.directory.organisations.named.mockResolvedValue([
     { id: "o1", details: { organisation_name: "Made-up Trust" } },
   ]);
@@ -162,7 +162,7 @@ describe("the review of a placement", () => {
     await expect(shown()).rejects.toThrow("no such page");
     services.placements.forReview.mockResolvedValue(undefined);
     await expect(shown()).rejects.toThrow("no such page");
-    expect(services.wording.form).not.toHaveBeenCalled();
+    expect(services.forms.form).not.toHaveBeenCalled();
     expect(hrefs(document.body, "a")).toEqual([]);
   });
 });

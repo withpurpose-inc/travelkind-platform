@@ -5,8 +5,8 @@ import { cache } from "react";
 import { getServices } from "./services";
 
 export const readPublished = cache(async (slug: string) => {
-  const { placements, wording } = getServices();
-  const form = await wording.form("placement");
+  const { placements, forms } = getServices();
+  const form = await forms.form("placement");
   const placement = await placements.published(slug, form);
   return placement && { form, placement };
 });

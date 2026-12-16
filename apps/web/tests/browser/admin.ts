@@ -3,6 +3,7 @@
 import type { Page } from "@playwright/test";
 import { authenticatorCode } from "../../../../tools/authenticator";
 import { button, copy, expect } from "./account";
+import { takenOver } from "./fixtures";
 import { grant, join, type Visitor } from "./people";
 
 const { setUp } = copy.secondStep;
@@ -13,6 +14,13 @@ export const addressFor = (secret: string) =>
   `otpauth://totp/test?secret=${secret}&digits=6&period=30`;
 // A code that is not the one given.
 export const otherThan = (code: string) => `${code.slice(0, -1)}${(Number(code.at(-1)) + 1) % 10}`;
+
+// A settings page the Admin has just opened, with nothing yet in its list.
+export async function emptySettingsPage(page: Page, title: string, none: string) {
+  await takenOver(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(page.getByText(none)).toBeVisible();
+}
 
 // An Admin with nothing set up, at the page that sets it up.
 export async function newAdmin({ person, mail }: Visitor) {

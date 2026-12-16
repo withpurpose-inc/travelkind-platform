@@ -12,8 +12,11 @@ const LEVELS = [
   ["organisation", "account"],
   // What makes an address one that can sign in as an Admin.
   ["invitation"],
-  // The Host conditions, which Admin writes and Hosts sign.
-  ["conditions", "wording"],
+  // A form as people are shown it: its wording and the terms in its choices.
+  ["forms"],
+  // The Host conditions, which Admin writes and Hosts sign, and the other
+  // content Admin keeps.
+  ["conditions", "wording", "taxonomy"],
   ["identity", "content", "notification", "audit", "media"],
   ["ports", "privacy", "placeholder", "brand"],
 ];

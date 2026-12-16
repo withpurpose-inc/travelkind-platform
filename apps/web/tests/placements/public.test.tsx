@@ -11,7 +11,7 @@ import { hrefs, render, texts } from "../site/render";
 
 const services = vi.hoisted(() => ({
   placements: { published: vi.fn(), feeNote: vi.fn() },
-  wording: { form: vi.fn() },
+  forms: { form: vi.fn() },
 }));
 vi.mock("@/server/services", () => ({ getServices: () => services }));
 vi.mock("next/navigation", () => ({
@@ -54,7 +54,7 @@ const shown = async () => render(await PublicPlacement(params()));
 
 beforeEach(() => {
   vi.resetAllMocks();
-  services.wording.form.mockResolvedValue(form);
+  services.forms.form.mockResolvedValue(form);
   services.placements.feeNote.mockResolvedValue("Made-up fee words.");
   services.placements.published.mockResolvedValue(PUBLISHED);
 });

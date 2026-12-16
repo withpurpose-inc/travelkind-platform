@@ -1,8 +1,8 @@
 // Core's read-only views for Admin, wired to the app's own database.
 import {
-  manageWording,
   notificationLog,
   organisationDirectory,
+  type ShownForms,
   type Transaction,
 } from "@travelkind/core";
 import {
@@ -14,17 +14,17 @@ import {
 
 type Dependencies = Readonly<{
   transaction: Transaction;
-  wording: Pick<ReturnType<typeof manageWording>, "form">;
+  forms: ShownForms;
 }>;
 
-export function directoryUseCases({ transaction, wording }: Dependencies) {
+export function directoryUseCases({ transaction, forms: shown }: Dependencies) {
   return {
     organisations: organisationDirectory({
       transaction,
       organisations: createOrganisationRepository(),
       agreements: createAgreementRepository(),
       forms: createFormRepository(),
-      wording,
+      shown,
     }),
     notifications: notificationLog({ transaction, notifications: createNotificationRepository() }),
   };

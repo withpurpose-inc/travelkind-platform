@@ -22,7 +22,7 @@ const rail = (page: ParentNode) => page.querySelector(`nav[aria-label="${editor.
 
 beforeEach(() => {
   vi.resetAllMocks();
-  services.wording.form.mockResolvedValue(form);
+  services.forms.form.mockResolvedValue(form);
   services.placements.images.list.mockResolvedValue({
     outcome: "listed",
     photos: [],
@@ -39,7 +39,7 @@ describe("developing a placement", () => {
     expect(page.textContent).toContain("PLC-007 · Made-up placement");
     expect(page.textContent).toContain(`${editor.lastSaved} · 2 Jan 2030, 10:30`);
     expect(tones(page)[0]).toBe("neutral");
-    expect(services.wording.form).toHaveBeenCalledWith("placement");
+    expect(services.forms.form).toHaveBeenCalledWith("placement");
   });
 
   it("has every section in order, each sent with the version shown", async () => {
@@ -122,7 +122,7 @@ describe("developing a placement", () => {
   it("is no page for a placement that is not the Host's", async () => {
     services.placements.own.mockResolvedValue(undefined);
     await expect(shown()).rejects.toThrow("no such page");
-    expect(services.wording.form).not.toHaveBeenCalled();
+    expect(services.forms.form).not.toHaveBeenCalled();
   });
 });
 

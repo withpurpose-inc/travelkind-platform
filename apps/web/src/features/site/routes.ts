@@ -27,6 +27,7 @@ export const routes = {
   adminNotifications: "/admin/notifications",
   adminConditions: "/admin/settings/conditions",
   adminFees: "/admin/settings/fees",
+  adminTaxonomy: "/admin/settings/taxonomy",
   adminFormWording: "/admin/settings/content/organisation",
   adminPlacementWording: "/admin/settings/content/placement",
   adminApplicationWording: "/admin/settings/content/application",

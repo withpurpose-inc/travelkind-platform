@@ -23,6 +23,7 @@ import {
   createMediaRepository,
   createOrganisationRepository,
   createPlacementRepository,
+  createTermRepository,
   createUserRepository,
 } from "@travelkind/db";
 
@@ -53,6 +54,7 @@ export function placementUseCases(dependencies: Dependencies) {
     media,
     audit,
     onSubmitted,
+    terms: createTermRepository(),
   });
   const review = reviewPlacements({
     transaction,

@@ -30,7 +30,7 @@ const shown = async () =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  services.wording.form.mockResolvedValue(form);
+  services.forms.form.mockResolvedValue(form);
   services.placements.feeNote.mockResolvedValue("Made-up fee words.");
   services.organisations.own.mockResolvedValue({
     outcome: "found",

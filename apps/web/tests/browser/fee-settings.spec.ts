@@ -1,24 +1,16 @@
 // Admin setting the Volunteer fee (docs/03 §3, docs/12 §9): the overview warns
 // until one has taken effect, and the page keeps every setting.
-import { query } from "../../../../tools/test-database";
 import { feesCopy } from "../../src/features/fees/copy";
-import { enrolledAdmin } from "./admin";
+import { emptySettingsPage, enrolledAdmin } from "./admin";
 import { expect, test } from "./account";
-import { takenOver, violations } from "./fixtures";
-import { database, runAlone } from "./shared-state";
+import { violations } from "./fixtures";
+import { emptied, runAlone } from "./shared-state";
 
 const { admin } = feesCopy;
 
 // Every setting is kept for good, so the tests' own are removed past the guard.
 runAlone("the fee settings");
-test.afterEach(() =>
-  query(
-    database(),
-    `ALTER TABLE fee_setting DISABLE TRIGGER fee_setting_append_only;
-     DELETE FROM fee_setting;
-     ALTER TABLE fee_setting ENABLE TRIGGER fee_setting_append_only;`,
-  ),
-);
+test.afterEach(() => emptied("fee_setting", "fee_setting_append_only"));
 
 test("Admin sets the fee, sees it current, and schedules a later one", async ({
   page,
@@ -28,9 +20,7 @@ test("Admin sets the fee, sees it current, and schedules a later one", async ({
   await enrolledAdmin(page, { person, mail });
   await expect(page.getByRole("region", { name: admin.missing.title })).toBeVisible();
   await page.getByRole("link", { name: admin.missing.action }).click();
-  await takenOver(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(admin.title);
-  await expect(page.getByText(admin.list.none)).toBeVisible();
+  await emptySettingsPage(page, admin.title, admin.list.none);
 
   await page.getByRole("textbox", { name: admin.set.amount }).fill("99.5");
   await page.getByRole("radio", { name: "GBP" }).check();

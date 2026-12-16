@@ -40,7 +40,7 @@ afterEach(async () => {
 });
 
 const labelNow = async () =>
-  (await services.wording.form("organisation_details")).sections[0].fields[0].wording.label;
+  (await services.forms.form("organisation_details")).sections[0].fields[0].wording.label;
 
 describe("changing the wording of a form", () => {
   it("shows to Hosts, to Admin's directory, and is kept with its history and its audit", async () => {

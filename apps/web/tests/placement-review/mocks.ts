@@ -5,7 +5,7 @@ import { vi } from "vitest";
 const services = vi.hoisted(() => ({
   directory: { organisations: { named: vi.fn() } },
   placements: { queue: vi.fn(), forReview: vi.fn(), countQueue: vi.fn() },
-  wording: { form: vi.fn() },
+  forms: { form: vi.fn() },
 }));
 vi.mock("@/server/guard", async () => (await import("../admin-guard")).adminGuard);
 vi.mock("@/server/services", () => ({ getServices: () => services }));

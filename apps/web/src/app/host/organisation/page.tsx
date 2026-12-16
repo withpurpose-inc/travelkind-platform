@@ -26,7 +26,7 @@ export default async function Organisation() {
   const own = await getServices().organisations.own(actor);
   if (own.outcome === "denied") notFound();
   const organisation = own.outcome === "found" ? own.organisation : undefined;
-  const form = await getServices().wording.form("organisation_details");
+  const form = await getServices().forms.form("organisation_details");
   return (
     <AsideLayout
       aside={

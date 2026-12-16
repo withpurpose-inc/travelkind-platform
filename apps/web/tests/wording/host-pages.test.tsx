@@ -12,7 +12,7 @@ vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard)
 vi.mock("@/server/services", () => ({
   getServices: () => ({
     organisations: { own: services.own },
-    wording: { form: services.wording },
+    forms: { form: services.wording },
   }),
 }));
 vi.mock("@/app/host/organisation/actions", () => ({ saveOrganisationSection: vi.fn() }));

@@ -14,6 +14,7 @@ import {
   type PlacementSubmission,
 } from "../../src";
 import { vi } from "vitest";
+import { termsMemory } from "../taxonomy/memory";
 import { countByStatus, shownOf, updateVersioned } from "../ports/versioned-memory";
 import { mediaWork, memoryMedia } from "../media/memory";
 import { ADMIN, HOST, idOf, inMemory, organisation, OTHER_HOST } from "../organisation/memory";
@@ -48,6 +49,13 @@ export const FORM = toForm({
           type: "long_text",
           visibility: "admin_only",
           wording: { label: "[Summary]" },
+        },
+        {
+          key: "areas",
+          type: "multi_choice",
+          visibility: "public",
+          optionsFrom: "expertise",
+          wording: { label: "[Areas]" },
         },
       ],
     },
@@ -156,12 +164,14 @@ export function placements(...held: Organisation[]) {
   let count = 0;
   const files = mediaWork(() => `0b0e6f0c-5d3a-4a64-9a39-${String(++count).padStart(12, "0")}`);
   const media = memoryMedia();
+  const kept = termsMemory();
   const dependencies = { transaction, placements: repository, organisations, audit };
   const onSubmitted = vi.fn(async () => {});
   const develop = developPlacements({
     ...dependencies,
     media: media.repository,
     form: FORM,
+    terms: kept.terms,
     onSubmitted,
   });
   const onChangesRequested = vi.fn(async () => {});
@@ -214,6 +224,8 @@ export function placements(...held: Organisation[]) {
     organisationsSaved: base.saved,
     media,
     files,
+    // The terms the form takes its choices from.
+    terms: kept,
     develop,
     onSubmitted,
     onChangesRequested,

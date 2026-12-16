@@ -2,49 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { WORDING_LIMITS, type Actor, type WordingTarget } from "../../src";
 import { actor, ADMIN, HOST } from "../organisation/memory";
-import { FIELD, FORM, GUIDED, SECTION, field, override, section, setUp } from "./support";
-
-describe("a form as Hosts see it", () => {
-  it("has its default wording where nothing was changed", async () => {
-    await expect(setUp().form("organisation_details")).resolves.toEqual(FORM);
-  });
-
-  it("has the wording Admin set, a piece at a time, and the default for the rest", async () => {
-    const { form } = setUp(
-      override(section, { label: "New section" }),
-      override(field, { label: "New label", guidance: "New guidance" }),
-    );
-    const shown = await form("organisation_details");
-    expect(shown.sections[0].wording).toEqual({ ...SECTION.wording, label: "New section" });
-    expect(shown.sections[0].fields[0].wording).toEqual({
-      ...FIELD.wording,
-      label: "New label",
-      guidance: "New guidance",
-    });
-    // Nothing else is touched, and what the form requires is as it was.
-    expect(shown.sections[1]).toEqual(FORM.sections[1]);
-    expect(shown.sections[0].fields[1]).toEqual(SECTION.fields[1]);
-    expect(shown.version).toBe(FORM.version);
-  });
-
-  it("keeps a prompt apart, and a section apart from a field of the same key", async () => {
-    const same = { ...field, target: "section" as const, targetKey: FIELD.key };
-    const { form } = setUp(
-      override(field, { prompt: "New prompt" }),
-      override(same, { label: "Not a field" }),
-    );
-    const shown = await form("organisation_details");
-    expect(shown.sections[0].fields[0].wording).toEqual({ ...FIELD.wording, prompt: "New prompt" });
-    expect(shown.sections[0].wording).toEqual(SECTION.wording);
-  });
-
-  it("ignores wording for something the form has no more", async () => {
-    const gone = { ...field, targetKey: "retired_field" };
-    await expect(
-      setUp(override(gone, { label: "Old" })).form("organisation_details"),
-    ).resolves.toEqual(FORM);
-  });
-});
+import { FIELD, GUIDED, SECTION, field, override, section, setUp } from "./support";
 
 describe("changing the wording", () => {
   const typed = { label: "  A better label ", prompt: "A better prompt", guidance: "Some help" };

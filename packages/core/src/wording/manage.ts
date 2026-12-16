@@ -1,6 +1,6 @@
 // Reading the forms as Hosts see them, and Admin changing their wording.
 import type { AuditLog } from "../audit";
-import { currentForm, FIELD_TYPE_RULES, type Form, type FormKey, type Wording } from "../content";
+import { currentForm, FIELD_TYPE_RULES, type FormKey, type Wording } from "../content";
 import type { Actor, Role } from "../identity";
 import { unlessStale, type Transaction, type TransactionContext } from "../ports";
 import { withWording } from "./apply";
@@ -138,12 +138,6 @@ export function manageWording({ transaction, wording, audit }: Dependencies) {
     });
 
   return {
-    // The form as Hosts see it. Nobody's secret: the words are on every page that
-    // asks the questions.
-    async form(formKey: FormKey): Promise<Form> {
-      const overrides = await transaction.run((context) => wording.list(context, formKey));
-      return withWording(currentForm(formKey), overrides);
-    },
     async editable(actor: Actor | undefined, formKey: FormKey): Promise<EditableForm> {
       if (!actor || !mayChangeWording(actor, undefined)) return { outcome: "denied" };
       const overrides = await transaction.run((context) => wording.list(context, formKey));

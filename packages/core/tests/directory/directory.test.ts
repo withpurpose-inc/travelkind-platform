@@ -8,6 +8,7 @@ import {
   pageNumberOf,
   retiredAnswers,
   type Actor,
+  type FormKey,
   type LoggedNotification,
 } from "../../src";
 import { actor, ADMIN, HOST, idOf, inMemory, organisation } from "../organisation/memory";
@@ -20,7 +21,7 @@ const forms = (published: ReturnType<typeof currentForm>[]) => ({
 });
 
 // The form as Hosts see it, here as it is in code.
-const wording = { form: async (key: "organisation_details") => currentForm(key) };
+const shown = { form: async (key: FormKey) => currentForm(key) };
 
 function setUp(held = [organisation({ details: { organisation_name: "Trust" } })]) {
   const memory = inMemory(...held);
@@ -34,7 +35,7 @@ function setUp(held = [organisation({ details: { organisation_name: "Trust" } })
     detailsFormVersion: 1,
   });
   const form = currentForm("organisation_details");
-  return organisationDirectory({ ...memory, agreements, forms: forms([form]), wording });
+  return organisationDirectory({ ...memory, agreements, forms: forms([form]), shown });
 }
 
 const NOT_ADMIN: [string, Actor | undefined][] = [
@@ -89,7 +90,7 @@ describe("the organisations Admin reads", () => {
       organisations,
       agreements,
       forms: forms([]),
-      wording,
+      shown,
     });
     await expect(detail(ADMIN, "not an id")).resolves.toBeUndefined();
     expect(asked).toEqual([]);
@@ -105,7 +106,7 @@ describe("the organisations Admin reads", () => {
       ...memory,
       agreements,
       forms: forms([]),
-      wording: { form: async () => set },
+      shown: { form: async () => set },
     });
     expect((await detail(ADMIN, idOf(1)))?.form).toBe(set);
   });

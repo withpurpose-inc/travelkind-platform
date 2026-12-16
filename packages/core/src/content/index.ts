@@ -36,7 +36,10 @@ export {
   CONTENT_HISTORY_SUBJECTS,
   FIELD_SET_KEYS,
   OVERRIDE_TARGETS,
+  isTaxonomyKind,
+  TAXONOMY_KINDS,
   type ContentBlock,
+  type TaxonomyKind,
 } from "./model";
 export { PLACEMENT_IMAGE_SECTION } from "./field-sets/placement";
 export { publicationOf, type Publication } from "./publication";

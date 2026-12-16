@@ -127,6 +127,13 @@
       "when": 1797396797633,
       "tag": "0017_fee_quotes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797403239269,
+      "tag": "0018_taxonomy_terms",
+      "breakpoints": true
     }
   ]
 }

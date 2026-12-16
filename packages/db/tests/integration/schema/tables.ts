@@ -13,6 +13,7 @@ import * as notifications from "../../../src/schema/notification";
 import * as organisations from "../../../src/schema/organisation";
 import * as placements from "../../../src/schema/placement";
 import * as rateLimits from "../../../src/schema/rate-limit";
+import * as taxonomy from "../../../src/schema/taxonomy";
 
 const MODULES = [
   applications,
@@ -27,6 +28,7 @@ const MODULES = [
   organisations,
   placements,
   rateLimits,
+  taxonomy,
 ];
 
 export const TABLES = MODULES.flatMap((module) => Object.values(module))

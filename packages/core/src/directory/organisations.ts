@@ -10,8 +10,8 @@ import {
   type OrganisationRepository,
   type OrganisationStatus,
 } from "../organisation";
+import type { ShownForms } from "../forms";
 import { pageQuery, toPage, type Page, type Transaction, isRecordId } from "../ports";
-import type { manageWording } from "../wording";
 import { retiredAnswers, type RetiredAnswer } from "./retired";
 
 type Dependencies = Readonly<{
@@ -20,7 +20,7 @@ type Dependencies = Readonly<{
   agreements: AgreementRepository;
   forms: FormRepository;
   // The form as Hosts see it, with the wording Admin has set.
-  wording: Pick<ReturnType<typeof manageWording>, "form">;
+  shown: ShownForms;
 }>;
 
 export type OrganisationDetail = Readonly<{
@@ -37,7 +37,7 @@ export function organisationDirectory({
   organisations,
   agreements,
   forms,
-  wording,
+  shown,
 }: Dependencies) {
   return {
     // Nothing for anyone but Admin.
@@ -67,7 +67,7 @@ export function organisationDirectory({
     // Nothing for anyone but Admin, or for an ID that is none, or names nothing.
     async detail(actor: Actor | undefined, id: string): Promise<OrganisationDetail | undefined> {
       if (!holdsRole(actor, "admin") || !isRecordId(id)) return undefined;
-      const form = await wording.form("organisation_details");
+      const form = await shown.form("organisation_details");
       return transaction.run(async (context) => {
         const organisation = await organisations.find(context, { kind: "admin" }, id);
         if (!organisation) return undefined;

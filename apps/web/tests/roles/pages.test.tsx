@@ -9,6 +9,7 @@ import { directoryCopy } from "@/features/directory/copy";
 import { wordingCopy } from "@/features/wording/copy";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { feesCopy } from "@/features/fees/copy";
+import { taxonomyCopy } from "@/features/taxonomy/copy";
 import { organisationCopy } from "@/features/host/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
 import { placementsCopy } from "@/features/placements/copy";
@@ -41,10 +42,9 @@ vi.mock("@/server/services", () => ({
       },
       notifications: async () => ({ items: [], page: 1, hasMore: false }),
     },
-    wording: {
-      form: async (key: "organisation_details" | "placement") => currentForm(key),
-      editable: async () => ({ outcome: "listed", sections: [] }),
-    },
+    forms: { form: async (key: "organisation_details" | "placement") => currentForm(key) },
+    wording: { editable: async () => ({ outcome: "listed", sections: [] }) },
+    taxonomy: { list: async () => ({ outcome: "listed", terms: [] }) },
     placements: {
       images: {
         list: async () => ({
@@ -141,6 +141,7 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.adminPlacement]: reviewCopy.review.title,
   [routes.adminConditions]: conditionsCopy.admin.title,
   [routes.adminFees]: feesCopy.admin.title,
+  [routes.adminTaxonomy]: taxonomyCopy.admin.title,
   [routes.adminFormWording]: wordingCopy.forms.organisation_details.title,
   [routes.adminPlacementWording]: wordingCopy.forms.placement.title,
   [routes.adminApplicationWording]: wordingCopy.forms.application.title,

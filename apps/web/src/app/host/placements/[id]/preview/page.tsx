@@ -22,12 +22,12 @@ export default async function PreviewPlacement({
 }: PageProps<"/host/placements/[id]/preview">) {
   const { id } = await params;
   const actor = await requireRole("host_member", placementPreviewAt(id));
-  const { placements, organisations, wording } = getServices();
+  const { placements, organisations, forms } = getServices();
   const record = await placements.own(actor, id);
   // Another organisation's placement is no page, as is an ID that names none.
   if (!record) notFound();
   const [form, feeNote, own] = await Promise.all([
-    wording.form("placement"),
+    forms.form("placement"),
     placements.feeNote(),
     organisations.own(actor),
   ]);

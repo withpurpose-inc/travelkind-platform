@@ -18,6 +18,7 @@ import {
   type PlacementRefusal,
   type Shown,
 } from "./change";
+import { formWithTerms, type TermRepository } from "../taxonomy";
 import { placementForm } from "./form";
 import { recordPlacement } from "./history";
 import { imagesOf } from "./images-of";
@@ -33,6 +34,8 @@ type Dependencies = ChangeDependencies &
     media: MediaRepository;
     // Left out, the app's own.
     form?: Form;
+    // Where the terms a field takes its choices from are kept: left out, none are.
+    terms?: TermRepository;
     // Told of a submission, as part of saving it.
     onSubmitted?: (context: TransactionContext, submitting: Submitting) => Promise<void>;
   }>;
@@ -53,7 +56,11 @@ export type SubmitPlacementResult = Submitted | PlacementRefusal;
 
 export function developPlacements(dependencies: Dependencies) {
   const { transaction, placements, organisations, media, audit, onSubmitted } = dependencies;
-  const { form = placementForm() } = dependencies;
+  const { form = placementForm(), terms } = dependencies;
+  // The form as it is asked now: what its fields may be answered with is kept in
+  // the database, and may change between one save and the next.
+  const formAt = (context: TransactionContext) =>
+    terms ? formWithTerms(terms, context, form) : Promise.resolve(form);
   const host = {
     role: "host_member" as const,
     within: (context: TransactionContext, actor: Actor) =>
@@ -82,8 +89,8 @@ export function developPlacements(dependencies: Dependencies) {
         actor,
         shown,
         action: "save",
-        async make({ placement: found, write }) {
-          const result = saveSections(form, found, sent);
+        async make({ context, placement: found, write }) {
+          const result = saveSections(await formAt(context), found, sent);
           if (result.outcome !== "saved") return result;
           const placement = await write({ answers: result.answers, formVersion: form.version });
           return { outcome: "saved", placement };
@@ -109,10 +116,11 @@ export function developPlacements(dependencies: Dependencies) {
         shown,
         action: "submit",
         async make({ context, placement: found, actor: by, write }) {
-          const findings = findingsFor(form, found.answers, "placement_submission");
+          const live = await formAt(context);
+          const findings = findingsFor(live, found.answers, "placement_submission");
           if (findings.length > 0) return { outcome: "incomplete", findings };
           // Only what the form asks now: what is reviewed is what is published.
-          const asked = new Set(fieldsOf(form).map(({ key }) => key));
+          const asked = new Set(fieldsOf(live).map(({ key }) => key));
           const submission = await placements.addSubmission(context, {
             placementId: found.id,
             submittedBy: by.userId,

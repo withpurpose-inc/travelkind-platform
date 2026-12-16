@@ -2,8 +2,9 @@
 // reads its answers and what it is required for, and then only its questions.
 import type { FieldDefinition, Stage, Visibility } from "../definition";
 import type { Choice, FieldType } from "../field-types";
+import type { TaxonomyKind } from "../model";
 
-type Extra = Readonly<{ options?: ReadonlyArray<Choice> }>;
+type Extra = Readonly<{ options?: ReadonlyArray<Choice>; optionsFrom?: TaxonomyKind }>;
 
 export const section = <Field extends FieldDefinition>(
   key: string,

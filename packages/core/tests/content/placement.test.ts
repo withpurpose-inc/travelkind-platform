@@ -15,7 +15,7 @@ describe("the placement form", () => {
     expect(asked).toEqual([
       [
         "overview",
-        "title:short_text location:short_text delivery_mode:choice short_summary:long_text expertise_areas:multi_choice",
+        "title:short_text location:short_text delivery_mode:choice short_summary:long_text expertise:multi_choice",
       ],
       ["organisation", "organisation_context:long_text"],
       [
@@ -72,12 +72,12 @@ describe("the placement form", () => {
   it("gives each section guidance, and each choice field something to choose", () => {
     expect(placement.sections.filter(({ wording }) => !wording.guidance)).toEqual([]);
     const choosing = fields.filter(({ type }) => type === "choice" || type === "multi_choice");
-    expect(choosing.map(({ options }) => options?.map(({ label }) => label))).toEqual([
-      ["In person", "Remote", "Combined"],
-      [expect.any(String), expect.any(String), expect.any(String)],
+    expect(choosing.map(({ key, options }) => [key, options?.map(({ label }) => label)])).toEqual([
+      ["delivery_mode", ["In person", "Remote", "Combined"]],
+      // TravelKind's to supply (docs/09, S04): Admin keeps the list.
+      ["expertise", undefined],
     ]);
-    // TravelKind's to supply, and marked so (docs/09, S04).
-    expect(choosing[1].options?.filter(({ label }) => !label.includes("to supply"))).toEqual([]);
+    expect(choosing[1].optionsFrom).toBe("expertise");
   });
 
   it("offers nothing to a field that is not a choice", () => {

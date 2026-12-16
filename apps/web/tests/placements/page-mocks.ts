@@ -12,7 +12,7 @@ const services = vi.hoisted(() => ({
     submit: vi.fn(),
     images: { list: vi.fn() },
   },
-  wording: { form: vi.fn() },
+  forms: { form: vi.fn() },
 }));
 vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);
 vi.mock("@/server/services", () => ({ getServices: () => services }));

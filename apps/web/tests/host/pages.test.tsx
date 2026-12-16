@@ -14,7 +14,7 @@ import { COMPLETE, held } from "./organisation";
 const services = vi.hoisted(() => ({ own: vi.fn(), toSign: vi.fn() }));
 vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);
 vi.mock("@/server/services", () => ({
-  getServices: () => ({ organisations: services, wording: { form: async () => whole } }),
+  getServices: () => ({ organisations: services, forms: { form: async () => whole } }),
 }));
 vi.mock("@/app/host/organisation/actions", () => ({ saveOrganisationSection: vi.fn() }));
 vi.mock("@/app/host/organisation/sign/actions", () => ({ signTheConditions: vi.fn() }));

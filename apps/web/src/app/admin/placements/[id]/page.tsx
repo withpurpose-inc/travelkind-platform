@@ -21,13 +21,13 @@ export const instant = false;
 export default async function ReviewPlacement({ params }: PageProps<"/admin/placements/[id]">) {
   const { id } = await params;
   const actor = await requireRole("admin", reviewAt(id));
-  const { placements, wording } = getServices();
+  const { placements, forms } = getServices();
   const record = await placements.forReview(actor, id);
   // A draft is not the queue's to hold, unless it is a change to one that is live:
   // that is Admin's to take down. Nor is an ID that names none.
   if (!record || (record.placement.status === "draft" && !isLive(record.placement))) notFound();
   const [form, hosts] = await Promise.all([
-    wording.form("placement"),
+    forms.form("placement"),
     hostNames(actor, [record.placement]),
   ]);
   return (

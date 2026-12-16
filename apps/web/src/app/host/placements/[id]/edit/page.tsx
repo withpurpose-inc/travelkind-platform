@@ -29,7 +29,7 @@ export default async function EditPlacement({ params }: PageProps<"/host/placeme
   const record = await getServices().placements.own(actor, id);
   // Another organisation's placement is no page, as is an ID that names none.
   if (!record) notFound();
-  const form = await getServices().wording.form("placement");
+  const form = await getServices().forms.form("placement");
   const listed = await getServices().placements.images.list(actor, id);
   // Told of already: the placement was found just now, and a Host may.
   if (listed.outcome !== "listed") notFound();
