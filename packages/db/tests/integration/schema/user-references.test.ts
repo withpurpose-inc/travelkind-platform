@@ -7,11 +7,13 @@ import { applicationSupportNote } from "../../../src/schema/application";
 import { auditEvent } from "../../../src/schema/audit";
 import { contentBlock, contentHistory, contentOverride } from "../../../src/schema/content";
 import { authIdentity, user, userRole } from "../../../src/schema/identity";
+import { feeSetting } from "../../../src/schema/fee";
 import { adminInvitation } from "../../../src/schema/invitation";
 import { notification } from "../../../src/schema/notification";
 import { organisationMember } from "../../../src/schema/organisation";
 import type { Session } from "../../../src/transaction";
 import { addApplication } from "./application-rows";
+import { FEE } from "./fee-rows";
 import { addMedia } from "./media-rows";
 import { migratedDatabase } from "./migrated";
 import { addAgreement, addOrganisation } from "./organisation-rows";
@@ -74,6 +76,8 @@ const REFERENCES: Readonly<Record<string, Naming>> = {
   },
   application_volunteer_id_user_id_fk: (session, volunteerId) =>
     addApplication(session, { volunteerId }),
+  fee_setting_created_by_user_id_fk: (session, createdBy) =>
+    session.insert(feeSetting).values({ ...FEE, createdBy }),
   application_support_note_admin_user_id_user_id_fk: async (session, adminUserId) => {
     const [volunteer] = await session
       .insert(user)

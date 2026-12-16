@@ -6,6 +6,7 @@ export { createAuditLog } from "./repositories/audit";
 export { createAgreementRepository } from "./repositories/agreement";
 export { createAuthIdentityRepository } from "./repositories/auth-identity";
 export { createConditionsRepository } from "./repositories/conditions";
+export { createFeeRepository } from "./repositories/fee";
 export { createContentRepository } from "./repositories/content";
 export { createWordingRepository } from "./repositories/wording";
 export { createFormRepository } from "./repositories/form";

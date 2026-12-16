@@ -7,6 +7,7 @@ import { adminCopy } from "@/features/admin/copy";
 import { ADMIN_LINKS, SETTINGS_LINKS } from "@/features/admin/links";
 import { AdminOverview, NEWEST_SHOWN } from "@/features/admin/overview";
 import { conditionsCopy } from "@/features/conditions/copy";
+import { feesCopy } from "@/features/fees/copy";
 import { directoryCopy } from "@/features/directory/copy";
 import { reviewCopy } from "@/features/placement-review/copy";
 import { recordCopy } from "@/features/organisation/copy";
@@ -46,6 +47,7 @@ const overview = (
   counts = COUNTS,
   awaiting = 0,
   signable = true,
+  feeSet = true,
 ) =>
   render(
     <AdminOverview
@@ -53,6 +55,7 @@ const overview = (
       organisations={organisations}
       awaiting={awaiting}
       signable={signable}
+      feeSet={feeSet}
     />,
   );
 
@@ -102,6 +105,33 @@ describe("the overview", () => {
     expect(texts(banner!, "a")).toEqual([action]);
     // Before what is suggested next.
     expect(banner?.nextElementSibling?.textContent).toContain(adminCopy.next.title);
+  });
+
+  it("says nothing of the fee while one has taken effect", async () => {
+    const page = await overview();
+    expect(page.textContent).not.toContain(feesCopy.admin.missing.title);
+  });
+
+  it("warns, with the way to set it, while no fee has taken effect", async () => {
+    const page = await overview([], COUNTS, 0, true, false);
+    const { title, body, action } = feesCopy.admin.missing;
+    const banner = page.querySelector(`section[aria-label="${title}"]`);
+    expect(banner?.textContent).toContain(body);
+    expect(banner?.className).toContain("bg-status-attention");
+    expect(hrefs(banner!, "a")).toEqual([routes.adminFees]);
+    expect(texts(banner!, "a")).toEqual([action]);
+    expect(banner?.nextElementSibling?.textContent).toContain(adminCopy.next.title);
+  });
+
+  it("warns of both, the conditions first, when neither is in place", async () => {
+    const page = await overview([], COUNTS, 0, false, false);
+    const banners = [...page.querySelectorAll("section[aria-label]")].map((one) =>
+      one.getAttribute("aria-label"),
+    );
+    expect(banners.slice(0, 2)).toEqual([
+      conditionsCopy.admin.missing.title,
+      feesCopy.admin.missing.title,
+    ]);
   });
 
   it("counts the organisations in each status, each count leading to them", async () => {
@@ -227,6 +257,7 @@ describe("the links of Admin's workspace", () => {
     ["/admin/organisations/o1", "/admin/organisations"],
     ["/admin/placements/p1", "/admin/placements"],
     ["/admin/settings/conditions", "/admin/settings/conditions"],
+    ["/admin/settings/fees", "/admin/settings/fees"],
   ])("mark, at %s, the one for %s alone", async (at, marked) => {
     signedIn("admin");
     path.mockReturnValue(at);

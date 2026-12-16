@@ -43,6 +43,13 @@ export const organisation = (changes: Partial<Organisation> = {}): Organisation 
   ...changes,
 });
 
+// Who may not do what only an Admin may: no one signed in, a Host, a Volunteer.
+export const NOT_ADMINS: ReadonlyArray<readonly [string, Actor | undefined]> = [
+  ["nobody", undefined],
+  ["a Host", HOST],
+  ["a Volunteer", actor("v", "volunteer")],
+];
+
 export function inMemory(...held: Organisation[]) {
   const saved = new Map(held.map((each) => [each.id, each]));
   const events: AuditEvent<Role>[] = [];

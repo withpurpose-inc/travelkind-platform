@@ -1,6 +1,7 @@
 // The pages of Admin's workspace (docs/04), in the order they are offered. Each
 // is named once, in its own feature.
 import { conditionsCopy } from "@/features/conditions/copy";
+import { feesCopy } from "@/features/fees/copy";
 import { directoryCopy } from "@/features/directory/copy";
 import { reviewCopy } from "@/features/placement-review/copy";
 import { invitationsCopy } from "@/features/invitations/copy";
@@ -16,6 +17,7 @@ const ORGANISATIONS = {
 export const SETTINGS_LINKS = [
   { href: routes.adminUsers, label: invitationsCopy.link },
   { href: routes.adminConditions, label: conditionsCopy.admin.link },
+  { href: routes.adminFees, label: feesCopy.admin.link },
   { href: routes.adminFormWording, label: wordingCopy.forms.organisation_details.link },
   { href: routes.adminPlacementWording, label: wordingCopy.forms.placement.link },
   { href: routes.adminApplicationWording, label: wordingCopy.forms.application.link },

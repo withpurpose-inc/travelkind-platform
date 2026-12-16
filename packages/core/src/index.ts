@@ -5,6 +5,7 @@ export * from "./application";
 export * from "./audit";
 export * from "./brand";
 export * from "./conditions";
+export * from "./fee";
 export * from "./content";
 export * from "./directory";
 export * from "./wording";

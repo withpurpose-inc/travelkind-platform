@@ -29,6 +29,7 @@ import { createMessageRenderer } from "../messages/render";
 import { accountUseCases } from "./account";
 import { applicationUseCases } from "./applications";
 import { directoryUseCases } from "./directory";
+import { feeUseCases } from "./fees";
 import { wordingUseCases } from "./wording";
 import { invitationUseCases } from "./invitations";
 import { operatorUseCases } from "./operator";
@@ -161,6 +162,8 @@ export function createServices(
       transaction,
       maxActive: config.applications.maxActive,
     }),
+    // The fee TravelKind asks of a Volunteer who commits: Admin sets it.
+    fees: feeUseCases({ transaction }),
     // What an operator's commands do.
     operator: operatorUseCases({ auth, transaction }),
     // For the `worker` command.

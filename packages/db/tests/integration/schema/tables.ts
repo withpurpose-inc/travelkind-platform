@@ -5,6 +5,7 @@ import * as applications from "../../../src/schema/application";
 import * as audit from "../../../src/schema/audit";
 import * as auth from "../../../src/schema/auth";
 import * as content from "../../../src/schema/content";
+import * as fees from "../../../src/schema/fee";
 import * as identity from "../../../src/schema/identity";
 import * as invitations from "../../../src/schema/invitation";
 import * as media from "../../../src/schema/media";
@@ -18,6 +19,7 @@ const MODULES = [
   audit,
   auth,
   content,
+  fees,
   identity,
   invitations,
   media,

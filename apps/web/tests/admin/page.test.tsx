@@ -3,16 +3,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminHome from "@/app/admin/page";
 import { conditionsCopy } from "@/features/conditions/copy";
+import { feesCopy } from "@/features/fees/copy";
 import { render, texts } from "../site/render";
 
 const services = vi.hoisted(() => ({ counts: vi.fn(), list: vi.fn() }));
 const current = vi.hoisted(() => vi.fn());
+const fee = vi.hoisted(() => vi.fn());
 const queue = vi.hoisted(() => vi.fn());
 vi.mock("@/server/guard", async () => (await import("../admin-guard")).adminGuard);
 vi.mock("@/server/services", () => ({
   getServices: () => ({
     directory: { organisations: services },
     organisations: { conditions: { current } },
+    fees: { current: fee },
     placements: { countQueue: queue },
   }),
 }));
@@ -29,6 +32,7 @@ beforeEach(() => {
   services.list.mockResolvedValue(found);
   queue.mockResolvedValue({ submitted: 2, under_review: 1, published: 4 });
   current.mockResolvedValue({ outcome: "current" });
+  fee.mockResolvedValue({ outcome: "current" });
 });
 
 describe("Admin's first page", () => {
@@ -53,6 +57,24 @@ describe("Admin's first page", () => {
     expect(
       page.querySelector(`section[aria-label="${conditionsCopy.admin.missing.title}"]`),
     ).not.toBeNull();
+  });
+
+  it("says nothing of the fee while one has taken effect", async () => {
+    const page = await render(await AdminHome());
+    expect(page.querySelector(`section[aria-label="${feesCopy.admin.missing.title}"]`)).toBeNull();
+  });
+
+  it("warns that Volunteers cannot commit while no fee has taken effect", async () => {
+    fee.mockResolvedValue({ outcome: "none" });
+    const page = await render(await AdminHome());
+    expect(
+      page.querySelector(`section[aria-label="${feesCopy.admin.missing.title}"]`),
+    ).not.toBeNull();
+  });
+
+  it("fails rather than show an overview that was refused the fee", async () => {
+    fee.mockResolvedValue({ outcome: "denied" });
+    await expect(AdminHome()).rejects.toThrow("refused to an Admin");
   });
 
   it("fails rather than show an overview that was refused the conditions", async () => {

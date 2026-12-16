@@ -1,7 +1,7 @@
 // Making versions of the conditions, and choosing the current one.
 import { describe, expect, it } from "vitest";
-import { manageConditions, type Actor } from "../../src";
-import { actor, ADMIN, HOST, inMemory } from "../organisation/memory";
+import { manageConditions } from "../../src";
+import { ADMIN, inMemory, NOT_ADMINS } from "../organisation/memory";
 import { conditionsMemory, version } from "../organisation/signing-memory";
 
 function setUp(...held: ReturnType<typeof version>[]) {
@@ -37,11 +37,7 @@ describe("making a version of the conditions", () => {
     },
   );
 
-  it.each<[string, Actor | undefined]>([
-    ["nobody", undefined],
-    ["a Host", HOST],
-    ["a Volunteer", actor("v", "volunteer")],
-  ])("is refused to %s", async (_, who) => {
+  it.each(NOT_ADMINS)("is refused to %s", async (_, who) => {
     const { make, list, choose, current, versions } = setUp(version());
     await expect(make(who, draft)).resolves.toEqual({ outcome: "denied" });
     await expect(choose(who, "c1")).resolves.toEqual({ outcome: "denied" });
