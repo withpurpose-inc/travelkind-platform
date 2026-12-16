@@ -56,7 +56,13 @@ describe("a form as Hosts see it", () => {
 describe("a form with the terms Admin keeps", () => {
   it("offers a field the terms of its list, in the order they were added", async () => {
     const shown = await expertiseOf(
-      setUpWith([], [term(), term({ id: "t2", key: "teaching", label: "Teaching" })]),
+      setUpWith(
+        [],
+        [
+          term(),
+          term({ id: "00000000-0000-4000-8000-000000000002", key: "teaching", label: "Teaching" }),
+        ],
+      ),
     );
     expect(shown.options).toEqual([
       { key: "health", label: "Health", retired: false },

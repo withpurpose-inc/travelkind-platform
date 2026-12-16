@@ -10,8 +10,11 @@ const answered = (app: ReturnType<typeof placements>, id: string, ...areas: stri
 describe("saving a placement's expertise", () => {
   it("keeps the terms chosen, when they are offered now", async () => {
     const app = placements();
-    app.terms.rows.set("t1", term());
-    app.terms.rows.set("t2", term({ id: "t2", key: "teaching", label: "Teaching" }));
+    app.terms.rows.set("00000000-0000-4000-8000-000000000001", term());
+    app.terms.rows.set(
+      "00000000-0000-4000-8000-000000000002",
+      term({ id: "00000000-0000-4000-8000-000000000002", key: "teaching", label: "Teaching" }),
+    );
     const id = await app.drafted();
     const result = await answered(app, id, "health", "teaching");
     expect(result).toMatchObject({
@@ -22,7 +25,7 @@ describe("saving a placement's expertise", () => {
 
   it("refuses a term that does not exist, or no longer is offered, and saves nothing", async () => {
     const app = placements();
-    app.terms.rows.set("t1", term({ retired: true }));
+    app.terms.rows.set("00000000-0000-4000-8000-000000000001", term({ retired: true }));
     const id = await app.drafted();
     const before = app.current(id);
     for (const key of ["health", "made_up"]) {
@@ -38,7 +41,7 @@ describe("saving a placement's expertise", () => {
     const app = placements();
     const id = await app.drafted();
     await expect(answered(app, id, "health")).resolves.toMatchObject({ outcome: "refused" });
-    app.terms.rows.set("t1", term());
+    app.terms.rows.set("00000000-0000-4000-8000-000000000001", term());
     await expect(answered(app, id, "health")).resolves.toMatchObject({ outcome: "saved" });
   });
 });
@@ -46,7 +49,7 @@ describe("saving a placement's expertise", () => {
 describe("submitting a placement", () => {
   it("goes through with the terms that are offered", async () => {
     const app = placements();
-    app.terms.rows.set("t1", term());
+    app.terms.rows.set("00000000-0000-4000-8000-000000000001", term());
     const id = await app.drafted();
     await answered(app, id, "health");
     await expect(app.develop.submit(HOST, app.shown(id))).resolves.toMatchObject({
@@ -60,10 +63,10 @@ describe("submitting a placement", () => {
 describe("submitting a placement whose term has since been retired", () => {
   it("is held back until the answer is changed, and then goes through", async () => {
     const app = placements();
-    app.terms.rows.set("t1", term());
+    app.terms.rows.set("00000000-0000-4000-8000-000000000001", term());
     const id = await app.drafted();
     await answered(app, id, "health");
-    app.terms.rows.set("t1", term({ retired: true }));
+    app.terms.rows.set("00000000-0000-4000-8000-000000000001", term({ retired: true }));
     const held = await app.develop.submit(HOST, app.shown(id));
     expect(held).toMatchObject({
       outcome: "incomplete",

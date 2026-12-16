@@ -3,7 +3,7 @@
 import type { AuditLog } from "../audit";
 import { FIELD_TYPE_RULES, type Choice, type Problem, type TaxonomyKind } from "../content";
 import type { Actor, Role } from "../identity";
-import { unlessStale, type Transaction, type TransactionContext } from "../ports";
+import { isRecordId, unlessStale, type Transaction, type TransactionContext } from "../ports";
 import { choiceOf } from "./apply";
 import { keyFor } from "./key";
 import type { Term } from "./model";
@@ -75,7 +75,7 @@ export function manageTaxonomy({ transaction, terms, audit }: Dependencies) {
     if (!allowed(actor)) return Promise.resolve({ outcome: "denied" });
     return unlessStale(
       transaction.run<TermChanged>(async (context) => {
-        const read = await terms.find(context, shown.id);
+        const read = isRecordId(shown.id) ? await terms.find(context, shown.id) : undefined;
         if (!read) return { outcome: "none" };
         if (read.version !== shown.version) return { outcome: "stale" };
         const made = next(read);

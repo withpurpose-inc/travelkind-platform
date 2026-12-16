@@ -1,10 +1,10 @@
 // Terms kept in memory.
-import { StaleWriteError, type Term, type TermRepository } from "../../src";
+import { isRecordId, StaleWriteError, type Term, type TermRepository } from "../../src";
 
 const NOW = new Date("2030-02-01T00:00:00Z");
 
 export const term = (changes: Partial<Term> = {}): Term => ({
-  id: "t1",
+  id: "00000000-0000-4000-8000-000000000001",
   version: 1,
   kind: "expertise",
   key: "health",
@@ -26,6 +26,8 @@ export function termsMemory(...held: Term[]) {
       return [...rows.values()].filter((each) => each.kind === kind);
     },
     async find(_, id) {
+      // The database refuses what is not an ID, so a request must not send it.
+      if (!isRecordId(id)) throw new Error(`invalid input syntax for type uuid: "${id}"`);
       return rows.get(id);
     },
     async add(_, draft, addedBy) {
@@ -34,7 +36,10 @@ export function termsMemory(...held: Term[]) {
         (each) => each.kind === draft.kind && each.key === draft.key,
       );
       if (taken) return undefined;
-      const added = term({ ...draft, id: `t${rows.size + 1}` });
+      const added = term({
+        ...draft,
+        id: `00000000-0000-4000-8000-${String(rows.size + 1).padStart(12, "0")}`,
+      });
       rows.set(added.id, added);
       history.push({ term: added, changedBy: addedBy });
       return added;
