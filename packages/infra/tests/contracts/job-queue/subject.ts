@@ -12,10 +12,17 @@ export type JobQueueSubject = Readonly<{
 }>;
 
 // The queue settings every adapter is given for the contract: the app's own, but
-// with the attempts the cases count, and no wait between them.
+// with the attempts the cases count, no wait between them, and one job at a time,
+// for the cases follow them one by one. Taking several is each adapter's to test.
 export const CONTRACT_QUEUES: QueueSettings = {
   ...QUEUES,
-  "email.send": { ...QUEUES["email.send"], attempts: 3, retryDelaySeconds: 0, backoff: false },
+  "email.send": {
+    ...QUEUES["email.send"],
+    attempts: 3,
+    retryDelaySeconds: 0,
+    backoff: false,
+    atOnce: undefined,
+  },
   "email.failed": { ...QUEUES["email.failed"], attempts: 1 },
 };
 

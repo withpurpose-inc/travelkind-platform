@@ -2,6 +2,7 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import { query } from "../../../../../tools/test-database";
+import { QUEUES } from "../../../src/jobs/queues";
 import { CONTRACT_QUEUES } from "../../contracts/job-queue";
 import { queueFixtures, sendCode, sendJob, soon, type QueueFixture } from "./fixture";
 
@@ -81,6 +82,15 @@ describe("a worker", () => {
   });
 });
 
+// A worker with two messages to send, each held until released.
+async function twoMessages(queue: QueueFixture) {
+  const { steps, release, handler } = held();
+  await queue.jobs.work({ "email.send": handler });
+  await sendJob(queue, "first");
+  await sendJob(queue, "second");
+  return { steps, release };
+}
+
 describe("how many jobs a worker handles at once", () => {
   const AT_ONCE = 3;
   const queues = {
@@ -108,13 +118,22 @@ describe("how many jobs a worker handles at once", () => {
 
   it("is one where the queue says nothing", async () => {
     const queue = await fixture({ queues });
-    const { steps, release, handler } = held();
-    await queue.jobs.work({ "email.send": handler });
-    await sendJob(queue, "first");
-    await sendJob(queue, "second");
+    const { steps, release } = await twoMessages(queue);
     await vi.waitFor(() => expect(steps).toEqual(["started"]), PATIENCE);
     await wait(LOOKED_AGAIN_MS);
     expect(steps).toEqual(["started"]);
+    release();
+  });
+
+  // Admin is told of every submission, and a Host of every decision: taken one at
+  // a time, a busy hour leaves them waiting minutes.
+  it("is more than one for the app's own messages", async () => {
+    const { atOnce } = QUEUES["email.send"];
+    const queue = await fixture({
+      queues: { ...CONTRACT_QUEUES, "email.send": { ...CONTRACT_QUEUES["email.send"], atOnce } },
+    });
+    const { steps, release } = await twoMessages(queue);
+    await vi.waitFor(() => expect(steps).toEqual(["started", "started"]), PATIENCE);
     release();
   });
 
