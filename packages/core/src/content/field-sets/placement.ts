@@ -4,34 +4,14 @@
 // TravelKind's to supply (docs/09, S04). Images join with their upload. Changing
 // anything here means raising the version.
 import { toBeSupplied } from "../../placeholder";
-import type { FieldDefinition, FormDefinition } from "../definition";
-import type { Choice, FieldType } from "../field-types";
+import type { FormDefinition } from "../definition";
+import type { Choice } from "../field-types";
+import { fieldsFor, section } from "./builders";
 
-type Extra = Readonly<{ options?: ReadonlyArray<Choice> }>;
-
-// A volunteer reads every answer on the placement's page.
-const shown = (key: string, type: FieldType, label: string, extra: Extra = {}) =>
-  ({ key, type, visibility: "public", wording: { label }, ...extra }) as const;
-
-// Needed before the placement can be submitted.
-const needed = (...given: Parameters<typeof shown>): FieldDefinition => ({
-  ...shown(...given),
-  requiredFor: "placement_submission",
-});
-
-// Needed, and relied on by the app: to name a placement and to find it.
-const locked = (...given: Parameters<typeof shown>): FieldDefinition => ({
-  ...shown(...given),
-  requiredFor: "placement_submission",
-  locked: true,
-});
-
-const section = (
-  key: string,
-  label: string,
-  guidance: string,
-  fields: ReadonlyArray<FieldDefinition>,
-) => ({ key, wording: { label, guidance }, fields });
+// A volunteer reads every answer on the placement's page. What is needed must be
+// answered before the placement is submitted, and a locked field is also relied
+// on by the app, to name a placement and to find it.
+const { optional: shown, needed, locked } = fieldsFor("public", "placement_submission");
 
 const DELIVERY_MODES: ReadonlyArray<Choice> = [
   { key: "in_person", label: "In person" },

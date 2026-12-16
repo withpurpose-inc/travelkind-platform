@@ -28,6 +28,7 @@ export const routes = {
   adminConditions: "/admin/settings/conditions",
   adminFormWording: "/admin/settings/content/organisation",
   adminPlacementWording: "/admin/settings/content/placement",
+  adminApplicationWording: "/admin/settings/content/application",
   // One published placement, by the address that stands for `[slug]`.
   placement: "/placements/[slug]",
   hostPlacements: "/host/placements",

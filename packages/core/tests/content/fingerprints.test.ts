@@ -17,6 +17,7 @@ function fingerprint(text: string) {
 const PUBLISHED: Readonly<Record<FormKey, readonly [number, string]>> = {
   organisation_details: [1, "f1c51ddf"],
   placement: [1, "17a2415b"],
+  application: [1, "8bf8c9e3"],
 };
 
 describe("each form", () => {

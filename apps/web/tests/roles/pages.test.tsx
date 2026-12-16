@@ -137,6 +137,7 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.adminConditions]: conditionsCopy.admin.title,
   [routes.adminFormWording]: wordingCopy.forms.organisation_details.title,
   [routes.adminPlacementWording]: wordingCopy.forms.placement.title,
+  [routes.adminApplicationWording]: wordingCopy.forms.application.title,
   [routes.adminOrganisations]: directoryCopy.organisations.title,
   [routes.adminOrganisation]: directoryCopy.organisations.title,
   [routes.adminNotifications]: directoryCopy.notifications.title,
@@ -154,7 +155,7 @@ const found = import.meta.glob<Page>("../../src/app/{volunteer,host,admin}/**/pa
 });
 // Each with its address and the role its area is for.
 const PAGES = Object.entries(found).map(([file, page]) => {
-  const path = file.replace(/^.*\/app/, "").replace(/\/page\.tsx$/, "");
+  const path = file.replace(/^.*?\/src\/app/, "").replace(/\/page\.tsx$/, "");
   const role = ROLES.find((one) => `${path}/`.startsWith(`${AREAS[one].home}/`));
   return { path, role: role as Role, page };
 });

@@ -7,8 +7,10 @@ export type FieldSetKey = (typeof FIELD_SET_KEYS)[number];
 
 // What an answer can be required for.
 // "first_placement_submission" is asked of the organisation (R18),
-// "placement_submission" of each placement.
-export type Stage = "signing" | "first_placement_submission" | "placement_submission";
+// "placement_submission" of each placement, "application_submission" of each
+// application.
+export type Stage =
+  "signing" | "first_placement_submission" | "placement_submission" | "application_submission";
 
 export type Visibility = "host_private" | "public" | "admin_only";
 
@@ -45,3 +47,16 @@ export type FormDefinition = Readonly<{
   version: number;
   sections: ReadonlyArray<SectionDefinition>;
 }>;
+
+// A form whose answers no page that anyone can read may show: a field of it
+// cannot be written as public, so no change to the form can publish an answer.
+type PrivateFieldDefinition = FieldDefinition &
+  Readonly<{ visibility?: Exclude<Visibility, "public"> }>;
+
+export type PrivateFormDefinition = Omit<FormDefinition, "sections"> &
+  Readonly<{
+    sections: ReadonlyArray<
+      Omit<SectionDefinition, "fields"> &
+        Readonly<{ fields: ReadonlyArray<PrivateFieldDefinition> }>
+    >;
+  }>;

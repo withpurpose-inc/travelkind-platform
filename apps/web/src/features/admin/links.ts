@@ -18,6 +18,7 @@ export const SETTINGS_LINKS = [
   { href: routes.adminConditions, label: conditionsCopy.admin.link },
   { href: routes.adminFormWording, label: wordingCopy.forms.organisation_details.link },
   { href: routes.adminPlacementWording, label: wordingCopy.forms.placement.link },
+  { href: routes.adminApplicationWording, label: wordingCopy.forms.application.link },
   { href: routes.adminNotifications, label: directoryCopy.notifications.link },
 ] as const;
 

@@ -7,6 +7,7 @@ import {
   WORDING_LIMITS,
   PARTS_OF,
   type EditableWording,
+  type FormKey,
   type WordingAudience,
 } from "@travelkind/core";
 import { useActionState } from "react";
@@ -21,6 +22,7 @@ import { TextField } from "@/ui/form/text-field";
 import { StatusBadge } from "@/ui/workspace/status-badge";
 import type { Tone } from "@/ui/workspace/tones";
 import { wordingCopy } from "./copy";
+import { WORDING_FORMS } from "./forms";
 import { NOTHING_SENT, WORDING_CONTROL, WORDING_INTENT, type WordingAction } from "./states";
 
 type Props = Readonly<{
@@ -36,6 +38,13 @@ const AUDIENCE_TONE = { shared: "progress", entry: "neutral" } as const satisfie
   WordingAudience,
   Tone
 >;
+
+// Who sees a piece: a shared label shows wherever the answer does, and the
+// rest only to whoever types the answer into this form.
+const audienceLabel = (formKey: FormKey, audience: WordingAudience) =>
+  audience === "shared"
+    ? wordingCopy.audience.shared
+    : wordingCopy.audience.entry[WORDING_FORMS[formKey].enteredBy];
 
 const changedFrom = ({ current, defaults }: EditableWording) =>
   current.label !== defaults.label ||
@@ -77,7 +86,7 @@ export function WordingForm({ item, title, action }: Props) {
               {part === "guidance" ? <TextArea {...shared} /> : <TextField {...shared} />}
               <p className="-mt-2 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-note">
                 <StatusBadge tone={AUDIENCE_TONE[AUDIENCE_OF[part]]}>
-                  {wordingCopy.audience[AUDIENCE_OF[part]]}
+                  {audienceLabel(target.formKey, AUDIENCE_OF[part])}
                 </StatusBadge>
                 <CharacterCount
                   of={id}

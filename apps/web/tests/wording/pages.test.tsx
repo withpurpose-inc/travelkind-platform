@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import OrganisationWording, {
   generateMetadata as organisationTitle,
 } from "@/app/admin/settings/content/organisation/page";
+import ApplicationWording, {
+  generateMetadata as applicationTitle,
+} from "@/app/admin/settings/content/application/page";
 import PlacementWording, {
   generateMetadata as placementTitle,
 } from "@/app/admin/settings/content/placement/page";
@@ -15,10 +18,12 @@ import { click, put, render, texts } from "../site/render";
 const actions = vi.hoisted(() => ({
   sendOrganisationWording: vi.fn(),
   sendPlacementWording: vi.fn(),
+  sendApplicationWording: vi.fn(),
 }));
 const services = vi.hoisted(() => ({ editable: vi.fn() }));
 vi.mock("@/app/admin/settings/content/organisation/actions", () => actions);
 vi.mock("@/app/admin/settings/content/placement/actions", () => actions);
+vi.mock("@/app/admin/settings/content/application/actions", () => actions);
 const guard = vi.hoisted(() => ({ requireRole: vi.fn(), hasRole: vi.fn() }));
 vi.mock("@/server/guard", () => guard);
 vi.mock("@/server/services", () => ({ getServices: () => ({ wording: services }) }));
@@ -30,6 +35,7 @@ const CASES = [
     generateMetadata: organisationTitle,
     action: actions.sendOrganisationWording,
     title: wordingCopy.forms.organisation_details.title,
+    entry: wordingCopy.audience.entry.host,
   },
   {
     key: "placement",
@@ -37,6 +43,16 @@ const CASES = [
     generateMetadata: placementTitle,
     action: actions.sendPlacementWording,
     title: wordingCopy.forms.placement.title,
+    entry: wordingCopy.audience.entry.host,
+  },
+  {
+    key: "application",
+    Page: ApplicationWording,
+    generateMetadata: applicationTitle,
+    action: actions.sendApplicationWording,
+    title: wordingCopy.forms.application.title,
+    // Those who type an application are Volunteers, not Hosts.
+    entry: wordingCopy.audience.entry.volunteer,
   },
 ] as const satisfies ReadonlyArray<{ key: FormKey } & Record<string, unknown>>;
 
@@ -94,7 +110,7 @@ beforeEach(() => {
 
 describe.each(CASES)(
   "the page for the wording of $key",
-  ({ key, Page, generateMetadata, title }) => {
+  ({ key, Page, generateMetadata, title, entry }) => {
     const FORM = currentForm(key);
     const [SECTION] = FORM.sections;
     const FIELD = SECTION.fields[0];
@@ -159,11 +175,7 @@ describe.each(CASES)(
       const form = formOf(await render(await Page()), FIELD.key);
       const marks = texts(form, "p:has(> span.tabular-nums) > span:first-child");
       // A label is read on previews and the public page; the others only where typed.
-      expect(marks).toEqual([
-        wordingCopy.audience.shared,
-        wordingCopy.audience.entry,
-        wordingCopy.audience.entry,
-      ]);
+      expect(marks).toEqual([wordingCopy.audience.shared, entry, entry]);
       const counts = texts(form, "span.tabular-nums");
       expect(counts[0]).toBe(wordingCopy.count("Changed".length, WORDING_LIMITS.label));
       expect(counts[2]).toBe(

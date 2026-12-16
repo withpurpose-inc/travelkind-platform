@@ -65,22 +65,27 @@ const forms = () =>
 
 const V1 = { key: "organisation_details", version: 1 };
 const V2 = { key: "organisation_details", version: 2 };
-const PLACEMENT = { key: "placement", version: 1 };
+// Every form the app has, at its current version, as a release names them and as
+// the database lists them (by key).
+const CURRENT = currentForms();
+const NAMED = CURRENT.map(({ key, version }) => `${key} ${version}`).join(", ");
+const BY_KEY = [...CURRENT].sort((one, two) => one.key.localeCompare(two.key));
+const STORED = BY_KEY.map(({ key, version }) => ({ key, version }));
 // The versions here are one form's: this publishes only its first.
 const publishFirst = () => publishContent(server.url, [ORGANISATION]);
 
 describe("publishing the forms", () => {
   it("keeps the current version of each, once", async () => {
     await expect(publishContent(server.url)).resolves.toMatchObject({
-      forms: ["organisation_details 1", "placement 1"],
+      forms: CURRENT.map(({ key, version }) => `${key} ${version}`),
     });
     await expect(publishContent(server.url)).resolves.toMatchObject({ forms: [] });
-    expect(await forms()).toEqual([V1, PLACEMENT]);
+    expect(await forms()).toEqual(STORED);
     const stored = await query<{ definition: object }>(
       server.url,
       "SELECT definition FROM field_set ORDER BY key",
     );
-    expect(stored.map(({ definition }) => definition)).toEqual(currentForms());
+    expect(stored.map(({ definition }) => definition)).toEqual(BY_KEY);
   });
 
   it("adds a new version beside the old", async () => {
@@ -147,7 +152,7 @@ describe("the publish command", () => {
     await expect(publish(server.url)).resolves.toMatchObject({
       stdout: [
         `The wording is in place (${DEFAULTS.length} added).`,
-        "The forms are in place (new: organisation_details 1, placement 1).",
+        `The forms are in place (new: ${NAMED}).`,
         "Organisations are up to date (status changed: 0).\n",
       ].join("\n"),
     });
@@ -165,7 +170,7 @@ describe("the publish command", () => {
     await Promise.all([publish(server.url), publish(server.url)]);
     expect(await wording()).toEqual(DEFAULTS);
     expect(await versions()).toBe(DEFAULTS.length);
-    expect(await forms()).toEqual([V1, PLACEMENT]);
+    expect(await forms()).toEqual(STORED);
   });
 
   it("fails, saying why, when a published version has other content", async () => {

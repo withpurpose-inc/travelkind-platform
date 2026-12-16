@@ -43,7 +43,7 @@ test("Admin changes the placement wording, with who sees each piece and a count,
 
   // Who sees each piece, and how much of the limit is used, as it is typed.
   await expect(section.getByText(wordingCopy.audience.shared)).toBeVisible();
-  await expect(section.getByText(wordingCopy.audience.entry)).toBeVisible();
+  await expect(section.getByText(wordingCopy.audience.entry.host)).toBeVisible();
   await expect(section.getByText(/\[\d+ \/ \d+ characters\]/)).toHaveCount(2);
   await guidance.fill("Tell volunteers the headline.");
   await expect(section.getByText(/\[29 \/ \d+ characters\]/)).toBeVisible();
