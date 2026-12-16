@@ -1,31 +1,17 @@
 // What the database itself refuses of the fee settings (docs/03 §3).
 import { CURRENCIES, MAX_DAYS_AFTER_COMMITMENT, MAX_MINOR_UNITS } from "@travelkind/core";
-import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { query } from "../../../../../tools/test-database";
 import { feeSetting } from "../../../src/schema/fee";
-import { user } from "../../../src/schema/identity";
-import type { Session } from "../../../src/transaction";
-import { FEE } from "./fee-rows";
+import { addSetting } from "./fee-rows";
 import { migratedDatabase } from "./migrated";
 
 const database = migratedDatabase();
 
-const addTo = async (session: Session, changes: Partial<typeof feeSetting.$inferInsert> = {}) => {
-  const [{ id: createdBy }] = await session
-    .insert(user)
-    .values({ email: `admin-${randomUUID()}@example.test` })
-    .returning();
-  const [row] = await session
-    .insert(feeSetting)
-    .values({ ...FEE, createdBy, ...changes })
-    .returning();
-  return row;
-};
 const add = (changes: Partial<typeof feeSetting.$inferInsert> = {}) =>
-  database.write((session) => addTo(session, changes));
+  database.write((session) => addSetting(session, changes));
 const refused = (changes: Partial<typeof feeSetting.$inferInsert>) =>
-  database.refusal((session) => addTo(session, changes));
+  database.refusal((session) => addSetting(session, changes));
 
 describe("a fee setting", () => {
   it.each([1, 10000, MAX_MINOR_UNITS])("holds an amount of %i hundredths", async (amountMinor) => {
@@ -72,7 +58,7 @@ describe("the fee settings", () => {
     await expect(
       query(database.url(), `DELETE FROM fee_setting WHERE id = '${id}'`),
     ).rejects.toThrow("rows of fee_setting are never changed or removed");
-    await expect(query(database.url(), `TRUNCATE fee_setting`)).rejects.toThrow(
+    await expect(query(database.url(), "TRUNCATE fee_setting CASCADE")).rejects.toThrow(
       "rows of fee_setting are never changed or removed",
     );
     await expect(query(database.url(), `SELECT 1 FROM fee_setting`)).resolves.toHaveLength(1);

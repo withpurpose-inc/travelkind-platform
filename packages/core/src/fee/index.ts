@@ -20,6 +20,8 @@ export {
   typedAmountOf,
   type Currency,
 } from "./money";
-export type { FeeDraft, FeeSetting, FeeStanding } from "./model";
+export type { FeeDraft, FeeQuote, FeeQuoteDraft, FeeSetting, FeeStanding } from "./model";
+export { isPayable } from "./payable";
+export { dueAtFor, feeQuotes, offerOf, type FeeOffer, type FeeQuotes, type Issued } from "./quote";
 export { mayManageFees } from "./policy";
 export type { FeeRepository } from "./repository";

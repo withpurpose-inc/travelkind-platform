@@ -22,5 +22,23 @@ export type FeeDraft = Readonly<
   >
 >;
 
+// What a Volunteer is quoted when they commit: made once, from the setting that
+// was current, and never changed after (docs/03 §3). Later settings do not touch it.
+export type FeeQuote = Readonly<{
+  id: string;
+  applicationId: string;
+  // The setting it was made from.
+  feeSettingId: string;
+  amountMinor: number;
+  currency: Currency;
+  // When the fee falls due.
+  dueAt: Date;
+  createdAt: Date;
+}>;
+
+export type FeeQuoteDraft = Readonly<
+  Pick<FeeQuote, "applicationId" | "feeSettingId" | "amountMinor" | "currency" | "dueAt">
+>;
+
 // Where a setting stands against the others, as of a moment.
 export type FeeStanding = "current" | "scheduled" | "superseded";

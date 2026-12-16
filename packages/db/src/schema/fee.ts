@@ -3,8 +3,9 @@
 // statements that change or remove them.
 import { CURRENCIES, MAX_DAYS_AFTER_COMMITMENT, MAX_MINOR_UNITS } from "@travelkind/core";
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 import { createdAt, holdsOneOf, id, moment } from "./columns";
+import { application } from "./application";
 import { user } from "./identity";
 
 export const feeSetting = pgTable(
@@ -34,5 +35,33 @@ export const feeSetting = pgTable(
     ),
     // The one asked is found by the latest to have taken effect.
     index("fee_setting_effective_from_idx").on(table.effectiveFrom, table.createdAt),
+  ],
+);
+
+// What a Volunteer was quoted when they committed: made once, never changed
+// (docs/03 §3). It cites the setting it came from, and keeps the amount and the
+// due moment itself, so that nothing set later can reach it.
+export const feeQuote = pgTable(
+  "fee_quote",
+  {
+    id: id(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    feeSettingId: uuid("fee_setting_id")
+      .notNull()
+      .references(() => feeSetting.id),
+    amountMinor: integer("amount_minor").notNull(),
+    currency: text("currency").notNull(),
+    dueAt: moment("due_at").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("fee_quote_once_per_application").on(table.applicationId),
+    check(
+      "fee_quote_amount_allowed",
+      sql`${table.amountMinor} > 0 AND ${table.amountMinor} <= ${sql.raw(String(MAX_MINOR_UNITS))}`,
+    ),
+    check("fee_quote_currency_known", holdsOneOf(table.currency, CURRENCIES)),
   ],
 );

@@ -28,6 +28,7 @@ export {
   type StartResult,
   type SubmitApplicationResult,
 } from "./apply";
+export { commitToPlacements, type CommitResult } from "./commit";
 export { decideOnApplications, type DecideResult } from "./decide";
 export { respondToApplications, type RespondResult } from "./respond";
 export { supportNotes, type AddNoteResult } from "./note";

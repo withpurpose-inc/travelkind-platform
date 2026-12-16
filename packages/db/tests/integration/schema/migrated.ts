@@ -27,6 +27,7 @@ export function migratedDatabase() {
         "application",
         "audit_event",
         "content_history",
+        "fee_quote",
         "fee_setting",
         "host_agreement",
         "placement_submission",

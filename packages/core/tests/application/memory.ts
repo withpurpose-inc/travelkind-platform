@@ -2,18 +2,22 @@
 // tests, and the people they share. Scopes reach what the database's would.
 import {
   applyToPlacements,
+  commitToPlacements,
+  feeQuotes,
   decideOnApplications,
   readApplications,
   respondToApplications,
   StaleWriteError,
   supportNotes,
   type Application,
+  type FeeSetting,
   type ApplicationCounts,
   type ApplicationRepository,
   type ApplicationScope,
   type SupportNote,
   type User,
 } from "../../src";
+import { feeRepository, setting } from "../fee/memory";
 import { countByStatus, shownOf, updateVersioned } from "../ports/versioned-memory";
 import { actor, ADMIN, HOST, idOf, OTHER_HOST, placements, VOLUNTEER } from "../placement/memory";
 
@@ -27,7 +31,13 @@ export const NOT_APPLICANTS = [
 
 const NOW = new Date("2030-02-01T00:00:00Z");
 
-export function applications(options: Readonly<{ maxActive?: number }> = {}) {
+type Options = Readonly<{
+  maxActive?: number;
+  // The fee settings held: by default, one that has long taken effect.
+  settings?: ReadonlyArray<FeeSetting>;
+}>;
+
+export function applications(options: Options = {}) {
   const base = placements();
   const saved = new Map<string, Application>();
   const notes: SupportNote[] = [];
@@ -114,6 +124,13 @@ export function applications(options: Readonly<{ maxActive?: number }> = {}) {
     placements: base.repository,
     maxActive: options.maxActive,
   });
+  const held = feeRepository(...(options.settings ?? [setting()]));
+  const told: Array<Parameters<Parameters<typeof commitToPlacements>[0]["tellCommitted"]>[1]> = [];
+  const commit = commitToPlacements({
+    ...dependencies,
+    fees: feeQuotes({ fees: held.fees }),
+    tellCommitted: async (_, committed) => void told.push(committed),
+  });
   const decide = decideOnApplications({ ...dependencies, organisations });
   const respond = respondToApplications(dependencies);
   const notesOn = supportNotes(dependencies);
@@ -177,11 +194,20 @@ export function applications(options: Readonly<{ maxActive?: number }> = {}) {
     return id;
   }
 
+  // Sent, and selected by the Host: what a Volunteer commits to.
+  async function selectedOne() {
+    const id = await submittedOne();
+    const result = await decide.select(HOST, shown(id), "Welcome");
+    if (result.outcome !== "decided") throw new Error(`not selected: ${result.outcome}`);
+    return id;
+  }
+
   return {
     ...base,
     repository,
     apply,
     decide,
+    commit,
     respond,
     notesOn,
     read,
@@ -201,6 +227,11 @@ export function applications(options: Readonly<{ maxActive?: number }> = {}) {
     placementsSaved: base.saved,
     drafted,
     submittedOne,
+    selectedOne,
+    // The fee setting a page would have shown, and the quotes made and told of.
+    feeSettingShown: () => held.saved.at(-1)!.id,
+    fees: held,
+    told,
     publishedPlacement,
     publishedSlug,
   };

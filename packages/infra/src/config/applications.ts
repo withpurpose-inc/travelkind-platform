@@ -1,6 +1,8 @@
 // Core's use cases for applications, wired to the app's own database.
 import {
   applyToPlacements,
+  commitToPlacements,
+  feeQuotes,
   decideOnApplications,
   readApplications,
   respondToApplications,
@@ -9,6 +11,7 @@ import {
 } from "@travelkind/core";
 import {
   createApplicationRepository,
+  createFeeRepository,
   createAuditLog,
   createOrganisationRepository,
   createPlacementRepository,
@@ -33,6 +36,13 @@ export function applicationUseCases({ transaction, maxActive }: Dependencies) {
       organisations,
       placements: createPlacementRepository(),
       maxActive,
+    }),
+    // The Volunteer's, once selected: commit, which quotes the fee asked then.
+    ...commitToPlacements({
+      ...dependencies,
+      fees: feeQuotes({ fees: createFeeRepository() }),
+      // The notices of a commitment are #126's, which replaces this.
+      tellCommitted: async () => undefined,
     }),
     // The Host's: select, or not.
     decide: decideOnApplications({ ...dependencies, organisations }),
