@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 // A published placement, as anyone reads it.
+import { applying } from "../apply/applying-mock";
 import { saving } from "../saved/saving-mock";
 import { currentForm } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PublicPlacement, { generateMetadata } from "@/app/(public)/placements/[slug]/page";
+import { applyCopy } from "@/features/apply/copy";
 import { siteCopy } from "@/features/site/copy";
 import { hostCopy } from "@/features/host/copy";
 import { savedCopy } from "@/features/saved/copy";
@@ -79,8 +81,7 @@ describe("the public page of a placement", () => {
     saving.savingFor.mockResolvedValue(undefined);
     const other = await shown();
     expect(other.querySelector("aside")?.textContent).not.toContain(savedCopy.save);
-    // Applying alone is left, not yet usable.
-    expect(other.querySelectorAll("aside button")).toHaveLength(1);
+    expect(other.querySelectorAll("aside button, aside a")).toHaveLength(0);
   });
 
   it("asks for the address's placement, by the form that says what is public", async () => {
@@ -107,11 +108,25 @@ describe("the public page of a placement", () => {
     expect(texts(page, "main section h2, section h2")).toContain(preview.fee);
   });
 
-  it("says how applying works, and offers Apply as not yet usable", async () => {
+  it("says how applying works, and sends a visitor to sign up on the way to apply", async () => {
+    applying.applyingFor.mockResolvedValue({ as: "visitor" });
     const page = await shown();
+    expect(applying.applyingFor).toHaveBeenCalledWith("records-7");
     expect(page.textContent).toContain("Made-up fee words.");
-    const apply = [...page.querySelectorAll("button")].filter(({ disabled }) => disabled);
-    expect(apply.map(({ textContent }) => textContent)).toEqual([preview.apply]);
+    expect(hrefs(page, "aside a")).toEqual(["/sign-up?next=%2Fplacements%2Frecords-7%2Fapply"]);
+    expect(texts(page, "aside a")).toEqual([applyCopy.control.apply]);
+  });
+
+  it.each([
+    [undefined, applyCopy.control.apply],
+    ["draft", applyCopy.control.resume],
+    ["submitted", applyCopy.control.view],
+    ["selected", applyCopy.control.view],
+  ])("leads a Volunteer on from where they are: %s", async (status, words) => {
+    applying.applyingFor.mockResolvedValue({ as: "volunteer", status });
+    const page = await shown();
+    expect(hrefs(page, "aside a")).toEqual(["/placements/records-7/apply"]);
+    expect(texts(page, "aside a")).toEqual([words]);
   });
 
   it("leads back to the search", async () => {

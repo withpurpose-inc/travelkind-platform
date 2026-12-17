@@ -258,6 +258,13 @@ export const createPlacementRepository = (): PlacementRepository => ({
   async lockPublicImages(context, organisationId) {
     await lockName(context, `travelkind public images of ${organisationId}`);
   },
+  async findSubmission(context, id) {
+    const [row] = await sessionOf(context)
+      .select()
+      .from(placementSubmission)
+      .where(eq(placementSubmission.id, id));
+    return row && toSubmission(row);
+  },
   async submissionsOf(context, scope, placementId) {
     const rows = await sessionOf(context)
       .select(getTableColumns(placementSubmission))

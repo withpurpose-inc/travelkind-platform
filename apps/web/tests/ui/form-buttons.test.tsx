@@ -45,6 +45,32 @@ describe("a form's button", () => {
   });
 });
 
+describe("one of several named buttons", () => {
+  const pair = async (pressed: string) => {
+    const data = new FormData();
+    data.set("which", pressed);
+    status.mockReturnValue({ pending: true, data });
+    const named = (value: string) => (
+      <PendingButton className="x" name="which" value={value} pendingLabel="Sending">
+        {value}
+      </PendingButton>
+    );
+    const page = await render(
+      <>
+        {named("Keep")}
+        {named("On")}
+      </>,
+    );
+    return [...page.querySelectorAll("button")];
+  };
+
+  it("alone says it is sending, and neither takes a second sending", async () => {
+    const buttons = await pair("On");
+    expect(buttons.map(({ textContent }) => textContent)).toEqual(["Keep", "Sending"]);
+    expect(buttons.map(({ disabled }) => disabled)).toEqual([true, true]);
+  });
+});
+
 describe("a button on one record", () => {
   const shown = async (pending: boolean) => {
     status.mockReturnValue({ pending });

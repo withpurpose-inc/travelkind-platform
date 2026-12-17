@@ -32,7 +32,8 @@ type Props = Readonly<{
   // What every placement says about applying and fees: a volunteer's panel, left
   // out where the placement is being reviewed.
   feeNote?: string;
-  // The panel's way to save it (FeePanel).
+  // The panel's ways to apply to it and to save it (FeePanel).
+  apply?: ReactNode;
   save?: ReactNode;
   // Everything answered, as one who reviews sees it, not only what a visitor may.
   everything?: boolean;
@@ -56,6 +57,7 @@ export function PlacementView({
   number,
   host,
   feeNote,
+  apply,
   save,
   everything = false,
   pictures,
@@ -74,7 +76,7 @@ export function PlacementView({
       aside={
         <aside>
           <div className="grid gap-4 roomy:sticky roomy:top-10">
-            {feeNote !== undefined && <FeePanel note={feeNote} save={save} />}
+            {feeNote !== undefined && <FeePanel note={feeNote} apply={apply} save={save} />}
             {actions}
           </div>
         </aside>

@@ -1,5 +1,6 @@
 // What the saved placements forms do, and how the one asking stands to a list.
 import { cache, guard } from "../server-action-mocks";
+import { visitor } from "../visitor-mock";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { removeSavedPlacement, savePlacement } from "@/features/saved/actions";
 import { savingFor } from "@/server/saving";
@@ -7,9 +8,7 @@ import { savingFor } from "@/server/saving";
 const services = vi.hoisted(() => ({
   placements: { bookmarks: { save: vi.fn(), remove: vi.fn(), savedAmong: vi.fn() } },
 }));
-const visitor = vi.hoisted(() => vi.fn());
 vi.mock("@/server/services", () => ({ getServices: () => services }));
-vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
 
 const actor = { userId: "volunteer" };
 const form = (slug = "records-7") => {
@@ -43,14 +42,14 @@ describe.each([
 
 describe("how the one asking stands to a list", () => {
   it("is a visitor where signed out, with nothing asked of the list", async () => {
-    visitor.mockResolvedValue({ status: "signed-out" });
+    visitor.currentVisitor.mockResolvedValue({ status: "signed-out" });
     await expect(savingFor(["a-1"])).resolves.toEqual({ as: "visitor" });
     expect(services.placements.bookmarks.savedAmong).not.toHaveBeenCalled();
   });
 
   it("is a Volunteer with those of the list they saved", async () => {
     guard.actorWith.mockResolvedValue(actor);
-    visitor.mockResolvedValue({ status: "signed-in" });
+    visitor.currentVisitor.mockResolvedValue({ status: "signed-in" });
     services.placements.bookmarks.savedAmong.mockResolvedValue(["a-1"]);
     await expect(savingFor(["a-1", "b-2"])).resolves.toEqual({
       as: "volunteer",
@@ -59,7 +58,7 @@ describe("how the one asking stands to a list", () => {
   });
 
   it("is nothing for someone signed in who is no Volunteer", async () => {
-    visitor.mockResolvedValue({ status: "signed-in" });
+    visitor.currentVisitor.mockResolvedValue({ status: "signed-in" });
     await expect(savingFor(["a-1"])).resolves.toBeUndefined();
     expect(guard.actorWith).toHaveBeenCalledWith("volunteer");
     expect(services.placements.bookmarks.savedAmong).not.toHaveBeenCalled();

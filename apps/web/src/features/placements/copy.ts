@@ -117,7 +117,6 @@ export const placementsCopy = {
     fee: "Volunteer application and fees",
     apply: "Apply",
     save: "Save",
-    later: "[Applying opens when volunteer applications do.]",
     edit: "Edit draft",
     submit: "Submit to TravelKind",
     missing: "[These answers are needed before you can submit]",

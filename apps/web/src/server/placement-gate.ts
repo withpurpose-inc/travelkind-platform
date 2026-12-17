@@ -12,10 +12,17 @@ import { readPublished } from "./public-placement";
 const PAGE_REQUESTS = ["GET", "HEAD"];
 const PREFIX = `${routes.placements}/`;
 
-// The address a request names, if it is for one placement's page.
+// What may follow a placement's address: its own page, and those of applying.
+const BENEATH = [routes.placement, routes.placementApply, routes.placementApplyReview].map(
+  (route) => route.slice(routes.placement.length),
+);
+
+// The address a request names, if it is for one of a placement's pages.
 function addressOf(pathname: string): string | undefined {
-  const named = pathname.startsWith(PREFIX) ? pathname.slice(PREFIX.length) : "";
-  if (named === "" || named.includes("/")) return undefined;
+  const under = pathname.startsWith(PREFIX) ? pathname.slice(PREFIX.length) : "";
+  const [named, ...rest] = under.split("/");
+  const beneath = rest.map((part) => `/${part}`).join("");
+  if (named === "" || !BENEATH.includes(beneath)) return undefined;
   try {
     return decodeURIComponent(named);
   } catch {

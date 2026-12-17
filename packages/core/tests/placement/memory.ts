@@ -179,6 +179,9 @@ export function placements(...held: Organisation[]) {
         .flatMap((one) => submitted.find(({ id }) => id === one.publishedSubmissionId)!.images);
     },
     lockPublicImages,
+    async findSubmission(_, id) {
+      return submitted.find((one) => one.id === id);
+    },
     async submissionsOf(_, scope, placementId) {
       if (!find(scope, placementId)) return [];
       return submitted.filter((one) => one.placementId === placementId).reverse();

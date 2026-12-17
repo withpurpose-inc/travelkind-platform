@@ -10,6 +10,11 @@ import { migratedDatabase } from "../schema/migrated";
 const database = migratedDatabase();
 const placements = createPlacementRepository();
 
+const takeDown = (id: string) =>
+  database.write((session) =>
+    session.update(placement).set({ status: "archived" }).where(eq(placement.id, id)),
+  );
+
 describe("a live placement", () => {
   it("is found by its ID and by its address, with the submission that was approved", async () => {
     const made = await database.write((session) => addPublishedPlacement(session));
@@ -23,12 +28,7 @@ describe("a live placement", () => {
 
   it("is not found once it is taken down, or when it was never published", async () => {
     const made = await database.write((session) => addPublishedPlacement(session));
-    await database.write((session) =>
-      session
-        .update(placement)
-        .set({ status: "archived" })
-        .where(eq(placement.id, made.placement.id)),
-    );
+    await takeDown(made.placement.id);
     await expect(
       database.run((context) => placements.findLive(context, made.placement.id)),
     ).resolves.toBeUndefined();
@@ -37,5 +37,19 @@ describe("a live placement", () => {
         placements.findLive(context, "00000000-0000-4000-8000-000000000009"),
       ),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("one submission", () => {
+  it("is read by its ID, taken down or not, and is none for an ID that names no submission", async () => {
+    const made = await database.write((session) => addPublishedPlacement(session));
+    await takeDown(made.placement.id);
+    const read = (id: string) => database.run((context) => placements.findSubmission(context, id));
+    await expect(read(made.submission.id)).resolves.toMatchObject({
+      id: made.submission.id,
+      placementId: made.placement.id,
+      answers: made.submission.answers,
+    });
+    await expect(read("00000000-0000-4000-8000-000000000009")).resolves.toBeUndefined();
   });
 });

@@ -1,14 +1,13 @@
 // A visitor who wants to keep a placement signs up and comes back to it, then
 // saves and removes it, with or without scripts (docs/06, "Save a placement").
 import { NARROWEST } from "../../playwright.config";
-import { query } from "../../../../tools/test-database";
 import { placementsCopy } from "../../src/features/placements/copy";
 import { savedCopy } from "../../src/features/saved/copy";
-import { button, copy, emailField, expect, test } from "./account";
+import { button, expect, test } from "./account";
 import { drawnWell, sideways, violations } from "./fixtures";
-import { published } from "./placement-published-steps";
+import { signUpHere } from "./people";
+import { published, takeDown } from "./placement-published-steps";
 import { shot } from "./placement-steps";
-import { database } from "./shared-state";
 
 for (const scripts of [true, false]) {
   test.describe(`saving a placement, with scripts ${scripts ? "on" : "off"}`, () => {
@@ -23,14 +22,7 @@ for (const scripts of [true, false]) {
       const save = page.getByRole("link", { name: `${savedCopy.save}: ${title}` });
       await page.goto(`/placements/${slug}`);
       await save.click();
-      await expect(page).toHaveURL(/\/sign-up\?next=/);
-
-      const volunteer = mail.address();
-      const { name, submit } = copy.register.roles.volunteer;
-      await page.getByRole("radio", { name }).check();
-      await emailField(page).fill(volunteer);
-      await button(page, submit).click();
-      await person.enter(await mail.nextCode(volunteer));
+      await signUpHere({ page, person, mail });
       await expect(page).toHaveURL(new RegExp(`/placements/${slug}$`));
 
       const keep = button(page, `${savedCopy.save}: ${title}`);
@@ -59,7 +51,7 @@ for (const scripts of [true, false]) {
       if (scripts) await drawnWell(page);
 
       // Taken down, it says only that it is gone, and can still be removed.
-      await query(database(), `UPDATE placement SET status = 'archived' WHERE id = '${id}'`);
+      await takeDown(id);
       await page.reload();
       await expect(list.getByText(savedCopy.gone)).toBeVisible();
       await expect(list.getByText(title)).toHaveCount(0);

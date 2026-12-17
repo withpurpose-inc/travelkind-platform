@@ -49,6 +49,8 @@ describe("a request that is for no one placement's page", () => {
     ["/placements", "GET"],
     ["/placements/", "GET"],
     ["/placements/one/more", "GET"],
+    ["/placements/one/apply/more", "GET"],
+    ["/placements/one/review", "GET"],
     ["/host/placements/one", "GET"],
     ["/placementsx/one", "GET"],
     ["/placements/one", "POST"],
@@ -65,4 +67,17 @@ describe("a request when the placement cannot be read", () => {
     await expect(ask("/placements/one")).resolves.toBeUndefined();
     expect(report).toHaveBeenCalledWith(failure);
   });
+});
+
+describe("a request for the pages of applying to a placement", () => {
+  it.each(["/placements/one/apply", "/placements/one/apply/review"])(
+    "is turned away where the placement is not published, and let through where it is: %s",
+    async (path) => {
+      read.mockResolvedValue(undefined);
+      expect((await ask(path))?.headers.get("x-middleware-rewrite")).toBe(`${APP}/_not-found`);
+      read.mockResolvedValue({ placement: {} });
+      await expect(ask(path)).resolves.toBeUndefined();
+      expect(read).toHaveBeenLastCalledWith("one");
+    },
+  );
 });

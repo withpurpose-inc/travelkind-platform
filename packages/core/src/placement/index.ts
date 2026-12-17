@@ -20,7 +20,7 @@ export {
 } from "./state";
 export { mayDevelopPlacements, mayReadOwnPlacements, mayReviewPlacements } from "./policy";
 export { referenceOf, slugFor } from "./reference";
-export { placementForm } from "./form";
+export { applicantQuestionOf, placementForm } from "./form";
 export {
   CRITERIA_TEXT_MAX,
   criteriaOf,

@@ -103,6 +103,9 @@ export interface PlacementRepository {
   // Taken, until the transaction ends, by whatever changes which of an
   // organisation's images are public.
   lockPublicImages(context: TransactionContext, organisationId: string): Promise<void>;
+  // One submission by its ID, as it was sent: for what names the version it was
+  // made against. Whether the one asking may see it is the caller's to say.
+  findSubmission(context: TransactionContext, id: string): Promise<PlacementSubmission | undefined>;
   // The submissions of a placement within the scope, the latest first.
   submissionsOf(
     context: TransactionContext,

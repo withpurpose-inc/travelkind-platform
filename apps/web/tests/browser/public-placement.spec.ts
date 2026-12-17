@@ -1,6 +1,7 @@
 // Anyone reads a placement once TravelKind has approved it, and nothing else
 // (docs/06, "Public placement").
 import { NARROWEST } from "../../playwright.config";
+import { applyCopy } from "../../src/features/apply/copy";
 import { placementsCopy } from "../../src/features/placements/copy";
 import { savedCopy } from "../../src/features/saved/copy";
 import { expect, test } from "./account";
@@ -8,9 +9,9 @@ import { sideways, violations } from "./fixtures";
 import { ANSWERS, shot } from "./placement-steps";
 import { query } from "../../../../tools/test-database";
 import { database } from "./shared-state";
-import { published } from "./placement-published-steps";
+import { published, takeDown } from "./placement-published-steps";
 
-const { public: words, preview } = placementsCopy;
+const { public: words } = placementsCopy;
 
 // The browser tells of an answer that says there is no such page.
 test.use({ expected: [/status of 404/] });
@@ -35,8 +36,10 @@ for (const scripts of [true, false]) {
       // What was said of it in review is for TravelKind and the Host alone.
       await expect(page.getByText("Secret internal note.")).toHaveCount(0);
       await expect(page.getByText("Secret message to host.")).toHaveCount(0);
-      // Applying opens with applications; saving asks a visitor to sign up.
-      await expect(page.getByRole("button", { name: preview.apply })).toBeDisabled();
+      // Applying and saving each ask a visitor to sign up, and bring them back.
+      await expect(
+        page.getByRole("link", { name: applyCopy.control.apply, exact: true }),
+      ).toHaveAttribute("href", `/sign-up?next=%2Fplacements%2F${slug}%2Fapply`);
       await expect(page.getByRole("link", { name: `${savedCopy.save}: ${title}` })).toHaveAttribute(
         "href",
         `/sign-up?next=%2Fplacements%2F${slug}`,
@@ -89,7 +92,7 @@ test("is no page for what is not published: an address that is none, a draft's, 
   expect((await page.goto(`/placements/${slug}`))?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   // Taken down, the address answers no page, though the record is kept.
-  await query(database(), `UPDATE placement SET status = 'archived' WHERE id = '${id}'`);
+  await takeDown(id);
   expect((await page.goto(`/placements/${slug}`))?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "[Page not found]" })).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(0);

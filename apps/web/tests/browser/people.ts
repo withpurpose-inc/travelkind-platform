@@ -1,7 +1,8 @@
 // The people the browser tests of the areas begin with.
+import type { Page } from "@playwright/test";
 import type { Role } from "@travelkind/core";
 import { query } from "../../../../tools/test-database";
-import type { Fixtures } from "./account";
+import { button, copy, emailField, expect, type Fixtures } from "./account";
 
 export type Visitor = Pick<Fixtures, "person" | "mail">;
 
@@ -15,6 +16,17 @@ export async function join(
   await person.enter(await mail.nextCode(email));
   await person.signedIn(role);
   return email;
+}
+
+// Signs up on the sign-up page a visitor was sent to, so as to come back from it.
+export async function signUpHere({ page, person, mail }: Visitor & { page: Page }) {
+  await expect(page).toHaveURL(/\/sign-up\?next=/);
+  const email = mail.address();
+  const { name, submit } = copy.register.roles.volunteer;
+  await page.getByRole("radio", { name }).check();
+  await emailField(page).fill(email);
+  await button(page, submit).click();
+  await person.enter(await mail.nextCode(email));
 }
 
 // Gives a role that no page gives yet, and signs the person in again.

@@ -204,6 +204,8 @@ export function applications(options: Options = {}) {
 
   return {
     ...base,
+    // The placements', which `repository` here is not.
+    placementRepository: base.repository,
     repository,
     apply,
     decide,

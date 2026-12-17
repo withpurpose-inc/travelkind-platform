@@ -16,10 +16,10 @@ import { FaultMessage } from "@/ui/form/fault";
 import { PendingButton } from "@/ui/form/pending-button";
 import { useUnsaved } from "@/ui/form/use-unsaved";
 import { PageLink } from "@/ui/page-link";
-import { ACTION_STYLE } from "@/ui/action-style";
+import { ACTION_STYLE, SECONDARY_IN_ROW_STYLE } from "@/ui/action-style";
 import { formsCopy } from "./copy";
 import { fieldId, FIELD_INPUTS } from "./inputs";
-import { FORM_CONTROL, NOTHING_SAVED, type SectionAction } from "./state";
+import { FORM_CONTROL, NOTHING_SAVED, SENT_BY, type SectionAction } from "./state";
 
 type Props = Readonly<{
   section: Section;
@@ -33,6 +33,12 @@ type Props = Readonly<{
   action: SectionAction;
   // What a button says while the section is on its way.
   sendingLabel: string;
+  // What the button that saves says, where it is not the usual words.
+  saveLabel?: string;
+  // A second button, which saves and goes on. It is then the main one.
+  onward?: Readonly<{ label: string; sendingLabel: string }>;
+  // Sent back with the form as it was shown (FORM_CONTROL.asked).
+  asked?: string;
 }>;
 
 const problemId = (key: string) => `${fieldId(key)}-problem`;
@@ -52,9 +58,15 @@ export function SectionForm({
   recordVersion,
   action,
   sendingLabel,
+  saveLabel = formsCopy.save,
+  onward,
+  asked,
 }: Props) {
   const [state, send] = useActionState(action, NOTHING_SAVED);
-  const { unsaved, onChange } = useUnsaved(state, !state.problems && !state.stale);
+  const { unsaved, onChange } = useUnsaved(
+    state,
+    !state.problems && !state.stale && !state.refusal,
+  );
   const problems = state.problems ?? {};
   const wrong = section.fields.filter(({ key }) => Object.hasOwn(problems, key));
   const message = (problem: Problem | "required") => formsCopy.problems[problem];
@@ -65,7 +77,8 @@ export function SectionForm({
       {recordVersion !== undefined && (
         <input type="hidden" name={FORM_CONTROL.recordVersion} value={recordVersion} />
       )}
-      <FaultMessage>{state.stale && formsCopy.stale[state.stale]}</FaultMessage>
+      {asked !== undefined && <input type="hidden" name={FORM_CONTROL.asked} value={asked} />}
+      <FaultMessage>{state.stale ? formsCopy.stale[state.stale] : state.refusal}</FaultMessage>
       {wrong.length > 0 && (
         <div role="alert" className="mb-4 rounded-control border border-line-danger p-4">
           <p className="mb-2 text-note font-semibold text-danger">{formsCopy.summary}</p>
@@ -105,13 +118,35 @@ export function SectionForm({
       })}
       {unsaved && <p className="mb-4 text-note font-semibold">{formsCopy.unsaved}</p>}
       <DoneMessage>{!unsaved && state.saved && formsCopy.saved}</DoneMessage>
-      <PendingButton
-        arrow
-        pendingLabel={sendingLabel}
-        className={`${ACTION_STYLE} w-full text-left`}
-      >
-        {formsCopy.save}
-      </PendingButton>
+      {onward ? (
+        <div className="flex flex-wrap gap-3">
+          <PendingButton
+            name={FORM_CONTROL.next}
+            value={SENT_BY.save}
+            pendingLabel={sendingLabel}
+            className={`${SECONDARY_IN_ROW_STYLE} grow wide:grow-0`}
+          >
+            {saveLabel}
+          </PendingButton>
+          <PendingButton
+            arrow
+            name={FORM_CONTROL.next}
+            value={SENT_BY.onward}
+            pendingLabel={onward.sendingLabel}
+            className={`${ACTION_STYLE} grow text-left wide:grow-0`}
+          >
+            {onward.label}
+          </PendingButton>
+        </div>
+      ) : (
+        <PendingButton
+          arrow
+          pendingLabel={sendingLabel}
+          className={`${ACTION_STYLE} w-full text-left`}
+        >
+          {saveLabel}
+        </PendingButton>
+      )}
     </form>
   );
 }

@@ -13,6 +13,10 @@ const slugOf = async (id: string) =>
   (await query<{ slug: string }>(database(), `SELECT slug FROM placement WHERE id = '${id}'`))[0]
     .slug;
 
+// Archived, as a placement that was taken down is: its record is kept.
+export const takeDown = (id: string) =>
+  query(database(), `UPDATE placement SET status = 'archived' WHERE id = '${id}'`);
+
 // A placement approved by an Admin, who then leaves.
 export async function published(
   page: Parameters<typeof submittedForReview>[0],

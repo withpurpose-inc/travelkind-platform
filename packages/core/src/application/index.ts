@@ -12,6 +12,8 @@ export {
 export { mayApply, mayDecide, mayReadCandidates, mayReviewApplications } from "./policy";
 export { referenceOf as applicationReference } from "./reference";
 export { applicationForm } from "./form";
+export { applicationFormFor } from "./question";
+export { applicationStanding, type Standing } from "./standing";
 export type {
   AdminScope,
   ApplicationCounts,
@@ -23,6 +25,7 @@ export type {
 export type { ApplicationRefusal, Shown as ShownApplication } from "./change";
 export {
   applyToPlacements,
+  type ApplicationSubmission,
   type DiscardApplicationResult,
   type SaveApplicationResult,
   type StartResult,

@@ -1,5 +1,6 @@
 // A form's answers, section by section, each shown as its type shows it.
 import { askedForm, entryOf, type Answers, type Form } from "@travelkind/core";
+import type { ReactNode } from "react";
 import { DetailsList } from "@/ui/details-list";
 import { Card } from "@/ui/workspace/card";
 import { formsCopy } from "./copy";
@@ -10,9 +11,11 @@ type Props = Readonly<{
   answers: Answers;
   // The level of each section's heading, as a card takes it.
   level?: 2 | 3;
+  // What follows each answer, such as the way back to change it.
+  after?: (field: Readonly<{ key: string; label: string }>) => ReactNode;
 }>;
 
-export function FormReview({ form, answers, level }: Props) {
+export function FormReview({ form, answers, level, after }: Props) {
   return (
     <>
       {askedForm(form).sections.map(({ key, wording, fields }) => (
@@ -20,12 +23,20 @@ export function FormReview({ form, answers, level }: Props) {
           <DetailsList
             details={fields.map(({ key: field, type, wording: words, options }) => {
               const answer = entryOf(answers, field);
+              const shown =
+                answer === undefined
+                  ? formsCopy.notAnswered
+                  : FIELD_DISPLAYS[type](answer, options);
               return {
                 term: words.label,
-                value:
-                  answer === undefined
-                    ? formsCopy.notAnswered
-                    : FIELD_DISPLAYS[type](answer, options),
+                value: after ? (
+                  <>
+                    {shown}
+                    {after({ key: field, label: words.label })}
+                  </>
+                ) : (
+                  shown
+                ),
               };
             })}
           />

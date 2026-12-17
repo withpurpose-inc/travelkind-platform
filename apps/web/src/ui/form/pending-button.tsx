@@ -32,7 +32,9 @@ export function PendingButton({
   label,
   disabled = false,
 }: Props) {
-  const { pending } = useFormStatus();
+  const { pending: sending, data } = useFormStatus();
+  // Of several named buttons, only the one that sent the form says it is sending.
+  const pending = sending && (name === undefined || !data || data.get(name) === value);
   return (
     <button
       type="submit"
@@ -40,7 +42,7 @@ export function PendingButton({
       value={value}
       // On its way it is called by what it says, so that this is heard.
       aria-label={pending ? undefined : label}
-      disabled={pending || disabled}
+      disabled={sending || disabled}
       className={className}
     >
       <span className="inline-flex items-center gap-2">

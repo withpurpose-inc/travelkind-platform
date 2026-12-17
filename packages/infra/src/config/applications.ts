@@ -1,5 +1,6 @@
 // Core's use cases for applications, wired to the app's own database.
 import {
+  applicationStanding,
   applyToPlacements,
   commitToPlacements,
   decideOnApplications,
@@ -28,15 +29,18 @@ export function applicationUseCases({ transaction, maxActive }: Dependencies) {
   const applications = createApplicationRepository();
   const organisations = createOrganisationRepository();
   const audit = createAuditLog();
+  const placements = createPlacementRepository();
   const dependencies = { transaction, applications, audit };
   return {
     // The Volunteer's own: start, save, send and throw away.
     apply: applyToPlacements({
       ...dependencies,
       organisations,
-      placements: createPlacementRepository(),
+      placements,
       maxActive,
     }),
+    // Where a Volunteer stands with a placement, for its pages.
+    standing: applicationStanding({ ...dependencies, organisations, placements }),
     // The Volunteer's, once selected: commit, which quotes the fee asked then.
     ...commitToPlacements({
       ...dependencies,
