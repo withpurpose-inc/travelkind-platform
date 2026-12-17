@@ -132,8 +132,8 @@ describe("the dashboard's placements", () => {
     found([1, 2, 3, 4].map((number) => placed("draft", { id: `p${number}`, number })));
     const page = await dashboard();
     const stats = page.querySelector(`[aria-label="${placementsCopy.stats.label}"]`)!;
-    expect(texts(stats, "strong")).toEqual(["5", "3", "1"]);
-    expect(hrefs(stats, "a")).toEqual(Array(3).fill("/host/placements"));
+    expect(texts(stats, "strong")).toEqual(["5", "3", "1", "0"]);
+    expect(hrefs(stats, "a")).toEqual([...Array(3).fill("/host/placements"), "/host/applications"]);
     expect(texts(page, "li h3")).toEqual([
       "PLC-001 · Made-up placement",
       "PLC-002 · Made-up placement",

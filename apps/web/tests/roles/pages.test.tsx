@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { directoryCopy } from "@/features/directory/copy";
 import { wordingCopy } from "@/features/wording/copy";
+import { candidatesCopy } from "@/features/candidates/copy";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { feesCopy } from "@/features/fees/copy";
 import { taxonomyCopy } from "@/features/taxonomy/copy";
@@ -42,7 +43,9 @@ vi.mock("@/server/services", () => ({
       },
       notifications: async () => ({ items: [], page: 1, hasMore: false }),
     },
-    forms: { form: async (key: "organisation_details" | "placement") => currentForm(key) },
+    forms: {
+      form: async (key: "organisation_details" | "placement" | "application") => currentForm(key),
+    },
     wording: { editable: async () => ({ outcome: "listed", sections: [] }) },
     taxonomy: { list: async () => ({ outcome: "listed", terms: [] }) },
     placements: {
@@ -85,6 +88,23 @@ vi.mock("@/server/services", () => ({
         },
         submissions: [],
       }),
+    },
+    applications: {
+      read: {
+        countCandidates: async () => ({}),
+        candidateGroups: async () => [],
+        candidate: async () => ({
+          application: {
+            id: "o1",
+            version: 1,
+            number: 1,
+            status: "submitted",
+            answers: {},
+          },
+          placement: { id: "o1", number: 1, answers: {} },
+          mayDecide: false,
+        }),
+      },
     },
     fees: {
       current: async () => ({ outcome: "none" }),
@@ -129,6 +149,8 @@ const HEADINGS: Readonly<Record<string, string>> = {
   // Headed by the placement, which has no title yet.
   [routes.hostPlacementPreview]: placementsCopy.untitled,
   [routes.adminPlacement]: placementsCopy.untitled,
+  // Headed by the candidate, who has given no name yet.
+  [routes.hostApplication]: candidatesCopy.unnamed,
 };
 
 // What a page that is not the start of its area is titled.
@@ -137,6 +159,8 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.hostOrganisation]: organisationCopy.title,
   [routes.hostReview]: organisationCopy.review.title,
   [routes.hostSign]: conditionsCopy.sign.title,
+  [routes.hostApplications]: candidatesCopy.title,
+  [routes.hostApplication]: candidatesCopy.eyebrow,
   [routes.hostPlacements]: placementsCopy.title,
   [routes.hostPlacement]: placementsCopy.progress.title,
   [routes.hostPlacementEdit]: placementsCopy.editor.title,

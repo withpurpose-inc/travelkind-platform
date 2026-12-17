@@ -73,8 +73,7 @@ describe("who may decide, and when", () => {
   it("is refused until the Host's organisation is active", async () => {
     const app = applications();
     const id = await app.submittedOne();
-    const [organisationId, ours] = [...app.organisationsSaved.entries()][0];
-    app.organisationsSaved.set(organisationId, { ...ours, status: "ready_to_sign" });
+    app.deactivate();
     await expect(app.decide.select(HOST, app.shown(id), "Yes")).resolves.toEqual({
       outcome: "denied",
     });

@@ -13,6 +13,10 @@ const services = vi.hoisted(() => ({
     images: { list: vi.fn() },
   },
   forms: { form: vi.fn() },
+  // No one has applied: the candidates have tests of their own.
+  applications: {
+    read: { countCandidates: async () => ({}), candidateGroups: async () => [] },
+  },
 }));
 vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);
 vi.mock("@/server/services", () => ({ getServices: () => services }));

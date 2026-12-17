@@ -2,7 +2,7 @@
 // here to be saved. Pages are PageLink's.
 import type { ComponentProps } from "react";
 
-const HANDED_ON = ["otpauth:", "data:"];
+const HANDED_ON = ["otpauth:", "data:", "mailto:"];
 
 type Props = ComponentProps<"a"> & Readonly<{ href: string }>;
 

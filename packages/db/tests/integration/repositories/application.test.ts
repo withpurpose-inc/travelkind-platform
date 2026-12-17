@@ -151,6 +151,37 @@ describe("what each scope reaches", () => {
   });
 });
 
+describe("counting by placement", () => {
+  it("counts each placement's by status, within the scope and without drafts", async () => {
+    const { first, second, placement, ours, theirs } = await world();
+    const other = await database.write(async (session) => {
+      const made = await addPublishedPlacement(session);
+      const target = {
+        placementId: made.placement.id,
+        placementSubmissionId: made.submission.id,
+      };
+      await addApplication(session, { volunteerId: first, ...target, ...SENT, status: "selected" });
+      await addApplication(session, {
+        volunteerId: second,
+        ...target,
+        ...SENT,
+        status: "withdrawn",
+      });
+      return made.placement;
+    });
+    const byPlacement = <Tally extends { placementId: string }>(tallies: ReadonlyArray<Tally>) =>
+      [...tallies].sort((a, b) => a.placementId.localeCompare(b.placementId));
+    const tally = async (scope: ApplicationScope) =>
+      byPlacement(await database.run((context) => applications.countByPlacement(context, scope)));
+    const one = { placementId: placement.id, counts: { submitted: 1 } };
+    const two = { placementId: other.id, counts: { selected: 1, withdrawn: 1 } };
+    // The draft to the first placement is in neither the count nor the Host's.
+    await expect(tally(ADMIN)).resolves.toEqual(byPlacement<typeof one | typeof two>([one, two]));
+    await expect(tally(ours)).resolves.toEqual([one]);
+    await expect(tally(theirs)).resolves.toEqual([]);
+  });
+});
+
 describe("counting several statuses", () => {
   it("gives every status the scope reaches, with how many of each", async () => {
     const { first, sent } = await world();

@@ -16,9 +16,13 @@ const placements = vi.hoisted(() => ({
   countOwn: async () => ({}),
   listOwn: async () => ({ items: [], page: 1, hasMore: false }),
 }));
+// No one has applied: the candidates have tests of their own.
+const applications = vi.hoisted(() => ({
+  read: { countCandidates: async () => ({}), candidateGroups: async () => [] },
+}));
 vi.mock("@/server/guard", async () => (await import("../host-guard")).hostGuard);
 vi.mock("@/server/services", () => ({
-  getServices: () => ({ organisations: services, placements }),
+  getServices: () => ({ organisations: services, placements, applications }),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/host",
@@ -92,7 +96,7 @@ describe("the Host dashboard", () => {
       "/host",
       "/host/organisation",
       "/host/organisation/review",
-      ...(status === "active" ? ["/host/placements"] : []),
+      ...(status === "active" ? ["/host/placements", "/host/applications"] : []),
     ]);
     expect(texts(page, "dd")).toEqual(["Made-up Trust", "Elsewhere"]);
   });

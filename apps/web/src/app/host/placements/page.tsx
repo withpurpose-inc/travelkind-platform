@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { hostLinks } from "@/features/host/links";
 import { placementsCopy } from "@/features/placements/copy";
 import { CreatePlacement } from "@/features/placements/create-button";
 import { PlacementList } from "@/features/placements/placement-list";
+import { HostFrame } from "@/features/host/host-frame";
 import { totalsOf } from "@/features/placements/totals";
-import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { hostWorkspace } from "@/server/host-workspace";
@@ -13,8 +12,6 @@ import { getServices } from "@/server/services";
 import { Pager, pagesOf } from "@/ui/pager";
 import { EmptyState } from "@/ui/workspace/empty-state";
 import { PageHeader } from "@/ui/workspace/page-header";
-import { Workspace } from "@/ui/workspace/workspace";
-import { WorkspaceNav } from "@/ui/workspace/workspace-nav";
 import { createPlacement } from "./actions";
 
 // The title too is only for a Host: a refused visitor is otherwise sent it.
@@ -28,14 +25,14 @@ export default async function Placements({ searchParams }: PageProps<"/host/plac
   const actor = await requireRole("host_member", routes.hostPlacements);
   const asked = (await searchParams).page;
   const page = pageAsked(asked);
-  const { organisation, mayCreate, counts } = await hostWorkspace(actor);
+  const { organisation, mayCreate, counts, awaiting } = await hostWorkspace(actor);
   const found = organisation ? await getServices().placements.listOwn(actor, page) : undefined;
-  const links = hostLinks({
-    saved: !!organisation,
-    placements: counts && totalsOf(counts).total,
-  });
   return (
-    <Workspace nav={<WorkspaceNav label={AREAS.host_member.eyebrow} links={links} />}>
+    <HostFrame
+      saved={!!organisation}
+      placements={counts && totalsOf(counts).total}
+      awaiting={awaiting}
+    >
       <PageHeader
         eyebrow={placementsCopy.workspace}
         title={placementsCopy.title}
@@ -55,6 +52,6 @@ export default async function Placements({ searchParams }: PageProps<"/host/plac
           words={placementsCopy.pager}
         />
       )}
-    </Workspace>
+    </HostFrame>
   );
 }

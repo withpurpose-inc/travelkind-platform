@@ -139,7 +139,7 @@ describe("sending", () => {
     await expect(submit()).rejects.toThrow("redirected");
     expect(apply.submit.mock.lastCall![2]).toEqual({
       volunteer: `https://travelkind.test${AT}`,
-      host_member: "https://travelkind.test/host",
+      host_member: "https://travelkind.test/host/applications/app-1",
       admin: "https://travelkind.test/admin",
     });
   });

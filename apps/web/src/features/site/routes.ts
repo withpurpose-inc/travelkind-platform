@@ -36,6 +36,9 @@ export const routes = {
   // Applying to it, and looking the application over before it is sent.
   placementApply: "/placements/[slug]/apply",
   placementApplyReview: "/placements/[slug]/apply/review",
+  hostApplications: "/host/applications",
+  // One application, by the ID that stands for `[id]`.
+  hostApplication: "/host/applications/[id]",
   hostPlacements: "/host/placements",
   // One placement, by the ID that stands for `[id]`.
   hostPlacement: "/host/placements/[id]",
@@ -60,6 +63,11 @@ const bySlug = (route: string) => (slug: string) =>
 export const publicPlacementAt = bySlug(routes.placement);
 export const applyAt = bySlug(routes.placementApply);
 export const applyReviewAt = bySlug(routes.placementApplyReview);
+
+// An application to one of a Host's placements, and those to one placement.
+export const hostApplicationAt = withId(routes.hostApplication);
+export const hostApplicationsFor = (placementId: string) =>
+  `${routes.hostApplications}?placement=${encodeURIComponent(placementId)}`;
 
 // A placement's status, its editor and what a volunteer would see of it.
 export const placementAt = withId(routes.hostPlacement);

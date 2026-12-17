@@ -8,7 +8,7 @@ import type { ReviewIntent, ReviewState } from "@/features/placement-review/deci
 import { REVIEW_CONTROL } from "@/features/placement-review/decision-state";
 import { placementAt, publicPlacementAt, reviewAt } from "@/features/site/routes";
 import { absoluteUrl } from "./absolute-url";
-import { textOf } from "./form-text";
+import { intentOf, textOf } from "./form-text";
 import { requireRole } from "./guard";
 import { recordVersionOf } from "./section-submission";
 import { getServices } from "./services";
@@ -19,15 +19,10 @@ const WAYS = {
   approve: "approveAndPublish",
 } as const satisfies Record<ReviewIntent, string>;
 
-const intentOf = (form: FormData) => {
-  const asked = textOf(form, REVIEW_CONTROL.intent);
-  return (Object.keys(WAYS) as ReviewIntent[]).find((intent) => intent === asked);
-};
-
 export async function submitReview(id: string, form: FormData): Promise<ReviewState> {
   const actor = await requireRole("admin", reviewAt(id));
   const typed = { message: textOf(form, "message"), note: textOf(form, "note") };
-  const intent = intentOf(form);
+  const intent = intentOf(form, REVIEW_CONTROL.intent, WAYS);
   // Sent by nothing that is a button of the form: nothing is decided.
   if (!intent) return { typed };
   const { placements } = getServices();

@@ -11,6 +11,7 @@ export {
 } from "./state";
 export { mayApply, mayDecide, mayReadCandidates, mayReviewApplications } from "./policy";
 export { referenceOf as applicationReference } from "./reference";
+export { applicantNameOf } from "./applicant";
 export { applicationForm } from "./form";
 export { applicationFormFor } from "./question";
 export { applicationStanding, type Standing } from "./standing";
@@ -27,6 +28,7 @@ export type {
   ApplicationRepository,
   ApplicationScope,
   NewApplication,
+  PlacementTally,
 } from "./repository";
 export type { ApplicationRefusal, Shown as ShownApplication } from "./change";
 export {
@@ -41,11 +43,6 @@ export { commitToPlacements, type CommitResult } from "./commit";
 export { decideOnApplications, type DecideResult } from "./decide";
 export { respondToApplications, type RespondResult } from "./respond";
 export { supportNotes, type AddNoteResult } from "./note";
-export {
-  readApplications,
-  type Candidate,
-  type Contact,
-  type OwnApplication,
-  type ReviewedApplication,
-  type Which,
-} from "./read";
+export { readApplications, type OwnApplication, type ReviewedApplication } from "./read";
+export type { Candidate, CandidateGroup } from "./candidates";
+export type { Contact, Which } from "./reading";

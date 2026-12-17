@@ -16,11 +16,21 @@ export const instant = false;
 
 export default async function HostDashboard() {
   const actor = await requireRole("host_member", routes.host);
-  const { organisations, placements } = getServices();
-  const { organisation, counts } = await hostWorkspace(actor);
+  const { organisations, placements, applications } = getServices();
+  const { organisation, counts, awaiting } = await hostWorkspace(actor);
   const signature = organisation ? await organisations.signature(actor) : undefined;
   const latest = counts ? await placements.listOwn(actor, 1) : undefined;
   const developing =
     counts && latest ? { counts, latest: latest.items, create: createPlacement } : undefined;
-  return <HostOverview organisation={organisation} signature={signature} developing={developing} />;
+  // With no rows: the dashboard says how many, and leads to them.
+  const candidates =
+    awaiting === undefined ? [] : await applications.read.candidateGroups(actor, 0);
+  return (
+    <HostOverview
+      organisation={organisation}
+      signature={signature}
+      developing={developing}
+      candidates={candidates}
+    />
+  );
 }

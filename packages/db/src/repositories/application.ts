@@ -4,6 +4,7 @@
 import {
   StaleWriteError,
   type Application,
+  type ApplicationCounts,
   type ApplicationRepository,
   type ApplicationScope,
   type SupportNote,
@@ -104,6 +105,19 @@ export const createApplicationRepository = (): ApplicationRepository => ({
       .where(within(session, scope))
       .groupBy(application.status);
     return Object.fromEntries(rows.map(({ status, held }) => [status, held]));
+  },
+  async countByPlacement(context, scope) {
+    const session = sessionOf(context);
+    const rows = await session
+      .select({ placementId: application.placementId, status: application.status, held: count() })
+      .from(application)
+      .where(within(session, scope))
+      .groupBy(application.placementId, application.status);
+    const tallies = new Map<string, ApplicationCounts>();
+    for (const { placementId, status, held } of rows) {
+      tallies.set(placementId, { ...tallies.get(placementId), [status]: held });
+    }
+    return [...tallies].map(([placementId, counts]) => ({ placementId, counts }));
   },
   async update(context, read, { formVersion, ...change }) {
     const row = await updateVersioned(sessionOf(context), application, {

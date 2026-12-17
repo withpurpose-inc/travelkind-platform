@@ -1,15 +1,21 @@
-// A Host's dashboard, as the wireframe lays it out, of what the app holds so far.
-// Applications join it when they are built.
+// A Host's dashboard, as the wireframe lays it out.
 import {
   currentForm,
   entryOf,
   findingsFor,
   progressFor,
   type Agreement,
+  type CandidateGroup,
   type Organisation,
   type Placement,
   type PlacementCounts,
 } from "@travelkind/core";
+import {
+  CandidatesByPlacement,
+  WaitingCandidates,
+} from "@/features/candidates/dashboard-candidates";
+import { candidatesCopy } from "@/features/candidates/copy";
+import { waitingOf } from "@/features/candidates/totals";
 import { formsCopy } from "@/features/forms/copy";
 import { textOf } from "@/features/organisation/answer-text";
 import { AgreementDetails } from "@/features/organisation/agreement-details";
@@ -18,7 +24,6 @@ import { placementsCopy } from "@/features/placements/copy";
 import { CreatePlacement, type CreateAction } from "@/features/placements/create-button";
 import { totalsOf } from "@/features/placements/totals";
 import { OrganisationStatusBadge } from "@/features/organisation/status-badge";
-import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
 import { ActionLink } from "@/ui/action-link";
 import { DetailsList } from "@/ui/details-list";
@@ -33,11 +38,9 @@ import { Progress } from "@/ui/workspace/progress";
 import { RecordSection } from "@/ui/workspace/record-section";
 import { Stats } from "@/ui/workspace/stats";
 import { StatusBadge } from "@/ui/workspace/status-badge";
-import { Workspace } from "@/ui/workspace/workspace";
-import { WorkspaceNav } from "@/ui/workspace/workspace-nav";
 import { hostCopy, organisationCopy } from "./copy";
 import { HostJourney } from "./journey";
-import { hostLinks } from "./links";
+import { HostFrame } from "./host-frame";
 import { PlacementsSection } from "./placements-section";
 
 type Props = Readonly<{
@@ -49,6 +52,8 @@ type Props = Readonly<{
     latest: ReadonlyArray<Placement>;
     create: CreateAction;
   }>;
+  // The placements that have applications.
+  candidates?: ReadonlyArray<CandidateGroup>;
 }>;
 
 // The organisation's name and country, and how far its details have come.
@@ -101,7 +106,7 @@ function Header({ organisation }: Readonly<{ organisation?: Organisation }>) {
 }
 
 // The one thing to do next: the organisation's own steps, then placements.
-function NextAction({ organisation, developing }: Omit<Props, "signature">) {
+function NextAction({ organisation, developing }: Pick<Props, "organisation" | "developing">) {
   const eyebrow = hostCopy.nextAction;
   if (developing) {
     const control = <CreatePlacement action={developing.create} />;
@@ -114,18 +119,19 @@ function NextAction({ organisation, developing }: Omit<Props, "signature">) {
   return <ActionPanel eyebrow={eyebrow} title={title} body={body} action={{ href, label: link }} />;
 }
 
-export function HostOverview({ organisation, signature, developing }: Props) {
+export function HostOverview({ organisation, signature, developing, candidates = [] }: Props) {
   // An active Host is asked for what the form has come to require.
   const missing =
     organisation?.status === "active" &&
     findingsFor(currentForm("organisation_details"), organisation.details, "signing").length > 0;
   const { newlyRequired, journey, profile } = hostCopy;
   const totals = developing && totalsOf(developing.counts);
-  const links = hostLinks({ saved: !!organisation, placements: totals?.total });
+  const waiting = waitingOf(candidates).count;
   const { stats } = placementsCopy;
   return (
-    <Workspace nav={<WorkspaceNav label={AREAS.host_member.eyebrow} links={links} />}>
+    <HostFrame saved={!!organisation} placements={totals?.total} awaiting={developing && waiting}>
       <Header organisation={organisation} />
+      <WaitingCandidates groups={candidates} />
       <NextAction organisation={organisation} developing={developing} />
       {totals && totals.total > 0 && (
         <Stats
@@ -134,6 +140,7 @@ export function HostOverview({ organisation, signature, developing }: Props) {
             { label: stats.total, value: totals.total, href: routes.hostPlacements },
             { label: stats.awaiting, value: totals.awaiting, href: routes.hostPlacements },
             { label: stats.published, value: totals.published, href: routes.hostPlacements },
+            { label: candidatesCopy.stat, value: waiting, href: routes.hostApplications },
           ]}
         />
       )}
@@ -156,9 +163,10 @@ export function HostOverview({ organisation, signature, developing }: Props) {
         </RecordSection>
       )}
       <PlacementsSection latest={developing?.latest} />
+      <CandidatesByPlacement groups={candidates} />
       <RecordSection title={journey.title} note={journey.note}>
         <HostJourney active={organisation?.status === "active"} />
       </RecordSection>
-    </Workspace>
+    </HostFrame>
   );
 }

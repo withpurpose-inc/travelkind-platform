@@ -14,12 +14,17 @@ declare global {
 const mounted: Root[] = [];
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
-export async function render(node: ReactNode): Promise<HTMLElement> {
-  const container = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(container);
+export const render = async (node: ReactNode): Promise<HTMLElement> =>
+  (await renderAgain(node)).page;
+
+// The same, with the way to draw it again in place, as a page shown afresh is.
+export async function renderAgain(node: ReactNode) {
+  const page = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(page);
   mounted.push(root);
-  await act(async () => root.render(node));
-  return container;
+  const redraw = (next: ReactNode) => act(async () => root.render(next));
+  await redraw(node);
+  return { page, redraw };
 }
 
 export const click = (element: Element) =>

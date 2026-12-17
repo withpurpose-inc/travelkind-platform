@@ -69,6 +69,6 @@ export function applicationUseCases(given: Dependencies) {
       withdraw: made("responded", respond.withdraw),
     },
     notes: supportNotes(dependencies),
-    read: readApplications({ ...dependencies, organisations, users }),
+    read: readApplications({ ...dependencies, organisations, placements, users }),
   };
 }

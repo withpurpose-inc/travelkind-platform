@@ -11,7 +11,13 @@ import {
   type SectionFormState,
   type SubmitState,
 } from "@/features/forms/state";
-import { applyAt, applyReviewAt, publicPlacementAt, routes } from "@/features/site/routes";
+import {
+  applyAt,
+  applyReviewAt,
+  hostApplicationAt,
+  publicPlacementAt,
+  routes,
+} from "@/features/site/routes";
 import { absoluteUrl } from "./absolute-url";
 import { textOf } from "./form-text";
 import { requireRole } from "./guard";
@@ -64,11 +70,11 @@ export async function sendApplication(
   form: FormData,
 ): Promise<SubmitState<SendProblem>> {
   const actor = await asVolunteer(slug);
-  // Where each message of it leads: the Volunteer to the application, the Host
-  // and Admin to their own areas, which do not list applications yet.
+  // Where each message of it leads: the Volunteer and the Host to the
+  // application, and Admin to their own area, which does not list them yet.
   const result = await getServices().applications.apply.submit(actor, shownBy(id, form), {
     volunteer: absoluteUrl(applyAt(slug)),
-    host_member: absoluteUrl(routes.host),
+    host_member: absoluteUrl(hostApplicationAt(id)),
     admin: absoluteUrl(routes.admin),
   });
   if (result.outcome === "none" || result.outcome === "denied") notFound();

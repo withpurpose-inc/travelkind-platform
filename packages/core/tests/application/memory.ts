@@ -91,6 +91,16 @@ export function applications(options: Options = {}) {
     async countByStatus(_, scope): Promise<ApplicationCounts> {
       return countByStatus(saved, (one) => reaches(scope, one));
     },
+    async countByPlacement(_, scope) {
+      const reached = [...saved.values()].filter((one) => reaches(scope, one));
+      return [...new Set(reached.map((one) => one.placementId))].map((placementId) => ({
+        placementId,
+        counts: countByStatus(
+          saved,
+          (one) => reaches(scope, one) && one.placementId === placementId,
+        ),
+      }));
+    },
     async update(_, read, change) {
       return updateVersioned(saved, read, change, now);
     },
@@ -148,7 +158,12 @@ export function applications(options: Options = {}) {
     withdraw: (who: Actor | undefined, record: Shown) => responding.withdraw(who, record, LINKS),
   };
   const notesOn = supportNotes(dependencies);
-  const read = readApplications({ ...dependencies, organisations, users });
+  const read = readApplications({
+    ...dependencies,
+    organisations,
+    placements: base.repository,
+    users,
+  });
 
   const { current, shown } = shownOf(saved);
   const sent = (entries: Record<string, string>) => ({
@@ -216,8 +231,15 @@ export function applications(options: Options = {}) {
     return id;
   }
 
+  // Our organisation as it is before it may decide, or take anyone new.
+  function deactivate() {
+    const [organisationId, ours] = [...base.organisationsSaved.entries()][0];
+    base.organisationsSaved.set(organisationId, { ...ours, status: "ready_to_sign" });
+  }
+
   return {
     ...base,
+    deactivate,
     // The placements', which `repository` here is not.
     placementRepository: base.repository,
     repository,

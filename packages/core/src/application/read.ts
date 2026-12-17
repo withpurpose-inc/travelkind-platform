@@ -1,37 +1,17 @@
-// Reading applications, each as far as the person may (docs/04). A Host reads
-// what the Volunteer wrote from the moment it was sent, and the Volunteer's
-// contact details only once they are selected. Admin's notes come only here.
-import type { Actor, UserRepository } from "../identity";
-import {
-  isRecordId,
-  pageQuery,
-  readWithin,
-  toPage,
-  type Page,
-  type Transaction,
-  type TransactionContext,
-} from "../ports";
+// Reading applications, each as far as the person may (docs/04): a Volunteer
+// their own, and Admin all that were sent. What a Host reads is in candidates.ts.
+// Admin's notes come only here.
+import type { Actor } from "../identity";
+import type { TransactionContext } from "../ports";
+import { readCandidates } from "./candidates";
 import type { Application, SupportNote } from "./model";
-import { mayReadCandidates } from "./policy";
-import type { ApplicationCounts, ApplicationRepository } from "./repository";
-import { CONTACT_SHARED_STATUSES, type ApplicationStatus } from "./state";
-import { asAdmin, asHost, asVolunteer, type Organisations, type Within } from "./within";
+import { reading, type Contact, type Which } from "./reading";
+import { asAdmin, asVolunteer, type AdminWithin } from "./within";
 
-type Dependencies = Readonly<{
-  transaction: Transaction;
-  applications: ApplicationRepository;
-  organisations: Organisations;
-  users: Pick<UserRepository, "find">;
-}>;
-
-// How to reach the Volunteer.
-export type Contact = Readonly<{ email: string }>;
+type Dependencies = Parameters<typeof readCandidates>[0];
 
 // A Volunteer's own application.
 export type OwnApplication = Readonly<{ application: Application }>;
-
-// What a Host reads: the contact is there only from selection.
-export type Candidate = Readonly<{ application: Application; contact?: Contact }>;
 
 // What Admin reads: all of it, with the notes.
 export type ReviewedApplication = Readonly<{
@@ -40,78 +20,28 @@ export type ReviewedApplication = Readonly<{
   notes: ReadonlyArray<SupportNote>;
 }>;
 
-export type Which = Readonly<{ statuses?: ReadonlyArray<ApplicationStatus>; placementId?: string }>;
-
-type Role = "volunteer" | "host" | "admin";
-
-export function readApplications({
-  transaction,
-  applications,
-  organisations,
-  users,
-}: Dependencies) {
-  const asking = <Result>(
-    actor: Actor | undefined,
-    role: Role,
-    work: (context: TransactionContext, within: Within) => Promise<Result>,
-  ): Promise<Result | undefined> =>
-    readWithin(
-      transaction,
-      actor,
-      (context, who) =>
-        role === "volunteer"
-          ? asVolunteer(who)
-          : role === "admin"
-            ? asAdmin(who)
-            : asHost(organisations, context, who, mayReadCandidates),
-      work,
-    );
-
-  const contactOf = async (context: TransactionContext, { volunteerId }: Application) => {
-    const user = await users.find(context, volunteerId);
-    return user && { email: user.email };
-  };
-
-  const find = (context: TransactionContext, { scope }: Within, id: string) =>
-    isRecordId(id) ? applications.find(context, scope, id) : Promise.resolve(undefined);
-
-  const list = (actor: Actor | undefined, role: Role, page: number, which: Which = {}) =>
-    asking<Page<Application>>(actor, role, async (context, { scope }) => {
-      const rows = await applications.list(context, scope, { ...which, ...pageQuery(page) });
-      return toPage(rows, page);
-    });
-
-  const count = (actor: Actor | undefined, role: Role) =>
-    asking<ApplicationCounts>(actor, role, (context, { scope }) =>
-      applications.countByStatus(context, scope),
-    );
+export function readApplications(dependencies: Dependencies) {
+  const { applications } = dependencies;
+  const { asking, find, list, count, contactOf } = reading(dependencies);
+  const volunteer = (_: TransactionContext, actor: Actor) => asVolunteer(actor);
+  const admin = (_: TransactionContext, actor: Actor) => asAdmin(actor);
 
   return {
+    ...readCandidates(dependencies),
+
     own: (actor: Actor | undefined, id: string) =>
-      asking<OwnApplication | undefined>(actor, "volunteer", async (context, within) => {
+      asking<OwnApplication | undefined>(actor, volunteer, async (context, within) => {
         const application = await find(context, within, id);
         return application && { application };
       }),
     listOwn: (actor: Actor | undefined, page: number, which?: Which) =>
-      list(actor, "volunteer", page, which),
-    countOwn: (actor: Actor | undefined) => count(actor, "volunteer"),
-
-    candidate: (actor: Actor | undefined, id: string) =>
-      asking<Candidate | undefined>(actor, "host", async (context, within) => {
-        const application = await find(context, within, id);
-        if (!application) return undefined;
-        const shared = CONTACT_SHARED_STATUSES.includes(application.status);
-        return { application, contact: shared ? await contactOf(context, application) : undefined };
-      }),
-    listCandidates: (actor: Actor | undefined, page: number, which?: Which) =>
-      list(actor, "host", page, which),
-    countCandidates: (actor: Actor | undefined) => count(actor, "host"),
+      list(actor, volunteer, page, which),
+    countOwn: (actor: Actor | undefined) => count(actor, volunteer),
 
     forReview: (actor: Actor | undefined, id: string) =>
-      readWithin(
-        transaction,
+      asking<ReviewedApplication | undefined, AdminWithin>(
         actor,
-        (_, who) => asAdmin(who),
+        admin,
         async (context, within) => {
           const application = await find(context, within, id);
           if (!application) return undefined;
@@ -123,7 +53,7 @@ export function readApplications({
         },
       ),
     overview: (actor: Actor | undefined, page: number, which?: Which) =>
-      list(actor, "admin", page, which),
-    countOverview: (actor: Actor | undefined) => count(actor, "admin"),
+      list(actor, admin, page, which),
+    countOverview: (actor: Actor | undefined) => count(actor, admin),
   };
 }

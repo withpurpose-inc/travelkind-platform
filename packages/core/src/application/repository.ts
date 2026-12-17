@@ -8,6 +8,7 @@ import type { ApplicationStatus } from "./state";
 // sent, or all that were sent.
 export type ApplicationScope = Scope;
 export type AdminScope = Extract<Scope, { kind: "admin" }>;
+export type HostScope = Extract<Scope, { kind: "host" }>;
 
 export type ApplicationQuery = Readonly<{
   statuses?: ReadonlyArray<ApplicationStatus>;
@@ -17,6 +18,9 @@ export type ApplicationQuery = Readonly<{
 }>;
 
 export type ApplicationCounts = Partial<Record<ApplicationStatus, number>>;
+
+// The same, for each placement that has any within the scope.
+export type PlacementTally = Readonly<{ placementId: string; counts: ApplicationCounts }>;
 
 export type NewApplication = Pick<
   Application,
@@ -41,6 +45,10 @@ export interface ApplicationRepository {
   ): Promise<ReadonlyArray<Application>>;
   // How many of those within the scope are in each status that any is in.
   countByStatus(context: TransactionContext, scope: ApplicationScope): Promise<ApplicationCounts>;
+  countByPlacement(
+    context: TransactionContext,
+    scope: ApplicationScope,
+  ): Promise<ReadonlyArray<PlacementTally>>;
   // Refused as a stale write when the application changed after it was read.
   update(
     context: TransactionContext,

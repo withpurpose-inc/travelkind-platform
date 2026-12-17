@@ -3,13 +3,12 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
-import { formsCopy } from "@/features/forms/copy";
-import { fieldId, FIELD_INPUTS } from "@/features/forms/inputs";
+import { MessageBox } from "@/features/forms/message-box";
 import { FORM_CONTROL } from "@/features/forms/state";
 import { ACTION_STYLE, SECONDARY_STYLE } from "@/ui/action-style";
 import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage } from "@/ui/form/fault";
-import { PendingButton } from "@/ui/form/pending-button";
+import { IntentButtons } from "@/ui/form/intent-buttons";
 import { reviewCopy } from "./copy";
 import {
   NOT_REVIEWED,
@@ -43,36 +42,17 @@ function Audience({
   );
 }
 
-const problemId = (name: string) => `${fieldId(name)}-problem`;
-
 export function DecisionForm({ action, recordVersion, saved, sendingLabel }: Props) {
   const [state, send] = useActionState(action, NOT_REVIEWED);
   const problems = state.problems ?? {};
-  const box = (name: "note" | "message", label: string, hint: string) => {
-    const problem = problems[name];
-    return (
-      <>
-        {FIELD_INPUTS.long_text({
-          name,
-          label,
-          hint,
-          value: state.typed ? state.typed[name] : saved[name],
-          fault: problem ? problemId(name) : undefined,
-          required: false,
-        })}
-        {problem && <FaultMessage id={problemId(name)}>{formsCopy.problems[problem]}</FaultMessage>}
-      </>
-    );
-  };
-  const button = (intent: ReviewIntent, words: string, style: string) => (
-    <PendingButton
-      name={REVIEW_CONTROL.intent}
-      value={intent}
-      pendingLabel={sendingLabel}
-      className={`${style} justify-center`}
-    >
-      {words}
-    </PendingButton>
+  const box = (name: "note" | "message", label: string, hint: string) => (
+    <MessageBox
+      name={name}
+      label={label}
+      hint={hint}
+      value={state.typed ? state.typed[name] : saved[name]}
+      problem={problems[name]}
+    />
   );
   return (
     <form action={send} noValidate className="grid gap-5">
@@ -89,11 +69,15 @@ export function DecisionForm({ action, recordVersion, saved, sendingLabel }: Pro
         {box("message", review.message, review.messageHint)}
       </div>
       <DoneMessage>{state.saved && review.saved}</DoneMessage>
-      <div className="grid gap-3">
-        {button("approve", review.approve, ACTION_STYLE)}
-        {button("changes", review.requestChanges, SECONDARY_STYLE)}
-        {button("note", review.saveNote, SECONDARY_STYLE)}
-      </div>
+      <IntentButtons<ReviewIntent>
+        name={REVIEW_CONTROL.intent}
+        pendingLabel={sendingLabel}
+        choices={[
+          { intent: "approve", words: review.approve, look: ACTION_STYLE },
+          { intent: "changes", words: review.requestChanges, look: SECONDARY_STYLE },
+          { intent: "note", words: review.saveNote, look: SECONDARY_STYLE },
+        ]}
+      />
     </form>
   );
 }

@@ -16,3 +16,14 @@ export function choiceOf(form: FormData, name: string): string {
   const last = values.at(-1);
   return typeof last === "string" ? last : "";
 }
+
+// Which of a form's buttons sent it, by the value they share a name with: none
+// when it was sent by nothing that is a button of the form.
+export function intentOf<Intent extends string>(
+  form: FormData,
+  name: string,
+  intents: Readonly<Record<Intent, unknown>>,
+): Intent | undefined {
+  const asked = textOf(form, name);
+  return (Object.keys(intents) as Intent[]).find((intent) => intent === asked);
+}
