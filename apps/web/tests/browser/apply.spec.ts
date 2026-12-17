@@ -55,7 +55,7 @@ for (const scripts of [true, false]) {
 
       await page.goto(`/placements/${slug}`);
       await page.getByRole("link", { name: control.apply, exact: true }).click();
-      await signUpHere({ page, person, mail });
+      const volunteer = await signUpHere({ page, person, mail });
       await expect(page).toHaveURL(at);
 
       await expect(page.getByRole("heading", { name: explain.heading })).toBeVisible();
@@ -105,7 +105,7 @@ for (const scripts of [true, false]) {
 
       await expect(page).toHaveURL(at);
       await expect(page.getByRole("heading", { name: sent.heading })).toBeVisible();
-      await expect(page.getByText(/APP-\d{3,}/)).toBeVisible();
+      const reference = await page.getByText(/APP-\d{3,}/).textContent();
       await expect(page.getByRole("textbox")).toHaveCount(0);
       await check("apply-sent");
       await page.setViewportSize({ width: NARROWEST.width, height: 800 });
@@ -114,6 +114,17 @@ for (const scripts of [true, false]) {
 
       await page.goto(`/placements/${slug}`);
       await expect(page.getByRole("link", { name: control.view, exact: true })).toBeVisible();
+
+      // The email that confirms it leads back to the application, by its number.
+      const confirmed = await mail.nextText(volunteer);
+      const [number] = /APP-\d{3,}/.exec(reference!)!;
+      expect(confirmed).toContain(number);
+      expect(confirmed).not.toContain("Ten years of records work.");
+      // The stack is told no port of its own: the link's path is what it leads to.
+      const [link] = /https?:\/\/\S+/.exec(confirmed)!;
+      expect(new URL(link).pathname).toBe(`/placements/${slug}/apply`);
+      await page.goto(new URL(link).pathname);
+      await expect(page.getByRole("heading", { name: sent.heading })).toBeVisible();
     });
   });
 }

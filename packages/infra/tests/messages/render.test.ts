@@ -146,3 +146,32 @@ describe("a message that carries a link", () => {
     await expect(render(LINK, wording(LINK), data)).rejects.toThrow("has no link to carry");
   });
 });
+
+const APPLICATION = "application.not_selected";
+const SENT = { link: ADDRESS, reference: "APP-007" };
+
+describe("a message about a record", () => {
+  it("gives the number it is known by, and what was written to the person, apart and in order", async () => {
+    const message = "First thought\nsame paragraph\n\nSecond thought";
+    const { html, text } = await render(APPLICATION, wording(APPLICATION), { ...SENT, message });
+    expect(text).toContain("First thought\nsame paragraph\n\nSecond thought");
+    expect(text).toContain("[Reference]: APP-007");
+    const body = text.indexOf("The first paragraph.");
+    expect(body).toBeLessThan(text.indexOf("First thought"));
+    expect(text.indexOf("Second thought")).toBeLessThan(text.indexOf("APP-007"));
+    expect(html.match(/border-left:4px/g)).toHaveLength(1);
+  });
+
+  it("writes out what someone typed as text, never as markup", async () => {
+    const message = '<a href="https://evil.example">here</a>';
+    const { html } = await render(APPLICATION, wording(APPLICATION), { ...SENT, message });
+    expect(html).not.toContain('href="https://evil.example"');
+    expect(seen(html)).toContain("&lt;a href=");
+  });
+
+  it("has neither where there is none", async () => {
+    const { html, text } = await render(APPLICATION, wording(APPLICATION), { link: ADDRESS });
+    expect(text).not.toContain("[Reference]");
+    expect(html).not.toContain("border-left:4px");
+  });
+});

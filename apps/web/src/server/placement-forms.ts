@@ -12,6 +12,7 @@ import {
   reviewAt,
   routes,
 } from "@/features/site/routes";
+import { absoluteUrl } from "./absolute-url";
 import { requireRole } from "./guard";
 import { recordVersionOf, sectionAnswer, sectionSent } from "./section-submission";
 import { getServices } from "./services";
@@ -52,13 +53,12 @@ export async function startRevision(id: string, form: FormData): Promise<void> {
 // Host's status page and the Admin's area.
 export async function submitPlacement(id: string, form: FormData): Promise<SubmitState> {
   const actor = await requireRole("host_member", placementPreviewAt(id));
-  const { app, placements } = getServices();
-  const at = (route: string) => new URL(route, app.url).toString();
+  const { placements } = getServices();
   // A form that names no version was shown of none that exists.
   const shown = { id, recordVersion: recordVersionOf(form) ?? 0 };
   const result = await placements.submit(actor, shown, {
-    host_member: at(placementAt(id)),
-    admin: at(reviewAt(id)),
+    host_member: absoluteUrl(placementAt(id)),
+    admin: absoluteUrl(reviewAt(id)),
   });
   if (result.outcome === "none" || result.outcome === "denied") notFound();
   // Sent already, or no longer ready to be: the status page says where it is.

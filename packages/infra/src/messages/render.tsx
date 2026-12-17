@@ -6,6 +6,7 @@ import {
   emailBlockKeys,
   type ContentRepository,
   type Notification,
+  type NotificationDetails,
   type RenderMessage,
   type Transaction,
 } from "@travelkind/core";
@@ -47,7 +48,10 @@ export function createMessageRenderer({ transaction, content }: Dependencies): R
 
   return async (notification) => {
     const words = await wordsOf(notification.templateKey);
-    const email = <Email {...words} {...carried(notification)} />;
+    const { reference, message }: NotificationDetails = notification.data;
+    const email = (
+      <Email {...words} {...carried(notification)} reference={reference} message={message} />
+    );
     return {
       subject: words.subject,
       html: await render(email),

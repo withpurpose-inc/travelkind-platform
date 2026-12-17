@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import type { ConditionsState, SigningState } from "@/features/conditions/states";
 import { routes } from "@/features/site/routes";
+import { absoluteUrl } from "./absolute-url";
 import { textOf } from "./form-text";
 import { requireRole } from "./guard";
 import { getServices } from "./services";
@@ -35,7 +36,7 @@ export async function submitChoice(form: FormData): Promise<void> {
 export async function submitSigning(form: FormData): Promise<SigningState> {
   const actor = await requireRole("host_member", routes.hostSign);
   const signatoryName = textOf(form, "signatory");
-  const link = new URL(routes.host, getServices().app.url).toString();
+  const link = absoluteUrl(routes.host);
   const result = await getServices().organisations.sign(
     actor,
     {

@@ -11,7 +11,8 @@ import {
   type SectionFormState,
   type SubmitState,
 } from "@/features/forms/state";
-import { applyAt, applyReviewAt, publicPlacementAt } from "@/features/site/routes";
+import { applyAt, applyReviewAt, publicPlacementAt, routes } from "@/features/site/routes";
+import { absoluteUrl } from "./absolute-url";
 import { textOf } from "./form-text";
 import { requireRole } from "./guard";
 import { recordVersionOf, sectionAnswer, sectionSent } from "./section-submission";
@@ -63,7 +64,13 @@ export async function sendApplication(
   form: FormData,
 ): Promise<SubmitState<SendProblem>> {
   const actor = await asVolunteer(slug);
-  const result = await getServices().applications.apply.submit(actor, shownBy(id, form));
+  // Where each message of it leads: the Volunteer to the application, the Host
+  // and Admin to their own areas, which do not list applications yet.
+  const result = await getServices().applications.apply.submit(actor, shownBy(id, form), {
+    volunteer: absoluteUrl(applyAt(slug)),
+    host_member: absoluteUrl(routes.host),
+    admin: absoluteUrl(routes.admin),
+  });
   if (result.outcome === "none" || result.outcome === "denied") notFound();
   // Sent, now or before: the application's page says so.
   if (result.outcome === "submitted" || result.outcome === "locked") redirect(applyAt(slug));

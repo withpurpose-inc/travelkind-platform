@@ -5,9 +5,10 @@ export {
   NOTIFICATION_PURPOSES,
   type LoggedNotification,
   type Notification,
+  type NotificationDetails,
   type NotificationDraft,
 } from "./model";
-export { queueNotification } from "./queue";
+export { queueNotification, queueToUser } from "./queue";
 export { queueSignInMessage, type SignInMessage } from "./queue-sign-in";
 export type { DeliveryWatch, NotificationRepository } from "./repository";
 export {

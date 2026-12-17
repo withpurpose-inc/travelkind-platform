@@ -24,11 +24,14 @@ import { applicationFormFor, answersAnotherQuestion, questionAnswered } from "./
 import { recordApplication, recordDiscarded } from "./history";
 import type { Application } from "./model";
 import { ACTIVE_STATUSES } from "./state";
+import type { LinksTo, TellOfApplication } from "./tell";
 import { asVolunteer, isOwnPlacement, type Organisations } from "./within";
 
 type Dependencies = ChangeDependencies &
   Readonly<{
     organisations: Organisations;
+    // Told, inside the same transaction, that it was sent.
+    tell: TellOfApplication;
     placements: Pick<PlacementRepository, "findPublished" | "findLive" | "findSubmission">;
     // Left out, the app's own.
     form?: Form;
@@ -80,6 +83,7 @@ export type DiscardApplicationResult = Readonly<{ outcome: "discarded" }> | Appl
 
 export function applyToPlacements(dependencies: Dependencies) {
   const { transaction, applications, organisations, placements, audit, maxActive } = dependencies;
+  const { tell } = dependencies;
   const { form = applicationForm(), now = () => new Date() } = dependencies;
   const volunteer = {
     role: "volunteer" as const,
@@ -130,7 +134,7 @@ export function applyToPlacements(dependencies: Dependencies) {
         },
       }),
 
-    submit: (actor: Actor | undefined, shown: Shown) =>
+    submit: (actor: Actor | undefined, shown: Shown, links: LinksTo<"application.submitted">) =>
       changeApplication<Submitted>(dependencies, {
         ...volunteer,
         actor,
@@ -168,6 +172,7 @@ export function applyToPlacements(dependencies: Dependencies) {
             placementSubmissionId: live.submission.id,
             submittedAt: now(),
           });
+          await tell(context, { event: "application.submitted", application: sent, links });
           return { outcome: "submitted", application: sent };
         },
       }),

@@ -1,6 +1,7 @@
 // Who is told of a submission, and when (docs/05, `placement.submitted`).
 import { describe, expect, it, vi } from "vitest";
-import { tellSubmitted, type JobQueue, type TransactionContext, type User } from "../../src";
+import { tellSubmitted, type TransactionContext, type User } from "../../src";
+import { notingJobQueue } from "../ports/noting-job-queue";
 import { HOST, placements } from "./memory";
 
 const LINKS = { host_member: "https://app.test/host", admin: "https://app.test/admin" };
@@ -14,17 +15,17 @@ const person = (id: string): User => ({
 
 function telling(admins: User[], host?: User) {
   const add = vi.fn(async () => "n1" as string | undefined);
-  const jobs = { enqueue: vi.fn(async () => {}) } as unknown as JobQueue;
+  const { jobs, enqueue } = notingJobQueue();
   const users = { find: async () => host, holding: vi.fn(async () => admins) };
   const tell = tellSubmitted({ users, notifications: { add }, jobs });
   const run = () =>
     tell({} as TransactionContext, { submissionId: "s1", userId: "h1", links: LINKS });
-  return { run, add, jobs, users };
+  return { run, add, enqueue, users };
 }
 
 describe("telling of a submission", () => {
   it("informs the Host and asks every Admin to act, each with their own link", async () => {
-    const { run, add, jobs, users } = telling([person("a1"), person("a2")], person("h1"));
+    const { run, add, enqueue, users } = telling([person("a1"), person("a2")], person("h1"));
     await run();
     expect(users.holding).toHaveBeenCalledWith(expect.anything(), "admin");
     expect((add.mock.calls as unknown as [unknown, unknown][]).map(([, draft]) => draft)).toEqual(
@@ -45,7 +46,7 @@ describe("telling of a submission", () => {
         data: { link },
       })),
     );
-    expect(jobs.enqueue).toHaveBeenCalledTimes(3);
+    expect(enqueue).toHaveBeenCalledTimes(3);
   });
 
   it("still tells the Admins when the Host is gone", async () => {

@@ -167,6 +167,9 @@ export function createServices(
     // Applications: what Volunteers make, Hosts decide on and Admin reads.
     applications: applicationUseCases({
       transaction,
+      notifications,
+      jobs,
+      onJobQueued: () => afterResponse(runJobsSoon),
       maxActive: config.applications.maxActive,
     }),
     // The fee TravelKind asks of a Volunteer who commits: Admin sets it.

@@ -21,6 +21,7 @@ import {
   createOrganisationRepository,
   createUserRepository,
 } from "@travelkind/db";
+import { announcing } from "./announcing";
 
 type Dependencies = Readonly<{
   transaction: Transaction;
@@ -38,12 +39,8 @@ export function organisationUseCases({
 }: Dependencies) {
   const organisations = createOrganisationRepository();
   const agreements = createAgreementRepository();
-  const onCompleted = tellDetailsCompleted({
-    users: createUserRepository(),
-    notifications,
-    jobs,
-  });
   const users = createUserRepository();
+  const onCompleted = tellDetailsCompleted({ users, notifications, jobs });
   const audit = createAuditLog();
   const conditions = createConditionsRepository();
   const save = saveDetails({ transaction, organisations, audit, onCompleted });
@@ -55,17 +52,10 @@ export function organisationUseCases({
     audit,
     onSigned: tellActivated({ users, notifications, jobs }),
   });
+  const made = announcing(onMessageQueued);
   return {
-    async save(...given: Parameters<typeof save>) {
-      const result = await save(...given);
-      if (result.outcome === "saved") onMessageQueued();
-      return result;
-    },
-    async sign(...given: Parameters<typeof sign>) {
-      const result = await sign(...given);
-      if (result.outcome === "signed") onMessageQueued();
-      return result;
-    },
+    save: made("saved", save),
+    sign: made("signed", sign),
     ...signingRecords({ transaction, organisations, agreements, conditions }),
     conditions: manageConditions({ transaction, conditions, audit }),
     own: ownOrganisation({ transaction, organisations }),

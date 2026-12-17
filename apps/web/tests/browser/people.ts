@@ -27,6 +27,7 @@ export async function signUpHere({ page, person, mail }: Visitor & { page: Page 
   await emailField(page).fill(email);
   await button(page, submit).click();
   await person.enter(await mail.nextCode(email));
+  return email;
 }
 
 // Gives a role that no page gives yet, and signs the person in again.

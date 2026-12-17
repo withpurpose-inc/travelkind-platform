@@ -19,6 +19,7 @@ import {
   type Transaction,
 } from "@travelkind/core";
 import { createSharpImageProcessor } from "../adapters/images/sharp";
+import { announcing } from "./announcing";
 import {
   createAuditLog,
   createContentRepository,
@@ -81,16 +82,11 @@ export function placementUseCases(dependencies: Dependencies) {
       newId: randomUUID,
     },
   });
-  // Has the jobs a change saved run soon, when it was made.
-  const queued = <Result extends Readonly<{ outcome: string }>>(result: Result, made: string) => {
-    if (result.outcome === made) onJobQueued();
-    return result;
-  };
+  const made = announcing(onJobQueued);
   return {
     ...develop,
     images,
-    submit: async (...given: Parameters<typeof develop.submit>) =>
-      queued(await develop.submit(...given), "submitted"),
+    submit: made("submitted", develop.submit),
     ...readPlacements({ transaction, placements, organisations, media, storage }),
     // What a visitor finds, and searches by.
     discover: discoverPlacements({ transaction, placements, organisations }),
@@ -103,12 +99,9 @@ export function placementUseCases(dependencies: Dependencies) {
     }),
     review: {
       ...review,
-      requestChanges: async (...given: Parameters<typeof review.requestChanges>) =>
-        queued(await review.requestChanges(...given), "reviewed"),
-      approveAndPublish: async (...given: Parameters<typeof review.approveAndPublish>) =>
-        queued(await review.approveAndPublish(...given), "reviewed"),
-      archive: async (...given: Parameters<typeof review.archive>) =>
-        queued(await review.archive(...given), "reviewed"),
+      requestChanges: made("reviewed", review.requestChanges),
+      approveAndPublish: made("reviewed", review.approveAndPublish),
+      archive: made("reviewed", review.archive),
     },
     feeNote: volunteerFeeNote({ transaction, content: createContentRepository() }),
   };

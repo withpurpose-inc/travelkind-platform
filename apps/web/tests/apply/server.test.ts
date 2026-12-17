@@ -15,6 +15,7 @@ import { FORM_CONTROL, SENT_BY } from "@/features/forms/state";
 import { applyingFor } from "@/server/applying";
 
 const services = vi.hoisted(() => ({
+  app: { url: "https://travelkind.test" },
   applications: {
     apply: { start: vi.fn(), save: vi.fn(), submit: vi.fn(), discard: vi.fn() },
     standing: vi.fn(),
@@ -126,7 +127,21 @@ describe("sending", () => {
   it.each(["submitted", "locked"])("goes to the application's page: %s", async (outcome) => {
     apply.submit.mockResolvedValue({ outcome });
     await expect(submit()).rejects.toThrow(`redirected to ${AT}`);
-    expect(apply.submit).toHaveBeenCalledWith(actor, { id: "app-1", recordVersion: 4 });
+    expect(apply.submit).toHaveBeenCalledWith(
+      actor,
+      { id: "app-1", recordVersion: 4 },
+      expect.anything(),
+    );
+  });
+
+  it("says where each message of it leads: the Volunteer to the application", async () => {
+    apply.submit.mockResolvedValue({ outcome: "submitted" });
+    await expect(submit()).rejects.toThrow("redirected");
+    expect(apply.submit.mock.lastCall![2]).toEqual({
+      volunteer: `https://travelkind.test${AT}`,
+      host_member: "https://travelkind.test/host",
+      admin: "https://travelkind.test/admin",
+    });
   });
 
   it.each(["incomplete", "stale", "question_changed", "own_placement", "limit"])(
@@ -153,7 +168,7 @@ describe("sending", () => {
   it("treats a form that names no version as shown of none", async () => {
     apply.submit.mockResolvedValue({ outcome: "stale" });
     await submitApplication("records-7", "app-1", {}, sentForm({}));
-    expect(apply.submit).toHaveBeenCalledWith(actor, { id: "app-1", recordVersion: 0 });
+    expect(apply.submit.mock.lastCall![1]).toEqual({ id: "app-1", recordVersion: 0 });
   });
 });
 

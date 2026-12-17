@@ -8,28 +8,35 @@ import {
   type Shown,
 } from "./change";
 import type { Application } from "./model";
-import type { ApplicationAction } from "./state";
+import type { LinksTo, TellOfApplication } from "./tell";
 import { asVolunteer } from "./within";
 
 export type RespondResult =
   Readonly<{ outcome: "responded"; application: Application }> | ApplicationRefusal;
 
-export function respondToApplications(dependencies: ChangeDependencies) {
-  const { now = () => new Date() } = dependencies;
+const EVENTS = { decline: "application.declined", withdraw: "application.withdrawn" } as const;
+
+type Dependencies = ChangeDependencies &
+  Readonly<{
+    // Told, inside the same transaction, what the Volunteer answered.
+    tell: TellOfApplication;
+  }>;
+
+export function respondToApplications(dependencies: Dependencies) {
+  const { tell, now = () => new Date() } = dependencies;
   const answer =
-    (action: Extract<ApplicationAction, "decline" | "withdraw">) =>
-    (actor: Actor | undefined, shown: Shown) =>
+    <Action extends keyof typeof EVENTS>(action: Action) =>
+    (actor: Actor | undefined, shown: Shown, links: LinksTo<(typeof EVENTS)[Action]>) =>
       changeApplication<RespondResult>(dependencies, {
         role: "volunteer",
         within: (_, who) => asVolunteer(who),
         actor,
         shown,
         action,
-        async make({ write }) {
-          return {
-            outcome: "responded",
-            application: await write({ volunteerDecidedAt: now() }),
-          };
+        async make({ context, write }) {
+          const application = await write({ volunteerDecidedAt: now() });
+          await tell(context, { event: EVENTS[action], application, links });
+          return { outcome: "responded", application };
         },
       });
 

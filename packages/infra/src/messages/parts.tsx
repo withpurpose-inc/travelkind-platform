@@ -73,6 +73,18 @@ export const TEXT: CSSProperties = {
   color: BRAND["brand-body"],
 };
 
+const QUOTE: CSSProperties = {
+  margin: "0 0 16px",
+  padding: "14px 16px 0",
+  borderLeft: `4px solid ${BRAND["brand-border"]}`,
+  backgroundColor: BRAND["brand-surface"],
+};
+
+// What another person wrote, set apart from the app's own words.
+export const Quote = ({ children }: Readonly<{ children: ReactNode }>) => (
+  <Frame style={QUOTE}>{children}</Frame>
+);
+
 // The room after each digit, and so before the first as well, to keep them in the
 // middle. More would not fit the narrowest screen.
 const DIGIT_SPACING = "0.2em";

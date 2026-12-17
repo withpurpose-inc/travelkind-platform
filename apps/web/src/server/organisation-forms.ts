@@ -3,6 +3,7 @@
 import "server-only";
 import type { SectionFormState } from "@/features/forms/state";
 import { routes } from "@/features/site/routes";
+import { absoluteUrl } from "./absolute-url";
 import { requireRole } from "./guard";
 import { sectionAnswer, sectionSent } from "./section-submission";
 import { getServices } from "./services";
@@ -10,6 +11,6 @@ import { getServices } from "./services";
 export async function submitSection(form: FormData): Promise<SectionFormState> {
   const actor = await requireRole("host_member", routes.hostOrganisation);
   const sent = sectionSent(form);
-  const link = new URL(routes.hostReview, getServices().app.url).toString();
+  const link = absoluteUrl(routes.hostReview);
   return sectionAnswer(await getServices().organisations.save(actor, sent, link), sent);
 }

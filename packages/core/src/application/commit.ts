@@ -2,8 +2,7 @@
 // when the fee is quoted, from the setting that is current then: the quote and the
 // commitment are made together or not at all.
 import type { Actor } from "../identity";
-import type { FeeOffer, FeeQuote, FeeQuotes } from "../fee";
-import type { TransactionContext } from "../ports";
+import { isPayable, type FeeOffer, type FeeQuote, type FeeQuotes } from "../fee";
 import {
   changeApplication,
   type ApplicationRefusal,
@@ -11,17 +10,14 @@ import {
   type Shown,
 } from "./change";
 import type { Application } from "./model";
+import type { LinksTo, TellOfApplication } from "./tell";
 import { asVolunteer } from "./within";
 
 type Dependencies = ChangeDependencies &
   Readonly<{
     fees: FeeQuotes;
-    // Told, inside the same transaction, that the application is committed and
-    // what the Volunteer was quoted. Payment adds to what it does.
-    tellCommitted: (
-      context: TransactionContext,
-      committed: Readonly<{ application: Application; quote: FeeQuote }>,
-    ) => Promise<void>;
+    // Told, inside the same transaction, that the application is committed.
+    tell: TellOfApplication;
   }>;
 
 export type CommitResult =
@@ -33,9 +29,14 @@ export type CommitResult =
   | ApplicationRefusal;
 
 export function commitToPlacements(dependencies: Dependencies) {
-  const { fees, tellCommitted, now = () => new Date() } = dependencies;
+  const { fees, tell, now = () => new Date() } = dependencies;
   return {
-    commit: (actor: Actor | undefined, shown: Shown, shownFeeSettingId: string) =>
+    commit: (
+      actor: Actor | undefined,
+      shown: Shown,
+      shownFeeSettingId: string,
+      links: LinksTo<"application.committed">,
+    ) =>
       changeApplication<CommitResult>(dependencies, {
         role: "volunteer",
         within: (_, who) => asVolunteer(who),
@@ -52,7 +53,14 @@ export function commitToPlacements(dependencies: Dependencies) {
           if (issued.outcome === "none_set") return { outcome: "no_fee" };
           if (issued.outcome === "changed") return { outcome: "fee_changed", offer: issued.offer };
           const committed = await write({ volunteerDecidedAt: at });
-          await tellCommitted(context, { application: committed, quote: issued.quote });
+          // The Volunteer is asked to pay only what is due now; a fee due later
+          // has a notice of its own (M4), queued here.
+          const { volunteer, ...others } = links;
+          await tell(context, {
+            event: "application.committed",
+            application: committed,
+            links: isPayable(issued.quote, at) ? { ...others, volunteer } : others,
+          });
           return { outcome: "committed", application: committed, quote: issued.quote };
         },
       }),

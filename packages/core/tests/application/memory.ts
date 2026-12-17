@@ -14,12 +14,14 @@ import {
   type ApplicationCounts,
   type ApplicationRepository,
   type ApplicationScope,
+  type ShownApplication as Shown,
+  type Actor,
   type SupportNote,
-  type User,
 } from "../../src";
 import { feeRepository, setting } from "../fee/memory";
 import { countByStatus, shownOf, updateVersioned } from "../ports/versioned-memory";
 import { actor, ADMIN, HOST, idOf, OTHER_HOST, placements, VOLUNTEER } from "../placement/memory";
+import { LINKS, told } from "./told";
 
 export { actor, ADMIN, HOST, idOf, OTHER_HOST, VOLUNTEER };
 
@@ -108,31 +110,43 @@ export function applications(options: Options = {}) {
   };
 
   const { transaction, organisations, audit } = base;
-  const users = {
-    // Everyone has an address of their own.
-    find: async (_: unknown, id: string): Promise<User | undefined> => ({
-      id,
-      version: 1,
-      email: `${id}@example.test`,
-      createdAt: NOW,
-    }),
-  };
+  const messages = told(base.repository);
+  const { users, tell } = messages;
   const dependencies = { transaction, applications: repository, audit, now };
-  const apply = applyToPlacements({
+  const applying = applyToPlacements({
     ...dependencies,
     organisations,
     placements: base.repository,
+    tell,
     maxActive: options.maxActive,
   });
   const held = feeRepository(...(options.settings ?? [setting()]));
-  const told: Array<Parameters<Parameters<typeof commitToPlacements>[0]["tellCommitted"]>[1]> = [];
-  const commit = commitToPlacements({
+  const committing = commitToPlacements({
     ...dependencies,
     fees: feeQuotes({ fees: held.fees }),
-    tellCommitted: async (_, committed) => void told.push(committed),
+    tell,
   });
-  const decide = decideOnApplications({ ...dependencies, organisations });
-  const respond = respondToApplications(dependencies);
+  const deciding = decideOnApplications({ ...dependencies, organisations, tell });
+  const responding = respondToApplications({ ...dependencies, tell });
+  // Every message leads somewhere the web app names: here, the same for all.
+  const apply = {
+    ...applying,
+    submit: (who: Actor | undefined, record: Shown) => applying.submit(who, record, LINKS),
+  };
+  const commit = {
+    commit: (who: Actor | undefined, record: Shown, fee: string) =>
+      committing.commit(who, record, fee, LINKS),
+  };
+  const decide = {
+    select: (who: Actor | undefined, record: Shown, typed: string) =>
+      deciding.select(who, record, typed, LINKS),
+    notSelect: (who: Actor | undefined, record: Shown, typed: string) =>
+      deciding.notSelect(who, record, typed, LINKS),
+  };
+  const respond = {
+    decline: (who: Actor | undefined, record: Shown) => responding.decline(who, record, LINKS),
+    withdraw: (who: Actor | undefined, record: Shown) => responding.withdraw(who, record, LINKS),
+  };
   const notesOn = supportNotes(dependencies);
   const read = readApplications({ ...dependencies, organisations, users });
 
@@ -230,10 +244,13 @@ export function applications(options: Options = {}) {
     drafted,
     submittedOne,
     selectedOne,
-    // The fee setting a page would have shown, and the quotes made and told of.
+    // The fee setting a page would have shown, and the quotes made.
     feeSettingShown: () => held.saved.at(-1)!.id,
     fees: held,
-    told,
+    // What was told, and the jobs saved to send it.
+    messages: messages.messages,
+    messagesOf: messages.messagesOf,
+    queued: messages.enqueue,
     publishedPlacement,
     publishedSlug,
   };

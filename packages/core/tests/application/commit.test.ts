@@ -18,11 +18,8 @@ describe("committing", () => {
     });
     expect(app.current(id).status).toBe("committed");
     expect(app.fees.quotes).toHaveLength(1);
-    expect(app.told).toHaveLength(1);
-    expect(app.told[0]).toMatchObject({
-      application: { id, status: "committed" },
-      quote: { amountMinor: 12500 },
-    });
+    // Due at once: the Volunteer, the Host and each Admin are told.
+    expect(app.messagesOf("application.committed")).toHaveLength(4);
     expect(app.events.at(-1)).toMatchObject({
       action: "application.status_changed",
       actorRole: "volunteer",
@@ -87,7 +84,7 @@ describe("committing", () => {
     });
     expect(app.current(id).status).toBe("selected");
     expect(app.fees.quotes).toHaveLength(0);
-    expect(app.told).toHaveLength(0);
+    expect(app.messagesOf("application.committed")).toHaveLength(0);
     // Shown the new fee, they can commit to it.
     const again = await app.commit.commit(VOLUNTEER, app.shown(id), "f2");
     expect(again).toMatchObject({ outcome: "committed", quote: { amountMinor: 15000 } });
@@ -107,7 +104,7 @@ describe("committing", () => {
     });
     expect(app.current(id).status).toBe("selected");
     expect(app.fees.quotes).toHaveLength(0);
-    expect(app.told).toHaveLength(0);
+    expect(app.messagesOf("application.committed")).toHaveLength(0);
   });
 
   it("makes one quote when committed twice, the second being refused", async () => {
@@ -118,7 +115,7 @@ describe("committing", () => {
       outcome: "locked",
     });
     expect(app.fees.quotes).toHaveLength(1);
-    expect(app.told).toHaveLength(1);
+    expect(app.messagesOf("application.committed")).toHaveLength(4);
   });
 
   it("makes no quote when the Volunteer declines", async () => {

@@ -8,6 +8,10 @@ import {
   readApplications,
   respondToApplications,
   supportNotes,
+  tellOfApplication,
+  type JobQueue,
+  type NotificationRepository,
+  type Role,
   type Transaction,
 } from "@travelkind/core";
 import {
@@ -18,40 +22,53 @@ import {
   createPlacementRepository,
   createUserRepository,
 } from "@travelkind/db";
+import { announcing } from "./announcing";
 
 type Dependencies = Readonly<{
   transaction: Transaction;
+  notifications: NotificationRepository<Role>;
+  jobs: JobQueue;
+  // Told that a job is saved, so that it need not wait for the next run.
+  onJobQueued: () => void;
   // PROVISIONAL (O10): the most applications a Volunteer may have sent and open.
   maxActive?: number;
 }>;
 
-export function applicationUseCases({ transaction, maxActive }: Dependencies) {
+export function applicationUseCases(given: Dependencies) {
+  const { transaction, notifications, jobs, onJobQueued, maxActive } = given;
   const applications = createApplicationRepository();
   const organisations = createOrganisationRepository();
   const audit = createAuditLog();
   const placements = createPlacementRepository();
+  const users = createUserRepository();
+  const tell = tellOfApplication({ users, notifications, jobs, placements });
   const dependencies = { transaction, applications, audit };
+  const apply = applyToPlacements({ ...dependencies, organisations, placements, tell, maxActive });
+  const decide = decideOnApplications({ ...dependencies, organisations, tell });
+  const respond = respondToApplications({ ...dependencies, tell });
+  // The Volunteer's, once selected: commit, which quotes the fee asked then.
+  const { commit } = commitToPlacements({
+    ...dependencies,
+    fees: feeQuotes({ fees: createFeeRepository() }),
+    tell,
+  });
+  const made = announcing(onJobQueued);
   return {
     // The Volunteer's own: start, save, send and throw away.
-    apply: applyToPlacements({
-      ...dependencies,
-      organisations,
-      placements,
-      maxActive,
-    }),
+    apply: { ...apply, submit: made("submitted", apply.submit) },
     // Where a Volunteer stands with a placement, for its pages.
     standing: applicationStanding({ ...dependencies, organisations, placements }),
-    // The Volunteer's, once selected: commit, which quotes the fee asked then.
-    ...commitToPlacements({
-      ...dependencies,
-      fees: feeQuotes({ fees: createFeeRepository() }),
-      // The notices of a commitment are #126's, which replaces this.
-      tellCommitted: async () => undefined,
-    }),
+    commit: made("committed", commit),
     // The Host's: select, or not.
-    decide: decideOnApplications({ ...dependencies, organisations }),
-    respond: respondToApplications(dependencies),
+    decide: {
+      select: made("decided", decide.select),
+      notSelect: made("decided", decide.notSelect),
+    },
+    respond: {
+      decline: made("responded", respond.decline),
+      withdraw: made("responded", respond.withdraw),
+    },
     notes: supportNotes(dependencies),
-    read: readApplications({ ...dependencies, organisations, users: createUserRepository() }),
+    read: readApplications({ ...dependencies, organisations, users }),
   };
 }

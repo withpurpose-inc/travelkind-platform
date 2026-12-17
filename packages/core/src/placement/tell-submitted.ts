@@ -1,7 +1,7 @@
 // Telling the Host who submitted a placement, and every Admin, that it is
 // awaiting review (docs/05, `placement.submitted`).
 import type { Role, User, UserRepository } from "../identity";
-import { purposeFor, queueNotification, type NotificationRepository } from "../notification";
+import { queueToUser, type NotificationRepository } from "../notification";
 import type { JobQueue, TransactionContext } from "../ports";
 
 const EVENT = "placement.submitted";
@@ -24,15 +24,12 @@ export type Submitting = Readonly<{
 export function tellSubmitted({ users, notifications, jobs }: Dependencies) {
   return async (context: TransactionContext, { submissionId, userId, links }: Submitting) => {
     const send = (role: keyof SubmittedLinks, user: User) =>
-      queueNotification({ notifications, jobs }, context, {
-        eventType: EVENT,
-        templateKey: EVENT,
+      queueToUser({ notifications, jobs }, context, {
+        event: EVENT,
+        role,
+        to: user,
         // Once for each submission, so a resubmission is told of again.
         dedupeKey: `${EVENT}:${submissionId}:${role}:${user.id}`,
-        role,
-        purpose: purposeFor(EVENT, role),
-        recipientEmail: user.email,
-        recipientUserId: user.id,
         data: { link: links[role] },
       });
     const host = await users.find(context, userId);

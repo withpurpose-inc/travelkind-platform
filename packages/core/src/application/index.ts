@@ -14,6 +14,12 @@ export { referenceOf as applicationReference } from "./reference";
 export { applicationForm } from "./form";
 export { applicationFormFor } from "./question";
 export { applicationStanding, type Standing } from "./standing";
+export {
+  tellOfApplication,
+  type ApplicationEvent,
+  type LinksTo,
+  type TellOfApplication,
+} from "./tell";
 export type {
   AdminScope,
   ApplicationCounts,

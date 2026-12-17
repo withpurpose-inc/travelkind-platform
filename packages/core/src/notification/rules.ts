@@ -38,6 +38,32 @@ export const NOTIFICATION_RULES = {
   "placement.submitted": { to: { host_member: "information", admin: "action" }, carries: "link" },
   "placement.changes_requested": { to: { host_member: "action" }, carries: "link" },
   "placement.published": { to: { host_member: "information" }, carries: "link" },
+  "application.submitted": {
+    to: { volunteer: "information", host_member: "action", admin: "information" },
+    carries: "link",
+  },
+  "application.selected": {
+    to: { volunteer: "action", admin: "information" },
+    carries: "link",
+  },
+  "application.not_selected": {
+    to: { volunteer: "information", admin: "information" },
+    carries: "link",
+  },
+  // The Volunteer only where the fee is due at once: the caller leaves out their
+  // address otherwise.
+  "application.committed": {
+    to: { volunteer: "action", host_member: "information", admin: "information" },
+    carries: "link",
+  },
+  "application.declined": {
+    to: { host_member: "information", admin: "information" },
+    carries: "link",
+  },
+  "application.withdrawn": {
+    to: { host_member: "information", admin: "information" },
+    carries: "link",
+  },
   // An operator's check that mail is delivered (docs/02, ADR-08).
   "system.test_email": { to: { admin: "information" } },
 } as const satisfies Readonly<Record<string, Rule>>;

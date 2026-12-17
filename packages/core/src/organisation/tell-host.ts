@@ -1,7 +1,6 @@
 // Telling a Host of something that happened to their organisation (docs/05).
-import type { Role, UserRepository } from "../identity";
-import { purposeFor, queueNotification, type NotificationRepository } from "../notification";
-import type { Actor } from "../identity";
+import type { Actor, Role, UserRepository } from "../identity";
+import { queueToUser, type NotificationRepository } from "../notification";
 import type { JobQueue, TransactionContext } from "../ports";
 import type { Organisation } from "./model";
 
@@ -23,14 +22,11 @@ export function tellHost({ users, notifications, jobs }: Dependencies, event: Ev
   ): Promise<void> => {
     const user = await users.find(context, actor.userId);
     if (!user) return;
-    await queueNotification({ notifications, jobs }, context, {
-      eventType: event,
-      templateKey: event,
-      dedupeKey: `${event}:${organisation.id}`,
+    await queueToUser({ notifications, jobs }, context, {
+      event,
       role: "host_member",
-      purpose: purposeFor(event, "host_member"),
-      recipientEmail: user.email,
-      recipientUserId: user.id,
+      to: user,
+      dedupeKey: `${event}:${organisation.id}`,
       data: { link },
     });
   };

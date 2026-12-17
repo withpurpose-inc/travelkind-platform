@@ -6,6 +6,10 @@ export const NOTIFICATION_PURPOSES = ["action", "information"] as const;
 
 export type NotificationPurpose = (typeof NOTIFICATION_PURPOSES)[number];
 
+// What a message may say besides its template's words and what it carries: the
+// number a record is known by, and what one person wrote to another.
+export type NotificationDetails = Readonly<{ reference?: string; message?: string }>;
+
 // A message to save, for one recipient. The caller names the recipient's role:
 // roles belong to identity, which this feature does not import.
 export type NotificationDraft<Role extends string> = Readonly<{

@@ -31,6 +31,20 @@ const CATALOGUE: ReadonlyArray<[NotificationEvent, object, "code" | "link" | und
   ["placement.submitted", { host_member: "information", admin: "action" }, "link"],
   ["placement.changes_requested", { host_member: "action" }, "link"],
   ["placement.published", { host_member: "information" }, "link"],
+  [
+    "application.submitted",
+    { volunteer: "information", host_member: "action", admin: "information" },
+    "link",
+  ],
+  ["application.selected", { volunteer: "action", admin: "information" }, "link"],
+  ["application.not_selected", { volunteer: "information", admin: "information" }, "link"],
+  [
+    "application.committed",
+    { volunteer: "action", host_member: "information", admin: "information" },
+    "link",
+  ],
+  ["application.declined", { host_member: "information", admin: "information" }, "link"],
+  ["application.withdrawn", { host_member: "information", admin: "information" }, "link"],
   ["system.test_email", { admin: "information" }, undefined],
 ];
 

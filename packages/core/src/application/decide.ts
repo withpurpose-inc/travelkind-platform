@@ -10,10 +10,15 @@ import {
 } from "./change";
 import type { Application } from "./model";
 import { mayDecide } from "./policy";
-import type { ApplicationAction } from "./state";
+import type { LinksTo, TellOfApplication } from "./tell";
 import { asHost, type Organisations } from "./within";
 
-type Dependencies = ChangeDependencies & Readonly<{ organisations: Organisations }>;
+type Dependencies = ChangeDependencies &
+  Readonly<{
+    organisations: Organisations;
+    // Told, inside the same transaction, what was decided.
+    tell: TellOfApplication;
+  }>;
 
 export type DecideResult =
   | Readonly<{ outcome: "decided"; application: Application }>
@@ -23,13 +28,22 @@ export type DecideResult =
 
 const rules = FIELD_TYPE_RULES.long_text;
 
+const EVENTS = { select: "application.selected", not_select: "application.not_selected" } as const;
+
+type Decision = keyof typeof EVENTS;
+
 export function decideOnApplications(dependencies: Dependencies) {
-  const { organisations, now = () => new Date() } = dependencies;
+  const { organisations, tell, now = () => new Date() } = dependencies;
 
   // `typed` is what was in the box: an offer takes a message, and may go without.
   const decide =
-    (action: Extract<ApplicationAction, "select" | "not_select">) =>
-    (actor: Actor | undefined, shown: Shown, typed: string) => {
+    <Action extends Decision>(action: Action) =>
+    (
+      actor: Actor | undefined,
+      shown: Shown,
+      typed: string,
+      links: LinksTo<(typeof EVENTS)[Action]>,
+    ) => {
       const message = rules.read(typed);
       const text = typeof message === "string" ? message : undefined;
       const problem = text === undefined ? undefined : rules.problem(text);
@@ -44,9 +58,16 @@ export function decideOnApplications(dependencies: Dependencies) {
         actor,
         shown,
         action,
-        async make({ write }) {
+        async make({ context, write }) {
           if (findings.length > 0) return { outcome: "refused", findings };
           const application = await write({ decisionMessage: text, hostDecidedAt: now() });
+          await tell(context, {
+            event: EVENTS[action],
+            application,
+            links,
+            // A refusal is explained in the message; an offer is read in the app.
+            toVolunteer: action === "not_select" ? text : undefined,
+          });
           return { outcome: "decided", application };
         },
       });

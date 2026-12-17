@@ -1,7 +1,7 @@
 // Telling the Host who submitted a placement what TravelKind decided of it
 // (docs/05, `placement.changes_requested` and `placement.published`).
 import type { Role, UserRepository } from "../identity";
-import { purposeFor, queueNotification, type NotificationRepository } from "../notification";
+import { queueToUser, type NotificationRepository } from "../notification";
 import type { JobQueue, TransactionContext } from "../ports";
 
 type Dependencies = Readonly<{
@@ -26,15 +26,12 @@ const telling =
   async (context: TransactionContext, { submissionId, userId, link }: Decided) => {
     const host = await users.find(context, userId);
     if (!host) return;
-    await queueNotification({ notifications, jobs }, context, {
-      eventType: EVENT,
-      templateKey: EVENT,
+    await queueToUser({ notifications, jobs }, context, {
+      event: EVENT,
+      role: "host_member",
+      to: host,
       // Once for each submission, which is decided once.
       dedupeKey: `${EVENT}:${submissionId}`,
-      role: "host_member",
-      purpose: purposeFor(EVENT, "host_member"),
-      recipientEmail: host.email,
-      recipientUserId: host.id,
       data: { link },
     });
   };

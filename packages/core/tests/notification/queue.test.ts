@@ -1,6 +1,7 @@
 // A message and the job that sends it are saved together.
-import { describe, expect, it, vi } from "vitest";
-import { queueNotification, type JobQueue, type NotificationDraft } from "../../src";
+import { describe, expect, it } from "vitest";
+import { queueNotification, type NotificationDraft } from "../../src";
+import { notingJobQueue } from "../ports/noting-job-queue";
 import { inMemory } from "./memory";
 
 const DRAFT: NotificationDraft<string> = {
@@ -14,12 +15,7 @@ const DRAFT: NotificationDraft<string> = {
 
 function setUp() {
   const memory = inMemory();
-  const enqueue = vi.fn<JobQueue["enqueue"]>(async () => {});
-  const jobs: JobQueue = {
-    enqueue,
-    work: () => Promise.reject(new Error("not used")),
-    drain: () => Promise.reject(new Error("not used")),
-  };
+  const { jobs, enqueue } = notingJobQueue();
   return { ...memory, enqueue, dependencies: { ...memory, jobs } };
 }
 

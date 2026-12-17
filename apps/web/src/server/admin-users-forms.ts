@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { notFound } from "next/navigation";
 import type { InviteState } from "@/features/invitations/form-state";
 import { routes } from "@/features/site/routes";
+import { absoluteUrl } from "./absolute-url";
 import { textOf } from "./form-text";
 import { requireRole } from "./guard";
 import { getServices } from "./services";
@@ -14,7 +15,7 @@ import { getServices } from "./services";
 const actor = () => requireRole("admin", routes.adminUsers);
 
 // The address in the email that opens the page for accepting.
-const acceptLink = () => new URL(routes.acceptInvite, getServices().app.url).toString();
+const acceptLink = () => absoluteUrl(routes.acceptInvite);
 
 export async function submitInvitation(form: FormData): Promise<InviteState> {
   const email = textOf(form, "email");

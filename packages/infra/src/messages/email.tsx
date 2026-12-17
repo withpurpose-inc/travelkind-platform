@@ -1,6 +1,8 @@
-// How every email looks: the editable words, then what the message carries. All
-// of it is written out as text, never as markup (docs/02, ADR-06).
-import { Action, Code, Layout, TEXT } from "./parts";
+// How every email looks: the editable words, what was written to the person,
+// then what the message carries. All of it is written out as text, never as
+// markup (docs/02, ADR-06).
+import type { NotificationDetails } from "@travelkind/core";
+import { Action, Code, Layout, Quote, TEXT } from "./parts";
 
 type Props = Readonly<{
   subject: string;
@@ -9,10 +11,12 @@ type Props = Readonly<{
   code?: string;
   // An address in the app.
   link?: string;
-}>;
+}> &
+  NotificationDetails;
 
-// A marked placeholder: TravelKind writes the words.
+// Marked placeholders: TravelKind writes the words.
 const OPEN_LINK = "[Open TravelKind]";
+const REFERENCE = "[Reference]";
 
 const lines = (paragraph: string) =>
   paragraph.split("\n").flatMap((line, at) => (at === 0 ? [line] : [<br key={at} />, line]));
@@ -23,13 +27,22 @@ const paragraphs = (body: string) =>
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
 
-export const Email = ({ subject, body, code, link }: Props) => (
+const written = (text: string) =>
+  paragraphs(text).map((paragraph, at) => (
+    <p key={at} style={TEXT}>
+      {lines(paragraph)}
+    </p>
+  ));
+
+export const Email = ({ subject, body, message, reference, code, link }: Props) => (
   <Layout title={subject}>
-    {paragraphs(body).map((paragraph, at) => (
-      <p key={at} style={TEXT}>
-        {lines(paragraph)}
+    {written(body)}
+    {message && <Quote>{written(message)}</Quote>}
+    {reference && (
+      <p style={TEXT}>
+        {REFERENCE}: {reference}
       </p>
-    ))}
+    )}
     {code && <Code code={code} />}
     {link && <Action href={link} label={OPEN_LINK} />}
   </Layout>

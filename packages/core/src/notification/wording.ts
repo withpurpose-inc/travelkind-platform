@@ -15,6 +15,12 @@ const DESCRIPTIONS: Readonly<Record<NotificationEvent, string>> = {
   "placement.submitted": "the email after a placement is submitted for review",
   "placement.changes_requested": "the email that tells a Host what TravelKind asked to change",
   "placement.published": "the email that tells a Host that a placement is public",
+  "application.submitted": "the email after an application is sent",
+  "application.selected": "the email that tells a Volunteer they are selected",
+  "application.not_selected": "the email that tells a Volunteer they are not selected",
+  "application.committed": "the email after a Volunteer commits to a placement",
+  "application.declined": "the email after a Volunteer declines a place",
+  "application.withdrawn": "the email after a Volunteer withdraws an application",
   "system.test_email": "the operator's test email",
 };
 

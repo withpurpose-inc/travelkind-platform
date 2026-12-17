@@ -68,11 +68,17 @@ export function useServices() {
 
 // Acts through services of their own, on the same database, where no worker runs:
 // what the action queued is run only if the action asks for it.
-export async function whereRequestsRunJobs(act: (triggered: Services) => Promise<void>) {
-  const triggered = createServices(
-    loadConfig({ ...app.env, JOBS_MODE: "trigger", JOB_TRIGGER_SECRET: TRIGGER_SECRET }),
-    { report: () => {} },
-  );
+export async function whereRequestsRunJobs(
+  act: (triggered: Services) => Promise<void>,
+  settings: Readonly<Record<string, string>> = {},
+) {
+  const env = {
+    ...app.env,
+    JOBS_MODE: "trigger",
+    JOB_TRIGGER_SECRET: TRIGGER_SECRET,
+    ...settings,
+  };
+  const triggered = createServices(loadConfig(env), { report: () => {} });
   try {
     await act(triggered);
   } finally {

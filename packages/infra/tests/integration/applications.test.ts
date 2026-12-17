@@ -1,51 +1,22 @@
 // An application through the services as the app has them, from the first start
 // to the commitment and the fee quoted then (docs/03 §3).
-import { currentForm, type Actor } from "@travelkind/core";
-import { createDatabase, createUserRepository } from "@travelkind/db";
+import type { Actor } from "@travelkind/core";
 import { describe, expect, it } from "vitest";
-import { requiredAnswers } from "../../../../tools/required-answers";
 import {
-  SAID,
-  admin,
-  app,
-  current,
-  host,
-  otherHost,
-  rows,
-  services,
-  shown,
-  submitted,
-  useServices,
-} from "./placements-fixture";
+  APPLICATION_LINKS,
+  FEE,
+  addVolunteer,
+  applicationAnswers,
+  publishedSlug,
+  setFee,
+} from "./applications-fixture";
+import { admin, host, otherHost, rows, services, useServices } from "./placements-fixture";
 
 useServices();
 
-const form = currentForm("application");
-const answers = {
-  version: form.version,
-  sections: form.sections.map(({ key }) => key),
-  entries: requiredAnswers(form, "application_submission"),
-};
-const FEE = { amount: "100", currency: "GBP", days: "7", effectiveFrom: "" };
+const links = APPLICATION_LINKS;
 
-async function volunteer(name = "volunteer"): Promise<Actor> {
-  const database = createDatabase({ url: app.url, poolSize: 1 });
-  try {
-    return await database.transaction.run(async (context) => {
-      const user = await createUserRepository().add(context, { email: `${name}@example.test` });
-      return { userId: user!.id, roles: ["volunteer"], emailVerified: true };
-    });
-  } finally {
-    await database.close();
-  }
-}
-
-// A published placement, and the address it is applied to by.
-async function published() {
-  const id = await submitted();
-  await services.placements.review.approveAndPublish(admin, await shown(id), SAID);
-  return (await current(id)).placement.slug!;
-}
+const volunteer = (name = "volunteer") => addVolunteer(`${name}@example.test`);
 
 const proceed = async <Result extends { outcome: string }>(
   done: Promise<Result>,
@@ -64,11 +35,11 @@ async function selected(who: Actor, slug: string) {
     id,
     recordVersion: (await services.applications.read.own(who, id))!.application.version,
   });
-  await proceed(apply.save(who, await at(), answers), "saved");
-  await proceed(apply.submit(who, await at()), "submitted");
+  await proceed(apply.save(who, await at(), applicationAnswers()), "saved");
+  await proceed(apply.submit(who, await at(), links), "submitted");
   const asHost = await services.applications.read.candidate(host, id);
   await proceed(
-    decide.select(host, { id, recordVersion: asHost!.application.version }, "[Welcome]"),
+    decide.select(host, { id, recordVersion: asHost!.application.version }, "[Welcome]", links),
     "decided",
   );
   return { id, at };
@@ -76,29 +47,27 @@ async function selected(who: Actor, slug: string) {
 
 describe("an application through the services", () => {
   it("is applied to, sent, selected, and committed to with the fee asked then", async () => {
-    const slug = await published();
+    const slug = await publishedSlug();
     const who = await volunteer();
     const { id, at } = await selected(who, slug);
     const { applications, fees } = services;
 
     // Until an Admin has set a fee there is nothing to commit to.
-    await expect(applications.commit(who, await at(), "any")).resolves.toEqual({
+    await expect(applications.commit(who, await at(), "any", links)).resolves.toEqual({
       outcome: "no_fee",
     });
     expect(await rows("SELECT 1 FROM fee_quote")).toHaveLength(0);
 
-    await proceed(fees.set(admin, FEE), "set");
-    const current = await fees.current(admin);
-    const settingId = current.outcome === "current" ? current.setting.id : "";
+    const settingId = await setFee();
     // A different fee from the one shown is refused, and the new one given.
     await expect(
-      applications.commit(who, await at(), "00000000-0000-4000-8000-000000000001"),
+      applications.commit(who, await at(), "00000000-0000-4000-8000-000000000001", links),
     ).resolves.toMatchObject({
       outcome: "fee_changed",
       offer: { feeSettingId: settingId, amountMinor: 10000 },
     });
 
-    const done = await applications.commit(who, await at(), settingId);
+    const done = await applications.commit(who, await at(), settingId, links);
     expect(done).toMatchObject({
       outcome: "committed",
       application: { status: "committed" },
@@ -111,7 +80,7 @@ describe("an application through the services", () => {
       "SELECT amount_minor, currency FROM fee_quote",
     );
     expect(quote).toEqual([{ amount_minor: 10000, currency: "GBP" }]);
-    await expect(applications.commit(who, await at(), settingId)).resolves.toEqual({
+    await expect(applications.commit(who, await at(), settingId, links)).resolves.toEqual({
       outcome: "locked",
     });
     expect(await rows("SELECT 1 FROM fee_quote")).toHaveLength(1);
@@ -129,15 +98,13 @@ describe("an application through the services", () => {
   });
 
   it("is committed to together with its quote, or not at all", async () => {
-    const slug = await published();
+    const slug = await publishedSlug();
     const who = await volunteer();
     const { id, at } = await selected(who, slug);
-    await proceed(services.fees.set(admin, FEE), "set");
-    const setting = await services.fees.current(admin);
-    const settingId = setting.outcome === "current" ? setting.setting.id : "";
+    const settingId = await setFee();
     // The page the Volunteer holds is out of date: nothing is quoted from it.
     const stale = { id, recordVersion: (await at()).recordVersion - 1 };
-    await expect(services.applications.commit(who, stale, settingId)).resolves.toEqual({
+    await expect(services.applications.commit(who, stale, settingId, links)).resolves.toEqual({
       outcome: "stale",
     });
     expect(await rows("SELECT 1 FROM fee_quote")).toHaveLength(0);
@@ -147,7 +114,7 @@ describe("an application through the services", () => {
   });
 
   it("is read by the Volunteer who made it and the Host of the placement, and by no other", async () => {
-    const slug = await published();
+    const slug = await publishedSlug();
     const who = await volunteer();
     const other = await volunteer("stranger");
     const { id } = await selected(who, slug);
