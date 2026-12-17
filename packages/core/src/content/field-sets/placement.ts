@@ -2,7 +2,10 @@
 // volunteer reads them, their questions, guidance and what is required to submit
 // come from the wireframe (handoff placements/). The expertise areas are
 // TravelKind's to supply (docs/09, S04): Admin keeps that list, so it is not here.
+// The words of the Host's own question for applicants are theirs to supply too:
+// the wireframe has a question on its examples and nowhere to write one.
 // Images join with their upload. Changing anything here means raising the version.
+import { toBeSupplied } from "../../placeholder";
 import type { FormDefinition } from "../definition";
 import type { Choice } from "../field-types";
 import { fieldsFor, section } from "./builders";
@@ -25,7 +28,8 @@ export const PLACEMENT_IMAGE_SECTION = "organisation";
 export const PLACEMENT: FormDefinition = {
   key: "placement",
   // 2: the expertise areas come from the list Admin keeps, under a new key.
-  version: 2,
+  // 3: a Host may ask applicants one question of their own.
+  version: 3,
   sections: [
     section("overview", "Overview", "Give volunteers a clear summary of the opportunity.", [
       locked("title", "short_text", "Placement title"),
@@ -55,6 +59,13 @@ export const PLACEMENT: FormDefinition = {
         needed("essential_skills", "long_text", "Essential skills and experience"),
         shown("desirable_skills", "long_text", "Desirable skills and qualifications"),
         shown("languages", "short_text", "Relevant languages"),
+        // Optional. An application to the placement answers it (`placement_answer`
+        // of the application form), and everyone reads it beforehand.
+        shown(
+          "applicant_question",
+          "short_text",
+          toBeSupplied("Label", "the Host's question for applicants"),
+        ),
       ],
     ),
     section("commitment", "Commitment", "Explain timing, availability, preparation and handover.", [

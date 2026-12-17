@@ -97,6 +97,7 @@ export const ANSWERS = {
   ...requiredAnswers(currentForm("placement")),
   title: "Records and training",
   location: "Made-up town",
+  applicant_question: "What would you bring to our records?",
 };
 
 // An active Host with a placement that is ready to be submitted.

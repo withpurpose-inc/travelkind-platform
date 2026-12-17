@@ -5,7 +5,7 @@ import { placementsCopy } from "../../src/features/placements/copy";
 import { savedCopy } from "../../src/features/saved/copy";
 import { expect, test } from "./account";
 import { sideways, violations } from "./fixtures";
-import { shot } from "./placement-steps";
+import { ANSWERS, shot } from "./placement-steps";
 import { query } from "../../../../tools/test-database";
 import { database } from "./shared-state";
 import { published } from "./placement-published-steps";
@@ -30,6 +30,8 @@ for (const scripts of [true, false]) {
       await expect(page.getByText("Made-up Trust").first()).toBeVisible();
       await expect(page.getByText(words.published)).toBeVisible();
       await expect(page.getByText("Made-up host_need")).toBeVisible();
+      // The Host's own question is read before anyone applies.
+      await expect(page.getByText(ANSWERS.applicant_question)).toBeVisible();
       // What was said of it in review is for TravelKind and the Host alone.
       await expect(page.getByText("Secret internal note.")).toHaveCount(0);
       await expect(page.getByText("Secret message to host.")).toHaveCount(0);

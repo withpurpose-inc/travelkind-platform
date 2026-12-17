@@ -1,6 +1,6 @@
 // The placement form as docs/03 §4 and the wireframe set it out.
 import { describe, expect, it } from "vitest";
-import { currentForm, fieldsOf, findingsFor } from "../../src";
+import { currentForm, fieldsOf, findingsFor, saveSections } from "../../src";
 
 const placement = currentForm("placement");
 const fields = fieldsOf(placement);
@@ -22,7 +22,10 @@ describe("the placement form", () => {
         "need_and_contribution",
         "host_need:long_text volunteer_contribution:long_text intended_difference:long_text",
       ],
-      ["skills", "essential_skills:long_text desirable_skills:long_text languages:short_text"],
+      [
+        "skills",
+        "essential_skills:long_text desirable_skills:long_text languages:short_text applicant_question:short_text",
+      ],
       ["commitment", "timing:short_text duration:short_text handover:long_text"],
       [
         "practical_arrangements",
@@ -63,6 +66,28 @@ describe("the placement form", () => {
       "location",
       "delivery_mode",
     ]);
+  });
+
+  it("lets a Host ask applicants one question of a single line, or none", () => {
+    const save = (applicant_question: string) =>
+      saveSections(
+        placement,
+        { answers: { applicant_question: "Before?" } },
+        { version: placement.version, sections: ["skills"], entries: { applicant_question } },
+      );
+    expect(save("  What would you bring? ")).toEqual({
+      outcome: "saved",
+      answers: { applicant_question: "What would you bring?" },
+    });
+    expect(save("")).toEqual({ outcome: "saved", answers: {} });
+    expect(save("One?\nAnd two?")).toEqual({
+      outcome: "refused",
+      findings: [{ key: "applicant_question", problem: "not_one_line" }],
+    });
+    expect(save("?".repeat(201))).toEqual({
+      outcome: "refused",
+      findings: [{ key: "applicant_question", problem: "too_long" }],
+    });
   });
 
   it("shows every answer on the public page", () => {

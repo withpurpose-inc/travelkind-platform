@@ -16,7 +16,7 @@ function fingerprint(text: string) {
 // changing a form, raise its version, then record both here.
 const PUBLISHED: Readonly<Record<FormKey, readonly [number, string]>> = {
   organisation_details: [1, "f1c51ddf"],
-  placement: [2, "8f1e2645"],
+  placement: [3, "39eb1229"],
   application: [1, "8bf8c9e3"],
 };
 
