@@ -17,17 +17,15 @@ import {
   hostApplicationAt,
   publicPlacementAt,
   routes,
+  volunteerApplicationAt,
 } from "@/features/site/routes";
 import { absoluteUrl } from "./absolute-url";
 import { textOf } from "./form-text";
 import { requireRole } from "./guard";
-import { recordVersionOf, sectionAnswer, sectionSent } from "./section-submission";
+import { sectionAnswer, sectionSent, shownBy } from "./section-submission";
 import { getServices } from "./services";
 
 const asVolunteer = (slug: string) => requireRole("volunteer", applyAt(slug));
-
-// A form that names no version was shown of none that exists.
-const shownBy = (id: string, form: FormData) => ({ id, recordVersion: recordVersionOf(form) ?? 0 });
 
 // Past the explanation. However it went, the page shown afresh says where they
 // stand: with a draft, or turned away.
@@ -73,7 +71,7 @@ export async function sendApplication(
   // Where each message of it leads: the Volunteer and the Host to the
   // application, and Admin to their own area, which does not list them yet.
   const result = await getServices().applications.apply.submit(actor, shownBy(id, form), {
-    volunteer: absoluteUrl(applyAt(slug)),
+    volunteer: absoluteUrl(volunteerApplicationAt(id)),
     host_member: absoluteUrl(hostApplicationAt(id)),
     admin: absoluteUrl(routes.admin),
   });

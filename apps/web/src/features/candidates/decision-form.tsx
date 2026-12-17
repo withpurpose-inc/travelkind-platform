@@ -35,7 +35,7 @@ export function DecisionForm({ action, open, recordVersion, sendingLabel }: Prop
   const unsaved = state.stale && decision.stale[state.stale];
   if (!open) {
     return unsaved ? (
-      <div className={PADDED_PANEL}>
+      <div className={`[&>[role=alert]]:mb-0 ${PADDED_PANEL}`}>
         <FaultMessage>{unsaved}</FaultMessage>
       </div>
     ) : null;

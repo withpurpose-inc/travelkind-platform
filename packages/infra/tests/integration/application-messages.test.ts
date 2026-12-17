@@ -29,7 +29,7 @@ async function drafted() {
   const { id } = started.application;
   const at = async () => ({
     id,
-    recordVersion: (await services.applications.read.own(who, id))!.application.version,
+    recordVersion: (await services.applications.read.mine(who, id))!.application.version,
   });
   await services.applications.apply.save(
     who,

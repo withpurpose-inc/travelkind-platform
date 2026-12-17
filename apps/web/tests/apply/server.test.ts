@@ -138,7 +138,7 @@ describe("sending", () => {
     apply.submit.mockResolvedValue({ outcome: "submitted" });
     await expect(submit()).rejects.toThrow("redirected");
     expect(apply.submit.mock.lastCall![2]).toEqual({
-      volunteer: `https://travelkind.test${AT}`,
+      volunteer: "https://travelkind.test/volunteer/applications/app-1",
       host_member: "https://travelkind.test/host/applications/app-1",
       admin: "https://travelkind.test/admin",
     });

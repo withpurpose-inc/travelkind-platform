@@ -14,7 +14,7 @@ vi.mock("@/server/services", () => ({ getServices: () => services }));
 const { decide } = services.applications;
 const actor = { userId: "host" };
 const LINKS = {
-  volunteer: "https://travelkind.test/volunteer",
+  volunteer: "https://travelkind.test/volunteer/applications/a1",
   admin: "https://travelkind.test/admin",
 };
 const send = (fields: Record<string, string> = {}) =>

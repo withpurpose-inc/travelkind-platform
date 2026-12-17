@@ -3,7 +3,7 @@ import type { Placement } from "@travelkind/core";
 import { placementsCopy } from "@/features/placements/copy";
 import { PlacementList } from "@/features/placements/placement-list";
 import { routes } from "@/features/site/routes";
-import { PageLink } from "@/ui/page-link";
+import { MoreLink } from "@/ui/workspace/more-link";
 import { EmptyState } from "@/ui/workspace/empty-state";
 import { RecordSection } from "@/ui/workspace/record-section";
 import { hostCopy } from "./copy";
@@ -23,13 +23,7 @@ export function PlacementsSection({ latest }: Props) {
       {latest && latest.length > 0 ? (
         <>
           <PlacementList placements={latest.slice(0, LATEST_SHOWN)} />
-          <PageLink
-            href={routes.hostPlacements}
-            prefetch={false}
-            className="tap-target mt-3 text-note text-link underline"
-          >
-            {placementsCopy.all}
-          </PageLink>
+          <MoreLink href={routes.hostPlacements}>{placementsCopy.all}</MoreLink>
         </>
       ) : (
         <EmptyState>

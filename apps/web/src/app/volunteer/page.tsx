@@ -6,6 +6,7 @@ import { VolunteerOverview } from "@/features/volunteer/overview";
 import { hasRole, requireRole } from "@/server/guard";
 import { pageAsked } from "@/server/search-params";
 import { getServices } from "@/server/services";
+import { volunteerWorkspace } from "@/server/volunteer-workspace";
 
 // The title too is only for a Volunteer: a refused visitor is otherwise sent it.
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,14 +19,28 @@ export default async function VolunteerDashboard({ searchParams }: PageProps<"/v
   const actor = await requireRole("volunteer", routes.volunteer);
   const { page } = await searchParams;
   const asked = pageAsked(page);
-  const { placements, forms } = getServices();
+  const { placements, forms, applications } = getServices();
   const form = await forms.form("placement");
-  const [list, saved] = await Promise.all([
+  const { saved, counts } = await volunteerWorkspace(actor);
+  const [list, latest, waiting] = await Promise.all([
     placements.bookmarks.list(actor, asked, form),
-    placements.bookmarks.count(actor),
+    applications.read.myApplications(actor, 1),
+    // The latest that waits on them: it may be older than the latest changed.
+    counts.selected
+      ? applications.read.myApplications(actor, 1, { statuses: ["selected"] })
+      : undefined,
   ]);
-  if (!list || saved === undefined) notFound();
+  if (!list || !latest) notFound();
   // Past the end, as after removing the last of a page.
   if (asked > 1 && list.items.length === 0) redirect(routes.volunteer);
-  return <VolunteerOverview form={form} list={list} saved={saved} />;
+  return (
+    <VolunteerOverview
+      form={form}
+      list={list}
+      saved={saved}
+      counts={counts}
+      latest={latest.items}
+      selected={waiting?.items[0]}
+    />
+  );
 }

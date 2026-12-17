@@ -12,7 +12,12 @@ export const volunteerCopy = {
     body: "Browse placements and add relevant skills, experience and availability when you apply.",
     action: "Find placements",
   },
-  applications: { title: "My applications", none: "[Applications come next.]" },
+  offer: {
+    title: (placement: string) => `[You have been selected for ${placement}]`,
+    body: "[Look over the placement and the fee, then decide whether to go ahead.]",
+    action: "[Review your offer]",
+  },
+  stats: { label: "[Your numbers]", saved: "Saved placements", applications: "Applications" },
   journey: {
     title: "From interest to placement",
     stages: [

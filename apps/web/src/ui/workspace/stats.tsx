@@ -6,6 +6,7 @@ type Stat = Readonly<{ label: string; value: number; href: string }>;
 
 // Side by side as far as they fit: written out whole, so that the stylesheet has them.
 const COLUMNS: Readonly<Record<number, string>> = {
+  2: "roomy:grid-cols-2",
   3: "roomy:grid-cols-3",
   4: "roomy:grid-cols-4",
 };

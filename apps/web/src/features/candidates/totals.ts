@@ -1,8 +1,5 @@
-// What the numbers of applications add up to.
-import type { ApplicationCounts, CandidateGroup } from "@travelkind/core";
-
-export const totalOf = (counts: ApplicationCounts) =>
-  Object.values(counts).reduce((sum, held) => sum + held, 0);
+// What waits on a Host.
+import type { CandidateGroup } from "@travelkind/core";
 
 // How many wait on the Host, and across how many of their placements.
 export function waitingOf(groups: ReadonlyArray<CandidateGroup>) {

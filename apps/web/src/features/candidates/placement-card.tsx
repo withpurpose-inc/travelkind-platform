@@ -1,10 +1,10 @@
 // One placement's applications: how many there are and wait, and the ones shown.
 import type { ApplicationCounts, Placement } from "@travelkind/core";
 import type { ReactNode } from "react";
+import { totalOf } from "@/features/applications/totals";
 import { headingOf } from "@/features/placements/names";
 import { Card } from "@/ui/workspace/card";
 import { candidatesCopy } from "./copy";
-import { totalOf } from "./totals";
 
 type Props = Readonly<{
   placement: Placement;

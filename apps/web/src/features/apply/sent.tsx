@@ -2,7 +2,7 @@
 // to go now.
 import { applicationReference, type Application, type Form } from "@travelkind/core";
 import { FormReview } from "@/features/forms/form-review";
-import { routes } from "@/features/site/routes";
+import { routes, volunteerApplicationAt } from "@/features/site/routes";
 import { ACTION_STYLE, SECONDARY_IN_ROW_STYLE } from "@/ui/action-style";
 import { formatDay } from "@/ui/day";
 import { PageLink } from "@/ui/page-link";
@@ -33,7 +33,14 @@ export function Sent({ form, application }: Props) {
       </section>
       <FormReview form={form} answers={answers} level={3} />
       <div className="flex flex-wrap gap-3">
-        <PageLink href={routes.volunteer} prefetch={false} className={ACTION_STYLE}>
+        <PageLink
+          href={volunteerApplicationAt(application.id)}
+          prefetch={false}
+          className={ACTION_STYLE}
+        >
+          {sent.view}
+        </PageLink>
+        <PageLink href={routes.volunteer} prefetch={false} className={SECONDARY_IN_ROW_STYLE}>
           {sent.dashboard}
         </PageLink>
         <PageLink href={routes.placements} className={SECONDARY_IN_ROW_STYLE}>

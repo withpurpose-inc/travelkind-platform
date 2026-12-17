@@ -2,6 +2,7 @@
 // when the fee is quoted, from the setting that is current then: the quote and the
 // commitment are made together or not at all.
 import type { Actor } from "../identity";
+import type { PlacementRepository } from "../placement";
 import { isPayable, type FeeOffer, type FeeQuote, type FeeQuotes } from "../fee";
 import {
   changeApplication,
@@ -16,12 +17,15 @@ import { asVolunteer } from "./within";
 type Dependencies = ChangeDependencies &
   Readonly<{
     fees: FeeQuotes;
+    placements: Pick<PlacementRepository, "findLive">;
     // Told, inside the same transaction, that the application is committed.
     tell: TellOfApplication;
   }>;
 
 export type CommitResult =
   | Readonly<{ outcome: "committed"; application: Application; quote: FeeQuote }>
+  // The placement is no longer published: there is nothing to go ahead with.
+  | Readonly<{ outcome: "unavailable" }>
   // No fee has taken effect yet, so there is nothing to commit to.
   | Readonly<{ outcome: "no_fee" }>
   // The fee is not the one the Volunteer was shown, which is given: they look again.
@@ -29,7 +33,7 @@ export type CommitResult =
   | ApplicationRefusal;
 
 export function commitToPlacements(dependencies: Dependencies) {
-  const { fees, tell, now = () => new Date() } = dependencies;
+  const { fees, placements, tell, now = () => new Date() } = dependencies;
   return {
     commit: (
       actor: Actor | undefined,
@@ -44,6 +48,8 @@ export function commitToPlacements(dependencies: Dependencies) {
         shown,
         action: "commit",
         async make({ context, application, write }) {
+          const live = await placements.findLive(context, application.placementId);
+          if (!live) return { outcome: "unavailable" };
           const at = now();
           const issued = await fees.issue(context, {
             applicationId: application.id,

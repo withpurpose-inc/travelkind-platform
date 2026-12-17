@@ -3,6 +3,13 @@ import { StepMark, type MarkState } from "./step-mark";
 
 export type Step = Readonly<{ title: string; state: MarkState }>;
 
+// Those titles as stages, standing at one of them: what is before it is done.
+export const stepsAt = (titles: ReadonlyArray<string>, now: number): Step[] =>
+  titles.map((title, at) => ({
+    title,
+    state: at < now ? "done" : at === now ? "current" : "upcoming",
+  }));
+
 type Props = Readonly<{
   steps: ReadonlyArray<Step>;
   // Read out after a stage that is behind, which sight is shown by its mark.

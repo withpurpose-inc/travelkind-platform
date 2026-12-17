@@ -1,16 +1,34 @@
 // Admin setting the Volunteer fee (docs/03 §3, docs/12 §9): the overview warns
 // until one has taken effect, and the page keeps every setting.
+import { query } from "../../../../tools/test-database";
 import { feesCopy } from "../../src/features/fees/copy";
+import { myApplicationsCopy } from "../../src/features/my-applications/copy";
 import { emptySettingsPage, enrolledAdmin } from "./admin";
-import { expect, test } from "./account";
-import { violations } from "./fixtures";
-import { emptied, runAlone } from "./shared-state";
+import { button, expect, test } from "./account";
+import { offered, onShow, signIn } from "./application-steps";
+import { drawnWell, violations } from "./fixtures";
+import { shot } from "./placement-steps";
+import { database, emptied, runAlone } from "./shared-state";
 
 const { admin } = feesCopy;
+const { answer, fee, status } = myApplicationsCopy;
 
 // Every setting is kept for good, so the tests' own are removed past the guard.
 runAlone("the fee settings");
-test.afterEach(() => emptied("fee_setting", "fee_setting_append_only"));
+// Quotes first: each cites the setting it was made from.
+test.afterEach(async () => {
+  await emptied("fee_quote", "fee_quote_append_only");
+  await emptied("fee_setting", "fee_setting_append_only");
+});
+
+// A fee set as though by an Admin, without the pages that set one.
+const setFee = (amountMinor: number, days: number) =>
+  query(
+    database(),
+    `INSERT INTO fee_setting
+       (amount_minor, currency, days_after_commitment, effective_from, created_by)
+     SELECT ${amountMinor}, 'GBP', ${days}, now(), id FROM "user" LIMIT 1`,
+  );
 
 test("Admin sets the fee, sees it current, and schedules a later one", async ({
   page,
@@ -71,3 +89,46 @@ test("Admin is told what to correct, and nothing is saved", async ({ page, mail,
   expect(await violations(page)).toEqual([]);
   await expect(page.getByRole("row")).toHaveCount(0);
 });
+
+for (const scripts of [true, false]) {
+  test.describe(`committing, with scripts ${scripts ? "on" : "off"}`, () => {
+    test.use({ javaScriptEnabled: scripts });
+
+    test("commits to the fee as it now is, and keeps that quote", async ({
+      page,
+      mail,
+      person,
+    }, info) => {
+      const visitor = { person, mail };
+      const { volunteer, at } = await offered(page, visitor);
+      await signIn(visitor, volunteer, "volunteer");
+      await page.goto(at);
+      await expect(onShow(page, fee.none)).toBeVisible();
+      await expect(button(page, answer.commit)).toHaveCount(0);
+
+      await setFee(12500, 14);
+      await page.reload();
+      await expect(onShow(page, "£125.00")).toBeVisible();
+      await expect(onShow(page, fee.after(14))).toBeVisible();
+      await shot(page, info, "volunteer-offer");
+      if (scripts) await drawnWell(page);
+
+      // The fee is changed while the page is open: nothing is committed to.
+      await setFee(14000, 14);
+      await button(page, answer.commit).click();
+      await expect(onShow(page, answer.problems.fee_changed)).toBeVisible();
+      await expect(onShow(page, "£140.00")).toBeVisible();
+
+      await button(page, answer.commit).click();
+      await expect(onShow(page, status.statuses.committed)).toBeVisible();
+      await expect(button(page, answer.commit)).toHaveCount(0);
+      await setFee(9900, 0);
+      await page.reload();
+      await expect(onShow(page, "£140.00")).toBeVisible();
+      await expect(onShow(page, fee.notYet)).toBeVisible();
+      await expect(page.getByText("£99.00")).toHaveCount(0);
+      await shot(page, info, "volunteer-committed");
+      if (scripts) expect(await violations(page)).toEqual([]);
+    });
+  });
+}

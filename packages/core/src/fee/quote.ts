@@ -32,6 +32,14 @@ export type Issued =
 
 export function feeQuotes({ fees }: Readonly<{ fees: FeeRepository }>) {
   return {
+    // What would be quoted to one who committed at that moment.
+    async offered(context: TransactionContext, at: Date): Promise<FeeOffer | undefined> {
+      const current = await fees.current(context, at);
+      return current && offerOf(current);
+    },
+    // What an application was quoted, if it has been.
+    quoted: (context: TransactionContext, applicationId: string) =>
+      fees.quoteOf(context, applicationId),
     // Quotes the fee that was shown, if it is still the one asked.
     async issue(
       context: TransactionContext,

@@ -122,9 +122,9 @@ for (const scripts of [true, false]) {
       expect(confirmed).not.toContain("Ten years of records work.");
       // The stack is told no port of its own: the link's path is what it leads to.
       const [link] = /https?:\/\/\S+/.exec(confirmed)!;
-      expect(new URL(link).pathname).toBe(`/placements/${slug}/apply`);
+      expect(new URL(link).pathname).toMatch(/^\/volunteer\/applications\/[0-9a-f-]{36}$/);
       await page.goto(new URL(link).pathname);
-      await expect(page.getByRole("heading", { name: sent.heading })).toBeVisible();
+      await expect(page.getByText(number)).toBeVisible();
     });
   });
 }

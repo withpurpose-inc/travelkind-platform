@@ -30,6 +30,13 @@ const versionOf = (form: FormData, name: string): number | undefined => {
 // The version of the record a form was drawn from, if it names one.
 export const recordVersionOf = (form: FormData) => versionOf(form, FORM_CONTROL.recordVersion);
 
+// Which record a form was drawn from. One that names no version was shown of none
+// that exists.
+export const shownBy = (id: string, form: FormData) => ({
+  id,
+  recordVersion: recordVersionOf(form) ?? 0,
+});
+
 export const sectionSent = (form: FormData): RecordSubmission => ({
   // A form that names no version is of none that exists.
   version: versionOf(form, FORM_CONTROL.formVersion) ?? 0,

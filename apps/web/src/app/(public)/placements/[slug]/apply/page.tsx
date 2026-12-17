@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { ApplyFrame } from "@/features/apply/apply-frame";
 import { applyCopy } from "@/features/apply/copy";
 import { Editor } from "@/features/apply/editor";
 import { Explanation } from "@/features/apply/explanation";
 import { Sent } from "@/features/apply/sent";
-import { applyAt } from "@/features/site/routes";
+import { applyAt, volunteerApplicationAt } from "@/features/site/routes";
 import { applyPage } from "@/server/apply-page";
 
 export const metadata: Metadata = { title: applyCopy.title };
@@ -31,7 +32,11 @@ export default async function Apply({ params }: PageProps<"/placements/[slug]/ap
       </ApplyFrame>
     );
   }
-  if (application.status !== "draft") {
+  // Once the Host has answered, or they have, the application's own page says it.
+  if (application.status !== "draft" && application.status !== "submitted") {
+    redirect(volunteerApplicationAt(application.id));
+  }
+  if (application.status === "submitted") {
     return (
       <ApplyFrame {...frame} step="sent">
         <Sent form={form} application={application} />

@@ -3,12 +3,15 @@
 import { currentForm } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import VolunteerDashboard from "@/app/volunteer/page";
+import { myApplicationsCopy } from "@/features/my-applications/copy";
 import { savedCopy } from "@/features/saved/copy";
 import { volunteerCopy } from "@/features/volunteer/copy";
+import { listed } from "../my-applications/applications";
 import { hrefs, panelOf, render, texts } from "../site/render";
 
 const services = vi.hoisted(() => ({
   placements: { bookmarks: { list: vi.fn(), count: vi.fn() } },
+  applications: { read: { myApplications: vi.fn(), countMine: vi.fn() } },
   forms: { form: vi.fn() },
 }));
 const actor = vi.hoisted(() => ({ userId: "volunteer" }));
@@ -39,6 +42,8 @@ beforeEach(() => {
   services.forms.form.mockReset().mockResolvedValue(form);
   services.placements.bookmarks.list.mockReset().mockResolvedValue(list());
   services.placements.bookmarks.count.mockReset().mockResolvedValue(0);
+  services.applications.read.countMine.mockReset().mockResolvedValue({});
+  services.applications.read.myApplications.mockReset().mockResolvedValue(list());
 });
 
 describe("the Volunteer dashboard", () => {
@@ -48,7 +53,12 @@ describe("the Volunteer dashboard", () => {
     expect(texts(page, "header p")).toContain(
       `${volunteerCopy.status.label}: ${volunteerCopy.status.new}`,
     );
-    expect(hrefs(page, "nav a")).toEqual(["/volunteer", "/placements", "/volunteer#saved"]);
+    expect(hrefs(page, "nav a")).toEqual([
+      "/volunteer",
+      "/placements",
+      "/volunteer#saved",
+      "/volunteer/applications",
+    ]);
     expect(hrefs(page, 'nav a[aria-current="page"]')).toEqual(["/volunteer"]);
     const next = [...page.querySelectorAll("a")].filter((link) => !link.closest("nav"));
     expect(next.map((link) => link.getAttribute("href"))).toEqual(["/placements"]);
@@ -57,7 +67,7 @@ describe("the Volunteer dashboard", () => {
   it("shows its lists empty, with nothing to be done to them", async () => {
     const page = await shown();
     const saved = { title: savedCopy.section, none: savedCopy.none };
-    for (const { title, none } of [volunteerCopy.applications, saved]) {
+    for (const { title, none } of [myApplicationsCopy, saved]) {
       expect(panelOf(page, title)?.textContent).toBe(`${title}${none}`);
     }
     expect(page.querySelector("form, button, input")).toBeNull();
@@ -112,5 +122,66 @@ describe("the Volunteer dashboard", () => {
       stages.map((_, at) => (at === 0 ? "step" : null)),
     );
     expect(stages.some((one) => one.textContent?.includes(volunteerCopy.journey.done))).toBe(false);
+  });
+
+  const { myApplications, countMine } = services.applications.read;
+  const stageOf = (page: ParentNode) =>
+    [...page.querySelectorAll("ol > li")].findIndex(
+      (one) => one.getAttribute("aria-current") === "step",
+    );
+  const has = (counts: object, items: object[]) => {
+    countMine.mockResolvedValue(counts);
+    myApplications.mockResolvedValue(list(items));
+  };
+
+  it("shows the latest three applications, their number and the way to all", async () => {
+    has(
+      { submitted: 4 },
+      ["a1", "a2", "a3", "a4"].map((id) => listed("submitted", id, id)),
+    );
+    services.placements.bookmarks.count.mockResolvedValue(1);
+    const page = await shown();
+    expect(texts(page, "h3")).toEqual(["a1", "a2", "a3"]);
+    const stats = page.querySelector(`ul[aria-label="${volunteerCopy.stats.label}"]`)!;
+    expect(texts(stats, "a")).toEqual([
+      `1${volunteerCopy.stats.saved}`,
+      `4${volunteerCopy.stats.applications}`,
+    ]);
+    expect(hrefs(stats, "a")).toEqual(["/volunteer#saved", "/volunteer/applications"]);
+    expect(page.textContent).toContain(myApplicationsCopy.every);
+    expect(texts(page, "header p")).not.toContain(
+      `${volunteerCopy.status.label}: ${volunteerCopy.status.new}`,
+    );
+    expect(stageOf(page)).toBe(2);
+  });
+
+  it("puts an offer that waits on them first, however long ago it was made", async () => {
+    countMine.mockResolvedValue({ submitted: 1, selected: 1 });
+    myApplications.mockImplementation(async (_, __, which) =>
+      which ? list([listed("selected", "old", "Waiting")]) : list([listed("submitted")]),
+    );
+    const page = await shown();
+    expect(myApplications).toHaveBeenCalledWith(actor, 1, { statuses: ["selected"] });
+    expect(texts(page, "h2")[0]).toBe(volunteerCopy.offer.title("Waiting"));
+    expect(page.querySelector("section a")?.getAttribute("href")).toBe(
+      "/volunteer/applications/old",
+    );
+    expect(page.textContent).not.toContain(myApplicationsCopy.every);
+    expect(stageOf(page)).toBe(3);
+  });
+
+  it.each([
+    [{ draft: 1 }, 1],
+    [{ withdrawn: 2 }, 0],
+    [{ committed: 1, draft: 1 }, 4],
+  ])("stands them as far as their furthest application: %o", async (counts, stage) => {
+    has(counts, [listed()]);
+    expect(stageOf(await shown())).toBe(stage);
+    expect(myApplications).toHaveBeenCalledOnce();
+  });
+
+  it("is no page where core refuses their applications", async () => {
+    myApplications.mockResolvedValue(undefined);
+    await expect(shown()).rejects.toThrow("no such page");
   });
 });

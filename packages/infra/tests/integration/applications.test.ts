@@ -33,7 +33,7 @@ async function selected(who: Actor, slug: string) {
   const { id } = (started as { application: { id: string } }).application;
   const at = async () => ({
     id,
-    recordVersion: (await services.applications.read.own(who, id))!.application.version,
+    recordVersion: (await services.applications.read.mine(who, id))!.application.version,
   });
   await proceed(apply.save(who, await at(), applicationAnswers()), "saved");
   await proceed(apply.submit(who, await at(), links), "submitted");
@@ -119,8 +119,8 @@ describe("an application through the services", () => {
     const other = await volunteer("stranger");
     const { id } = await selected(who, slug);
     const { read } = services.applications;
-    await expect(read.own(who, id)).resolves.toMatchObject({ application: { id } });
-    await expect(read.own(other, id)).resolves.toBeUndefined();
+    await expect(read.mine(who, id)).resolves.toMatchObject({ application: { id } });
+    await expect(read.mine(other, id)).resolves.toBeUndefined();
     await expect(read.candidate(host, id)).resolves.toMatchObject({
       application: { id },
       // Selected: how to reach the Volunteer is shared.

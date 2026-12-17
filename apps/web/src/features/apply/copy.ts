@@ -69,6 +69,7 @@ export const applyCopy = {
     reference: "Reference",
     sentOn: "[Sent on]",
     body: "[What happens next, and how you will hear of the Host’s decision]",
+    view: "[Follow your application]",
     dashboard: "Volunteer dashboard",
     another: "Find another placement",
   },

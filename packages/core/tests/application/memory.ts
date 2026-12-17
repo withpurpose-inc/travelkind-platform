@@ -131,9 +131,11 @@ export function applications(options: Options = {}) {
     maxActive: options.maxActive,
   });
   const held = feeRepository(...(options.settings ?? [setting()]));
+  const fees = feeQuotes({ fees: held.fees });
   const committing = commitToPlacements({
     ...dependencies,
-    fees: feeQuotes({ fees: held.fees }),
+    fees,
+    placements: base.repository,
     tell,
   });
   const deciding = decideOnApplications({ ...dependencies, organisations, tell });
@@ -163,6 +165,7 @@ export function applications(options: Options = {}) {
     organisations,
     placements: base.repository,
     users,
+    fees,
   });
 
   const { current, shown } = shownOf(saved);

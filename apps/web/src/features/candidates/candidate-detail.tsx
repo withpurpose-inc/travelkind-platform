@@ -1,7 +1,8 @@
 // One candidate as their Host reads them: everything they wrote, with the
 // decision, while there is one to make, and what has happened beside it.
 import type { Candidate, Form } from "@travelkind/core";
-import { applicationActivity } from "@/features/applications/activity";
+import { ActivityCard } from "@/features/applications/activity-card";
+import { DecisionMessage } from "@/features/applications/decision-message";
 import { ApplicationStatusBadge } from "@/features/applications/status-badge";
 import { FormReview } from "@/features/forms/form-review";
 import { headingOf } from "@/features/placements/names";
@@ -10,8 +11,6 @@ import { AsideLayout } from "@/ui/aside-layout";
 import { BackLink } from "@/ui/back-link";
 import { HandoffLink } from "@/ui/handoff-link";
 import { PADDED_PANEL } from "@/ui/surface";
-import { Timeline } from "@/ui/timeline";
-import { Card } from "@/ui/workspace/card";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { candidatesCopy } from "./copy";
 import { DecisionForm } from "./decision-form";
@@ -51,15 +50,8 @@ function Beside({ candidate, action, sendingLabel }: Omit<Props, "form">) {
           <p className="mt-1 text-caption">{reach.note}</p>
         </div>
       )}
-      {decisionMessage && (
-        <div className={PADDED_PANEL}>
-          <h2 className="mb-2 text-small font-semibold">{decided}</h2>
-          <p className="text-note whitespace-pre-wrap">{decisionMessage}</p>
-        </div>
-      )}
-      <Card title={activity.title}>
-        <Timeline entries={applicationActivity(application, activity)} />
-      </Card>
+      {decisionMessage && <DecisionMessage title={decided} message={decisionMessage} />}
+      <ActivityCard application={application} words={activity} />
     </aside>
   );
 }

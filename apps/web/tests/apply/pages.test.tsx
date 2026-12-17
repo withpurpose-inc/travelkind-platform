@@ -199,19 +199,31 @@ describe("looking a draft over", () => {
 });
 
 describe("an application that has been sent", () => {
-  it.each(["submitted", "selected", "withdrawn"])(
-    "shows its reference and what was written, and nothing to change: %s",
+  it("shows its reference, what was written and the way to follow it", async () => {
+    services.applications.standing.mockResolvedValue(
+      open({ application: draft(COMPLETE, "submitted") }),
+    );
+    const page = await applyPage();
+    expect(panelOf(page, sent.heading)?.textContent).toContain("APP-003");
+    expect(page.querySelector("time")?.getAttribute("datetime")).toBe("2030-02-03T09:00:00.000Z");
+    expect(page.textContent).toContain("Years");
+    expect(page.querySelector("form, textarea, button")).toBeNull();
+    expect(hrefs(page, "a")).toEqual([
+      "/placements/records-7",
+      "/volunteer/applications/app-1",
+      "/volunteer",
+      "/placements",
+    ]);
+    expect(current(page)).toContain(steps.sent);
+  });
+
+  it.each(["selected", "not_selected", "declined", "withdrawn", "committed"])(
+    "is left for its own page once it has moved on: %s",
     async (status) => {
       services.applications.standing.mockResolvedValue(
         open({ application: draft(COMPLETE, status) }),
       );
-      const page = await applyPage();
-      expect(panelOf(page, sent.heading)?.textContent).toContain("APP-003");
-      expect(page.querySelector("time")?.getAttribute("datetime")).toBe("2030-02-03T09:00:00.000Z");
-      expect(page.textContent).toContain("Years");
-      expect(page.querySelector("form, textarea, button")).toBeNull();
-      expect(hrefs(page, "a")).toEqual(["/placements/records-7", "/volunteer", "/placements"]);
-      expect(current(page)).toContain(steps.sent);
+      await expect(applyPage()).rejects.toThrow("redirected to /volunteer/applications/app-1");
     },
   );
 });

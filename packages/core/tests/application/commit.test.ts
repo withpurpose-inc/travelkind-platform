@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { dueAtFor, isPayable } from "../../src";
 import { setting } from "../fee/memory";
-import { actor, applications, HOST, NOT_APPLICANTS, VOLUNTEER } from "./memory";
+import { actor, ADMIN, applications, HOST, NOT_APPLICANTS, VOLUNTEER } from "./memory";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -169,4 +169,16 @@ describe("committing", () => {
       expect(app.current(id).status).toBe("selected");
     },
   );
+
+  it("commits to nothing once the placement is taken down, and quotes nothing", async () => {
+    const app = applications();
+    const id = await app.selectedOne();
+    const shown = app.shown(id);
+    await app.review.archive(ADMIN, app.placementShown(await app.publishedPlacement()));
+    const result = await app.commit.commit(VOLUNTEER, shown, app.feeSettingShown());
+    expect(result).toEqual({ outcome: "unavailable" });
+    expect(app.current(id).status).toBe("selected");
+    expect(app.fees.quotes).toHaveLength(0);
+    expect(app.messagesOf("application.committed")).toEqual([]);
+  });
 });

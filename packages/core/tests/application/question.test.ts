@@ -217,3 +217,18 @@ describe("where a Volunteer stands with a placement", () => {
     });
   });
 });
+
+describe("reading one's own application", () => {
+  it("gives the question as it was answered, not as it is now asked", async () => {
+    const { app, ask, answered } = await asking("Why records?");
+    const id = await answered();
+    ask("Why training?");
+    expect((await app.read.mine(VOLUNTEER, id))?.question).toBe("Why records?");
+  });
+
+  it("gives no question where the placement asked none", async () => {
+    const { app } = await asking();
+    const id = await app.started();
+    expect((await app.read.mine(VOLUNTEER, id))?.question).toBeUndefined();
+  });
+});

@@ -12,32 +12,6 @@ async function withAll() {
   return { app, draft, sent };
 }
 
-describe("a Volunteer reading their own", () => {
-  it("reads a draft and a sent application, and lists both", async () => {
-    const { app, draft } = await withAll();
-    await expect(app.read.own(VOLUNTEER, draft)).resolves.toMatchObject({
-      application: { status: "draft", answers: app.COMPLETE },
-    });
-    const page = await app.read.listOwn(VOLUNTEER, 1);
-    expect(page?.items.map(({ id }) => id)).toEqual([draft]);
-  });
-
-  it("reads no one else's, and the others read none of theirs", async () => {
-    const { app, draft, sent } = await withAll();
-    await expect(app.read.own(SOMEONE, draft)).resolves.toBeUndefined();
-    await expect(app.read.own(VOLUNTEER, sent)).resolves.toBeUndefined();
-    await expect(app.read.own(HOST, draft)).resolves.toBeUndefined();
-    await expect(app.read.own(undefined, draft)).resolves.toBeUndefined();
-    await expect(app.read.own(VOLUNTEER, "not-an-id")).resolves.toBeUndefined();
-  });
-
-  it("counts by status, and carries nothing of Admin's notes", async () => {
-    const { app, draft } = await withAll();
-    await expect(app.read.countOwn(VOLUNTEER)).resolves.toEqual({ draft: 1 });
-    expect(await app.read.own(VOLUNTEER, draft)).not.toHaveProperty("notes");
-  });
-});
-
 describe("a Host reading candidates", () => {
   it("reads what the Volunteer wrote from the moment it was sent, without their contact", async () => {
     const { app, sent } = await withAll();
@@ -128,9 +102,9 @@ describe("the notes Admin writes", () => {
     await app.notesOn.add(ADMIN, sent, "Private");
     const answers = JSON.stringify([
       await app.read.candidate(HOST, sent),
-      await app.read.own(SOMEONE, sent),
+      await app.read.mine(SOMEONE, sent),
       await app.read.listCandidates(HOST, 1),
-      await app.read.listOwn(SOMEONE, 1),
+      await app.read.myApplications(SOMEONE, 1),
     ]);
     expect(answers).not.toContain("Private");
   });

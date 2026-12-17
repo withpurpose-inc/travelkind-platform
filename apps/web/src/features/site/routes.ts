@@ -15,6 +15,9 @@ export const routes = {
   account: "/account",
   // Each role's own area (docs/04).
   volunteer: "/volunteer",
+  volunteerApplications: "/volunteer/applications",
+  // One of their applications, by the ID that stands for `[id]`.
+  volunteerApplication: "/volunteer/applications/[id]",
   host: "/host",
   admin: "/admin",
   adminUsers: "/admin/users",
@@ -63,6 +66,9 @@ const bySlug = (route: string) => (slug: string) =>
 export const publicPlacementAt = bySlug(routes.placement);
 export const applyAt = bySlug(routes.placementApply);
 export const applyReviewAt = bySlug(routes.placementApplyReview);
+
+// One of a Volunteer's own applications.
+export const volunteerApplicationAt = withId(routes.volunteerApplication);
 
 // An application to one of a Host's placements, and those to one placement.
 export const hostApplicationAt = withId(routes.hostApplication);

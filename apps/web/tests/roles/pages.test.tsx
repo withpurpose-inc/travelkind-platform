@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { directoryCopy } from "@/features/directory/copy";
 import { wordingCopy } from "@/features/wording/copy";
 import { candidatesCopy } from "@/features/candidates/copy";
+import { myApplicationsCopy } from "@/features/my-applications/copy";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { feesCopy } from "@/features/fees/copy";
 import { taxonomyCopy } from "@/features/taxonomy/copy";
@@ -93,6 +94,13 @@ vi.mock("@/server/services", () => ({
       read: {
         countCandidates: async () => ({}),
         candidateGroups: async () => [],
+        countMine: async () => ({}),
+        myApplications: async () => ({ items: [], page: 1, hasMore: false }),
+        mine: async () => ({
+          application: { id: "o1", version: 1, number: 1, status: "submitted", answers: {} },
+          placement: { answers: { title: "Made-up placement" } },
+          may: { commit: false, decline: false, withdraw: true, discard: false },
+        }),
         candidate: async () => ({
           application: {
             id: "o1",
@@ -142,6 +150,7 @@ vi.mock("next/navigation", () => ({
 
 // Pages whose heading is of what they show, and not their title.
 const HEADINGS: Readonly<Record<string, string>> = {
+  "/volunteer/applications/[id]": "Made-up placement",
   [routes.admin]: AREAS.admin.heading,
   [routes.host]: AREAS.host_member.heading,
   [routes.volunteer]: AREAS.volunteer.heading,
@@ -155,6 +164,8 @@ const HEADINGS: Readonly<Record<string, string>> = {
 
 // What a page that is not the start of its area is titled.
 const OWN_TITLES: Readonly<Record<string, string>> = {
+  "/volunteer/applications": myApplicationsCopy.title,
+  "/volunteer/applications/[id]": myApplicationsCopy.eyebrow,
   [routes.adminUsers]: invitationsCopy.title,
   [routes.hostOrganisation]: organisationCopy.title,
   [routes.hostReview]: organisationCopy.review.title,

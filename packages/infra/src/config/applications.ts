@@ -42,6 +42,7 @@ export function applicationUseCases(given: Dependencies) {
   const placements = createPlacementRepository();
   const users = createUserRepository();
   const tell = tellOfApplication({ users, notifications, jobs, placements });
+  const fees = feeQuotes({ fees: createFeeRepository() });
   const dependencies = { transaction, applications, audit };
   const apply = applyToPlacements({ ...dependencies, organisations, placements, tell, maxActive });
   const decide = decideOnApplications({ ...dependencies, organisations, tell });
@@ -49,7 +50,8 @@ export function applicationUseCases(given: Dependencies) {
   // The Volunteer's, once selected: commit, which quotes the fee asked then.
   const { commit } = commitToPlacements({
     ...dependencies,
-    fees: feeQuotes({ fees: createFeeRepository() }),
+    fees,
+    placements,
     tell,
   });
   const made = announcing(onJobQueued);
@@ -69,6 +71,6 @@ export function applicationUseCases(given: Dependencies) {
       withdraw: made("responded", respond.withdraw),
     },
     notes: supportNotes(dependencies),
-    read: readApplications({ ...dependencies, organisations, placements, users }),
+    read: readApplications({ ...dependencies, organisations, placements, users, fees }),
   };
 }

@@ -8,7 +8,7 @@ import { titleOf } from "@/features/placements/names";
 import { openingOf } from "@/features/placements/overview";
 import { publicPlacementAt } from "@/features/site/routes";
 import { BackLink } from "@/ui/back-link";
-import { Steps } from "@/ui/steps";
+import { Steps, stepsAt } from "@/ui/steps";
 import { PADDED_PANEL } from "@/ui/surface";
 import { NarrowPage } from "@/ui/workspace/narrow-page";
 import { applyCopy } from "./copy";
@@ -29,7 +29,6 @@ type Props = Readonly<{
 export function ApplyFrame({ step, form, placement, children }: Props) {
   const { slug, number, answers, host } = placement;
   const { place, mode } = openingOf(publicSections(form, answers));
-  const at = ORDER.indexOf(step);
   return (
     <NarrowPage>
       <BackLink href={publicPlacementAt(slug)}>{applyCopy.back}</BackLink>
@@ -48,10 +47,10 @@ export function ApplyFrame({ step, form, placement, children }: Props) {
         <Steps
           across
           done={steps.done}
-          steps={ORDER.map((each, index) => ({
-            title: steps[each],
-            state: index < at ? "done" : index === at ? "current" : "upcoming",
-          }))}
+          steps={stepsAt(
+            ORDER.map((each) => steps[each]),
+            ORDER.indexOf(step),
+          )}
         />
       </nav>
       {children}
