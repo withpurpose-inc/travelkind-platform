@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { accountCopy } from "@/features/account/copy";
 import { reviewCopy } from "@/features/placement-review/copy";
 import { PlacementReview } from "@/features/placement-review/placement-review";
-import { hostCopy } from "@/features/host/copy";
+import { directoryCopy } from "@/features/directory/copy";
 import { reviewAt } from "@/features/site/routes";
 import { hasRole, requireRole } from "@/server/guard";
 import { hostNames } from "@/server/placement-hosts";
@@ -34,7 +34,7 @@ export default async function ReviewPlacement({ params }: PageProps<"/admin/plac
     <PlacementReview
       form={form}
       record={record}
-      host={hosts.get(record.placement.organisationId) ?? hostCopy.unnamed}
+      host={hosts.get(record.placement.organisationId) ?? directoryCopy.organisations.unnamed}
       action={reviewPlacement.bind(null, id)}
       sendingLabel={accountCopy.sending}
       takeDown={takeDownPlacement.bind(null, id)}

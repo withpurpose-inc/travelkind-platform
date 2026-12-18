@@ -18,7 +18,6 @@ export const reviewCopy = {
     // Beside the status of a live placement its Host is changing.
     live: "[Live]",
     review: "Review placement",
-    unnamed: "[Not named yet]",
     pager: { label: "[Pages of placements]", ...pagerWords },
   },
   filter: {

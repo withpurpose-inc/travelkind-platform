@@ -1,5 +1,6 @@
 // What the queue says of each placement: which it is, whose, where it stands.
 import { isBeingRevised, referenceOf, type Placement } from "@travelkind/core";
+import { directoryCopy } from "@/features/directory/copy";
 import { PlacementStatusBadge } from "@/features/placements/status-badge";
 import { titleOf } from "@/features/placements/names";
 import { reviewAt } from "@/features/site/routes";
@@ -31,7 +32,7 @@ export const queueColumns = (
   {
     heading: queue.host,
     long: true,
-    cell: ({ organisationId }) => hosts.get(organisationId) ?? queue.unnamed,
+    cell: ({ organisationId }) => hosts.get(organisationId) ?? directoryCopy.organisations.unnamed,
   },
   { heading: queue.changed, cell: ({ updatedAt }) => formatDay(updatedAt) },
   {

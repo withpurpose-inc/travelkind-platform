@@ -4,6 +4,7 @@ import { PLACEMENT_STATUSES, QUEUED_STATUSES } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { services } from "./mocks";
 import PlacementQueue from "@/app/admin/placements/page";
+import { directoryCopy } from "@/features/directory/copy";
 import { reviewCopy } from "@/features/placement-review/copy";
 import { placementsCopy } from "@/features/placements/copy";
 import { hrefs, render, texts, tones } from "../site/render";
@@ -44,7 +45,7 @@ describe("the queue of placements", () => {
     // A host with no name yet, and a placement with no title, are told by what they are.
     expect(texts(page, "tbody tr:nth-child(2) td, tbody tr:nth-child(2) th").slice(0, 2)).toEqual([
       `PLC-002 · ${placementsCopy.untitled}`,
-      queue.unnamed,
+      directoryCopy.organisations.unnamed,
     ]);
     expect(tones(page)).toEqual(["progress", "attention"]);
     expect(hrefs(page, "tbody a")).toEqual(["/admin/placements/p1", "/admin/placements/p2"]);

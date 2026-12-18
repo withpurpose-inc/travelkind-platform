@@ -4,6 +4,7 @@ import { currentForm, type Pictures, type PlacementStatus } from "@travelkind/co
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { services } from "./mocks";
 import ReviewPlacement from "@/app/admin/placements/[id]/page";
+import { directoryCopy } from "@/features/directory/copy";
 import { hostCopy } from "@/features/host/copy";
 import { reviewCopy } from "@/features/placement-review/copy";
 import { placementsCopy } from "@/features/placements/copy";
@@ -64,10 +65,12 @@ describe("the review of a placement", () => {
     expect(texts(await shown(), "h2")).not.toContain(placementsCopy.preview.fee);
   });
 
-  it("names the host by what it is when it has no name", async () => {
+  it("names a host with no name as Admin's pages do, not as the Host would", async () => {
     found("submitted");
     services.directory.organisations.named.mockResolvedValue([]);
-    expect((await shown()).querySelector("header")?.textContent).toContain(hostCopy.unnamed);
+    const header = (await shown()).querySelector("header")?.textContent;
+    expect(header).toContain(directoryCopy.organisations.unnamed);
+    expect(header).not.toContain(hostCopy.unnamed);
   });
 
   it.each(["submitted", "under_review"] as const)(
