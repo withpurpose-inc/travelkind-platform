@@ -34,6 +34,7 @@ export {
   type UploadTicket,
 } from "./object-storage";
 export type { Job, JobData, JobHandlers, JobQueue, QueueName, Worker } from "./job-queue";
+export { dayAfter, startOfDay } from "./day";
 export { PAGE_SIZE, pageNumberOf, pageQuery, toPage, type Page } from "./page";
 export type { RateLimit, RateLimitCleanup, RateLimiter } from "./rate-limiter";
 export { isRecordId } from "./record-id";

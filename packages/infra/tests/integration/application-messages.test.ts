@@ -8,7 +8,7 @@ import type { Services } from "../../src";
 import {
   APPLICATION_LINKS,
   addVolunteer,
-  applicationAnswers,
+  draftedBy,
   publishedSlug,
   setFee,
 } from "./applications-fixture";
@@ -24,18 +24,7 @@ async function drafted() {
   const slug = await publishedSlug();
   const email = `tk-volunteer-${randomBytes(6).toString("hex")}@example.test`;
   const who = await addVolunteer(email);
-  const started = await services.applications.apply.start(who, slug);
-  if (started.outcome !== "started") throw new Error(`not started: ${started.outcome}`);
-  const { id } = started.application;
-  const at = async () => ({
-    id,
-    recordVersion: (await services.applications.read.mine(who, id))!.application.version,
-  });
-  await services.applications.apply.save(
-    who,
-    await at(),
-    applicationAnswers({ motivation: PRIVATE }),
-  );
+  const { id, at } = await draftedBy(who, slug, { motivation: PRIVATE });
   return { who, email, id, at };
 }
 

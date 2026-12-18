@@ -80,9 +80,14 @@ export function applications(options: Options = {}) {
       const found = saved.get(id);
       return found && reaches(scope, found) ? found : undefined;
     },
-    async list(_, scope, { statuses, placementId, limit, offset }) {
+    async list(_, scope, query) {
+      const { statuses, placementId, organisationId, sentFrom, sentBefore } = query;
+      const { limit, offset } = query;
       return [...saved.values()]
         .filter((one) => reaches(scope, one))
+        .filter((one) => !organisationId || placementOf(one).organisationId === organisationId)
+        .filter((one) => !sentFrom || (one.submittedAt ?? 0) >= sentFrom)
+        .filter((one) => !sentBefore || (!!one.submittedAt && one.submittedAt < sentBefore))
         .filter((one) => !statuses || statuses.includes(one.status))
         .filter((one) => !placementId || one.placementId === placementId)
         .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())

@@ -15,7 +15,7 @@ const { decide } = services.applications;
 const actor = { userId: "host" };
 const LINKS = {
   volunteer: "https://travelkind.test/volunteer/applications/a1",
-  admin: "https://travelkind.test/admin",
+  admin: "https://travelkind.test/admin/applications/a1",
 };
 const send = (fields: Record<string, string> = {}) =>
   decideOnCandidate(

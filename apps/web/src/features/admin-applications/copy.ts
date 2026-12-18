@@ -1,0 +1,82 @@
+// The wording of Admin's pages of applications. PROVISIONAL: headings and short
+// names are the wireframe's (handoff dist/admin/applications/); bracketed text is
+// a placeholder, for TravelKind to write.
+export const adminApplicationsCopy = {
+  link: "Applications",
+  title: "All Volunteer applications",
+  intro:
+    "For visibility and optional support. Hosts receive applications directly; no Admin approval or sharing action is required.",
+  none: "[No applications yet. They appear here once a Volunteer sends one.]",
+  noMatch: "[No applications match these filters.]",
+  columns: {
+    application: "[Application]",
+    volunteer: "[Volunteer]",
+    host: "[Host]",
+    sent: "[Sent]",
+    status: "[Status]",
+  },
+  filter: {
+    label: "[Narrow the list]",
+    status: "[Status]",
+    anyStatus: "[Any status]",
+    host: "[Host]",
+    anyHost: "[Any Host]",
+    placement: "[Placement]",
+    anyPlacement: "[Any placement]",
+    from: "[Sent from]",
+    to: "[Sent to]",
+    apply: "[Show]",
+    clear: "[Clear filters]",
+  },
+  status: {
+    label: "[Application status]",
+    statuses: {
+      draft: "[Draft]",
+      submitted: "[Waiting on the Host]",
+      selected: "[Selected: the Volunteer to decide]",
+      not_selected: "[Not selected]",
+      declined: "[Declined by the Volunteer]",
+      withdrawn: "[Withdrawn by the Volunteer]",
+      committed: "[Committed]",
+      paid: "[Paid]",
+      cancelled: "[Cancelled]",
+    },
+  },
+  pager: {
+    label: "[Pages of applications]",
+    previous: "[Previous]",
+    next: "[Next]",
+    at: (page: number) => `[Page ${page}]`,
+  },
+  eyebrow: "Application overview and support",
+  back: "[All applications]",
+  noApproval:
+    "The Host can review this application immediately. Admin visibility and support do not add an approval step.",
+  toPlacement: "[View the placement]",
+  toHost: "[View the Host organisation]",
+  // The form's own headings speak to the Volunteer.
+  sections: { application: "[Their application]" },
+  notes: {
+    title: "Internal support note — Admin only",
+    only: "[Admin only]",
+    label: "[Add a note]",
+    hint: "[Neither the Host nor the Volunteer ever sees it.]",
+    save: "Save support note",
+    saved: "[Note saved.]",
+    none: "[No notes yet.]",
+    unsigned: "[An Admin]",
+  },
+  contact: { title: "[How to reach the Volunteer]", note: "[The email address of their account]" },
+  decided: "Message to Volunteer",
+  activity: {
+    title: "Activity",
+    sent: "[Application sent]",
+    selected: "[The Host selected the Volunteer]",
+    notSelected: "[The Host did not select the Volunteer]",
+    declined: "[The Volunteer declined]",
+    withdrawn: "[The Volunteer withdrew]",
+    committed: "[The Volunteer committed]",
+  },
+  recent: { title: "[Recent applications]", all: "[All applications]" },
+  stat: "[Applications sent]",
+} as const;

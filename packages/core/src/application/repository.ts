@@ -13,6 +13,11 @@ export type HostScope = Extract<Scope, { kind: "host" }>;
 export type ApplicationQuery = Readonly<{
   statuses?: ReadonlyArray<ApplicationStatus>;
   placementId?: string;
+  // Those to any placement of this organisation.
+  organisationId?: string;
+  // Sent from this moment on, and before this one.
+  sentFrom?: Date;
+  sentBefore?: Date;
   limit: number;
   offset: number;
 }>;

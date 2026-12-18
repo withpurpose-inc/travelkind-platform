@@ -27,6 +27,9 @@ export const routes = {
   adminPlacements: "/admin/placements",
   // One placement, by the ID that stands for `[id]`.
   adminPlacement: "/admin/placements/[id]",
+  adminApplications: "/admin/applications",
+  // One application that was sent, by the ID that stands for `[id]`.
+  adminApplication: "/admin/applications/[id]",
   adminNotifications: "/admin/notifications",
   adminConditions: "/admin/settings/conditions",
   adminFees: "/admin/settings/fees",
@@ -56,6 +59,9 @@ export const routes = {
 } as const;
 
 const withId = (route: string) => (id: string) => route.replace("[id]", id);
+
+// One application, as Admin reads it.
+export const adminApplicationAt = withId(routes.adminApplication);
 
 // The address of one organisation, which Admin reads.
 export const organisationAt = withId(routes.adminOrganisation);

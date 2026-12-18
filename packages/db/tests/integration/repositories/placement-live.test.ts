@@ -53,3 +53,29 @@ describe("one submission", () => {
     await expect(read("00000000-0000-4000-8000-000000000009")).resolves.toBeUndefined();
   });
 });
+
+describe("placements read by their IDs", () => {
+  const made = () => database.write((session) => addPublishedPlacement(session));
+  const many = (scope: Parameters<typeof placements.findMany>[1], ids: string[]) =>
+    database.run((context) => placements.findMany(context, scope, ids));
+
+  it("are all that the scope reaches, among those named", async () => {
+    const [one, other] = [await made(), await made()];
+    // Another, not named, is not among them.
+    await made();
+    const ids = [one.placement.id, other.placement.id, "00000000-0000-4000-8000-000000000009"];
+    const found = await many({ kind: "admin" }, ids);
+    expect(found.map(({ id }) => id).sort()).toEqual([one.placement.id, other.placement.id].sort());
+  });
+
+  it("leave out those of another organisation, for a Host", async () => {
+    const [one, other] = [await made(), await made()];
+    const scope = { kind: "host", organisationId: one.placement.organisationId } as const;
+    const found = await many(scope, [one.placement.id, other.placement.id]);
+    expect(found.map(({ id }) => id)).toEqual([one.placement.id]);
+  });
+
+  it("are none when none is named", async () => {
+    await expect(many({ kind: "admin" }, [])).resolves.toEqual([]);
+  });
+});

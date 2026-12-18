@@ -82,8 +82,8 @@ describe("Admin reading every application that was sent", () => {
   it("reads no draft, and lists only what was sent", async () => {
     const { app, draft, sent } = await withAll();
     await expect(app.read.forReview(ADMIN, draft)).resolves.toBeUndefined();
-    const page = await app.read.overview(ADMIN, 1);
-    expect(page?.items.map(({ id }) => id)).toEqual([sent]);
+    const found = await app.read.overview(ADMIN, 1);
+    expect(found?.page.items.map(({ application }) => application.id)).toEqual([sent]);
     await expect(app.read.countOverview(ADMIN)).resolves.toEqual({ submitted: 1 });
   });
 

@@ -125,6 +125,9 @@ export function placements(...held: Organisation[]) {
       return made;
     },
     find: async (_, scope, id) => find(scope, id),
+    async findMany(_, scope, ids) {
+      return [...saved.values()].filter((one) => ids.includes(one.id) && reaches(scope, one));
+    },
     async list(_, scope, { statuses, alsoLive, limit, offset }) {
       return [...saved.values()]
         .filter((one) => reaches(scope, one))

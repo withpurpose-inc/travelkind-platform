@@ -29,7 +29,6 @@ export const candidatesCopy = {
   // The form's own headings speak to the Volunteer.
   sections: { application: "[Their application]" },
   view: "[View application]",
-  unnamed: "[No name given]",
   status: {
     label: "[Application status]",
     statuses: {

@@ -9,7 +9,7 @@ import {
   type ApplicationScope,
   type SupportNote,
 } from "@travelkind/core";
-import { and, count, desc, eq, inArray, ne, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lt, ne, type SQL } from "drizzle-orm";
 import { placement } from "../schema/placement";
 import { application, applicationSupportNote } from "../schema/application";
 import { sessionOf, type Session } from "../transaction";
@@ -41,6 +41,16 @@ const toNote = (row: typeof applicationSupportNote.$inferSelect): SupportNote =>
   createdAt: row.createdAt,
 });
 
+// Those to any placement of the organisation.
+const toPlacementsOf = (session: Session, organisationId: string) =>
+  inArray(
+    application.placementId,
+    session
+      .select({ id: placement.id })
+      .from(placement)
+      .where(eq(placement.organisationId, organisationId)),
+  );
+
 // What keeps a query to the applications the scope reaches: a Volunteer's own,
 // whatever their status; for a Host and for Admin, none that is still a draft.
 function within(session: Session, scope: ApplicationScope): SQL | undefined {
@@ -48,16 +58,7 @@ function within(session: Session, scope: ApplicationScope): SQL | undefined {
     case "volunteer":
       return eq(application.volunteerId, scope.userId);
     case "host":
-      return and(
-        ne(application.status, "draft"),
-        inArray(
-          application.placementId,
-          session
-            .select({ id: placement.id })
-            .from(placement)
-            .where(eq(placement.organisationId, scope.organisationId)),
-        ),
-      );
+      return and(ne(application.status, "draft"), toPlacementsOf(session, scope.organisationId));
     case "admin":
       return ne(application.status, "draft");
   }
@@ -80,7 +81,8 @@ export const createApplicationRepository = (): ApplicationRepository => ({
       .where(and(eq(application.id, id), within(session, scope)));
     return row && toApplication(row);
   },
-  async list(context, scope, { statuses, placementId, limit, offset }) {
+  async list(context, scope, query) {
+    const { statuses, placementId, organisationId, sentFrom, sentBefore } = query;
     const session = sessionOf(context);
     const rows = await session
       .select()
@@ -90,11 +92,14 @@ export const createApplicationRepository = (): ApplicationRepository => ({
           within(session, scope),
           statuses && inArray(application.status, [...statuses]),
           placementId ? eq(application.placementId, placementId) : undefined,
+          organisationId ? toPlacementsOf(session, organisationId) : undefined,
+          sentFrom ? gte(application.submittedAt, sentFrom) : undefined,
+          sentBefore ? lt(application.submittedAt, sentBefore) : undefined,
         ),
       )
       .orderBy(desc(application.updatedAt), desc(application.number))
-      .limit(limit)
-      .offset(offset);
+      .limit(query.limit)
+      .offset(query.offset);
     return rows.map(toApplication);
   },
   async countByStatus(context, scope) {

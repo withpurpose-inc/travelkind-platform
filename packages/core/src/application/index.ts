@@ -43,7 +43,14 @@ export { commitToPlacements, type CommitResult } from "./commit";
 export { decideOnApplications, type DecideResult } from "./decide";
 export { respondToApplications, type RespondResult } from "./respond";
 export { supportNotes, type AddNoteResult } from "./note";
-export { readApplications, type ReviewedApplication } from "./read";
+export { readApplications } from "./read";
+export type { ListedApplication, Overview, ReviewedApplication, SignedNote } from "./review";
+export {
+  overviewCriteriaOf,
+  SENT_STATUSES,
+  type OverviewCriteria,
+  type RawOverviewCriteria,
+} from "./criteria";
 export type { AppliedTo, MyApplication, MyListed } from "./mine";
 export type { Candidate, CandidateGroup } from "./candidates";
 export type { Contact, Which } from "./reading";

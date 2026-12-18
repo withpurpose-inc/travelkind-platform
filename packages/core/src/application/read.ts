@@ -1,48 +1,15 @@
-// Reading applications, each as far as the person may (docs/04): Admin all that
-// were sent, with the notes, which come only here. What a Host reads is in
-// candidates.ts, and a Volunteer's own in mine.ts.
-import type { Actor } from "../identity";
-import type { TransactionContext } from "../ports";
+// Reading applications, each as far as the person may (docs/04): Admin's reads are
+// in review.ts, a Host's in candidates.ts, and a Volunteer's own in mine.ts.
 import { readCandidates } from "./candidates";
 import { readMine } from "./mine";
-import type { Application, SupportNote } from "./model";
-import { reading, type Contact, type Which } from "./reading";
-import { asAdmin, type AdminWithin } from "./within";
+import { readForAdmin } from "./review";
 
-type Dependencies = Parameters<typeof readCandidates>[0] & Parameters<typeof readMine>[0];
+type Dependencies = Parameters<typeof readCandidates>[0] &
+  Parameters<typeof readMine>[0] &
+  Parameters<typeof readForAdmin>[0];
 
-// What Admin reads: all of it, with the notes.
-export type ReviewedApplication = Readonly<{
-  application: Application;
-  contact?: Contact;
-  notes: ReadonlyArray<SupportNote>;
-}>;
-
-export function readApplications(dependencies: Dependencies) {
-  const { applications } = dependencies;
-  const { asking, find, list, count, contactOf } = reading(dependencies);
-  const admin = (_: TransactionContext, actor: Actor) => asAdmin(actor);
-
-  return {
-    ...readCandidates(dependencies),
-    ...readMine(dependencies),
-
-    forReview: (actor: Actor | undefined, id: string) =>
-      asking<ReviewedApplication | undefined, AdminWithin>(
-        actor,
-        admin,
-        async (context, within) => {
-          const application = await find(context, within, id);
-          if (!application) return undefined;
-          return {
-            application,
-            contact: await contactOf(context, application),
-            notes: await applications.notesOf(context, within.scope, application.id),
-          };
-        },
-      ),
-    overview: (actor: Actor | undefined, page: number, which?: Which) =>
-      list(actor, admin, page, which),
-    countOverview: (actor: Actor | undefined) => count(actor, admin),
-  };
-}
+export const readApplications = (dependencies: Dependencies) => ({
+  ...readCandidates(dependencies),
+  ...readMine(dependencies),
+  ...readForAdmin(dependencies),
+});

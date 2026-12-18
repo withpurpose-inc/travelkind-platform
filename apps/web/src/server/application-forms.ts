@@ -12,11 +12,11 @@ import {
   type SubmitState,
 } from "@/features/forms/state";
 import {
+  adminApplicationAt,
   applyAt,
   applyReviewAt,
   hostApplicationAt,
   publicPlacementAt,
-  routes,
   volunteerApplicationAt,
 } from "@/features/site/routes";
 import { absoluteUrl } from "./absolute-url";
@@ -68,12 +68,11 @@ export async function sendApplication(
   form: FormData,
 ): Promise<SubmitState<SendProblem>> {
   const actor = await asVolunteer(slug);
-  // Where each message of it leads: the Volunteer and the Host to the
-  // application, and Admin to their own area, which does not list them yet.
+  // Where each message of it leads: each to the application, on their own pages.
   const result = await getServices().applications.apply.submit(actor, shownBy(id, form), {
     volunteer: absoluteUrl(volunteerApplicationAt(id)),
     host_member: absoluteUrl(hostApplicationAt(id)),
-    admin: absoluteUrl(routes.admin),
+    admin: absoluteUrl(adminApplicationAt(id)),
   });
   if (result.outcome === "none" || result.outcome === "denied") notFound();
   // Sent, now or before: the application's page says so.

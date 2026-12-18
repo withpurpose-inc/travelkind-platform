@@ -2,7 +2,7 @@
 // a fee is paid: that is payment's.
 import type { AuditLog } from "../audit";
 import type { Actor, Role } from "../identity";
-import type { Transaction } from "../ports";
+import { startOfDay, type Transaction } from "../ports";
 import { isCurrency, minorUnitsOf, type Currency } from "./money";
 import type { FeeSetting, FeeStanding } from "./model";
 import { mayManageFees } from "./policy";
@@ -46,20 +46,9 @@ export type FeeList =
 export type CurrentFee =
   Readonly<{ outcome: "current"; setting: FeeSetting }> | Readonly<{ outcome: "none" | "denied" }>;
 
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 // Typed as an amount is typed, but more than a fee may be.
 const WELL_FORMED_AMOUNT = /^\d+(\.\d{1,2})?$/;
 const WHOLE_NUMBER = /^\d{1,4}$/;
-
-// The start of a day, in UTC, as the form's date names it: nothing when it is no
-// real day.
-function startOfDay(typed: string): Date | undefined {
-  const found = DAY.exec(typed);
-  if (!found) return undefined;
-  const [year, month, day] = [Number(found[1]), Number(found[2]), Number(found[3])];
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : undefined;
-}
 
 type Read =
   | Readonly<{ ok: true; amountMinor: number; currency: Currency; days: number; from: Date }>

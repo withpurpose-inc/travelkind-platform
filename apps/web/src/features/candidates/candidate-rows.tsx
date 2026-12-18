@@ -1,12 +1,12 @@
 // Candidates in rows: who, their reference and where each stands, with the way to
 // read what they wrote.
 import type { Application } from "@travelkind/core";
+import { nameOf, referenceFor } from "@/features/applications/names";
 import { ApplicationStatusBadge } from "@/features/applications/status-badge";
 import { hostApplicationAt } from "@/features/site/routes";
 import { ACTION_STYLE, SECONDARY_STYLE } from "@/ui/action-style";
 import { PageLink } from "@/ui/page-link";
 import { candidatesCopy } from "./copy";
-import { nameOf, referenceFor } from "./names";
 
 export function CandidateRows({
   applications,

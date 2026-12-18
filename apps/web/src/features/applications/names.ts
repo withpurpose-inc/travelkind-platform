@@ -1,8 +1,8 @@
-// What a candidate is called on a Host's pages.
+// What an application is called on the pages of those who read it.
 import { applicantNameOf, applicationReference, type Application } from "@travelkind/core";
-import { candidatesCopy } from "./copy";
+import { applicationsCopy } from "./copy";
 
 export const nameOf = ({ answers }: Application) =>
-  applicantNameOf(answers) ?? candidatesCopy.unnamed;
+  applicantNameOf(answers) ?? applicationsCopy.unnamed;
 
 export const referenceFor = ({ number }: Application) => applicationReference(number);

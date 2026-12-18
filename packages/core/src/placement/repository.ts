@@ -47,6 +47,12 @@ export interface PlacementRepository {
     scope: PlacementScope,
     id: string,
   ): Promise<Placement | undefined>;
+  // Those of the IDs that name a placement within the scope, in no order.
+  findMany(
+    context: TransactionContext,
+    scope: PlacementScope,
+    ids: ReadonlyArray<string>,
+  ): Promise<ReadonlyArray<Placement>>;
   // Those within the scope, the latest changed first.
   list(
     context: TransactionContext,

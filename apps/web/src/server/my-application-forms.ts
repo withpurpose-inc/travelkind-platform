@@ -4,7 +4,12 @@ import "server-only";
 import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { ANSWER_CONTROL, type AnswerState } from "@/features/my-applications/answer-state";
-import { hostApplicationAt, routes, volunteerApplicationAt } from "@/features/site/routes";
+import {
+  adminApplicationAt,
+  hostApplicationAt,
+  routes,
+  volunteerApplicationAt,
+} from "@/features/site/routes";
 import { absoluteUrl } from "./absolute-url";
 import { buttonSent } from "./button-submission";
 import { textOf } from "./form-text";
@@ -23,10 +28,10 @@ export async function submitAnswer(id: string, form: FormData): Promise<AnswerSt
   });
   if (!intent) return {};
   const { applications } = getServices();
-  // Where each message leads. Admin's page for an application is not built yet.
+  // Where each message leads.
   const others = {
     host_member: absoluteUrl(hostApplicationAt(id)),
-    admin: absoluteUrl(routes.admin),
+    admin: absoluteUrl(adminApplicationAt(id)),
   };
   const send = {
     commit: () =>

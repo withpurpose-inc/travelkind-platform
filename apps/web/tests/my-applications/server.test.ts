@@ -20,7 +20,7 @@ const actor = { userId: "volunteer" };
 const SHOWN = { id: "a1", recordVersion: 3 };
 const OTHERS = {
   host_member: "https://travelkind.test/host/applications/a1",
-  admin: "https://travelkind.test/admin",
+  admin: "https://travelkind.test/admin/applications/a1",
 };
 const send = (intent: string, fields: Record<string, string> = {}) =>
   answerApplication(

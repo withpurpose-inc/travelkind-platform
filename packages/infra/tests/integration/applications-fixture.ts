@@ -49,3 +49,21 @@ export async function publishedSlug() {
   await services.placements.review.approveAndPublish(admin, await shown(id), SAID);
   return (await current(id)).placement.slug!;
 }
+
+// A draft by this Volunteer for the placement at this address, and how to name
+// the version of it that is current.
+export async function draftedBy(
+  who: Actor,
+  slug: string,
+  more: Readonly<Record<string, string>> = {},
+) {
+  const started = await services.applications.apply.start(who, slug);
+  if (started.outcome !== "started") throw new Error(`not started: ${started.outcome}`);
+  const { id } = started.application;
+  const at = async () => ({
+    id,
+    recordVersion: (await services.applications.read.mine(who, id))!.application.version,
+  });
+  await services.applications.apply.save(who, await at(), applicationAnswers(more));
+  return { id, at };
+}

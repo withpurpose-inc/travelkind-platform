@@ -11,8 +11,7 @@ import {
   type TransactionContext,
 } from "../ports";
 import type { Application } from "./model";
-import type { ApplicationRepository } from "./repository";
-import type { ApplicationStatus } from "./state";
+import type { ApplicationQuery, ApplicationRepository } from "./repository";
 import type { Within } from "./within";
 
 export type ReadingDependencies = Readonly<{
@@ -24,7 +23,7 @@ export type ReadingDependencies = Readonly<{
 // How to reach the Volunteer.
 export type Contact = Readonly<{ email: string }>;
 
-export type Which = Readonly<{ statuses?: ReadonlyArray<ApplicationStatus>; placementId?: string }>;
+export type Which = Omit<ApplicationQuery, "limit" | "offset">;
 
 // Who the person is asking as, and so what they reach: nothing if they may not.
 export type ReachAs<Reached extends Within = Within> = (

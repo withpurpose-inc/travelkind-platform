@@ -11,7 +11,6 @@ import { SECONDARY_IN_ROW_STYLE } from "@/ui/action-style";
 import { AsideLayout } from "@/ui/aside-layout";
 import { BackLink } from "@/ui/back-link";
 import { PageLink } from "@/ui/page-link";
-import { PADDED_PANEL } from "@/ui/surface";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { AnswerForm } from "./answer-form";
 import type { AnswerAction } from "./answer-state";

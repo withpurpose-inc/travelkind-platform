@@ -20,6 +20,9 @@ export const LINKS = {
   admin: "https://app.example.test/admin",
 } as const;
 
+// Who has a name: the others are known by their address alone.
+export const NAMES: Readonly<Record<string, string>> = { [ADMINS[1]]: "Second Admin" };
+
 export const addressOf = (userId: string) => `${userId}@example.test`;
 
 export function told(
@@ -32,6 +35,7 @@ export function told(
     id,
     version: 1,
     email: addressOf(id),
+    name: NAMES[id],
     createdAt: new Date(0),
   });
   const users: Pick<UserRepository, "find" | "holding"> = {

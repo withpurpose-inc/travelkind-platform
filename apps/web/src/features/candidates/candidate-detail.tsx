@@ -1,21 +1,19 @@
 // One candidate as their Host reads them: everything they wrote, with the
 // decision, while there is one to make, and what has happened beside it.
 import type { Candidate, Form } from "@travelkind/core";
-import { ActivityCard } from "@/features/applications/activity-card";
-import { DecisionMessage } from "@/features/applications/decision-message";
+import { nameOf, referenceFor } from "@/features/applications/names";
+import { ReaderRecord } from "@/features/applications/reader-record";
 import { ApplicationStatusBadge } from "@/features/applications/status-badge";
 import { FormReview } from "@/features/forms/form-review";
 import { headingOf } from "@/features/placements/names";
 import { routes } from "@/features/site/routes";
 import { AsideLayout } from "@/ui/aside-layout";
 import { BackLink } from "@/ui/back-link";
-import { HandoffLink } from "@/ui/handoff-link";
 import { PADDED_PANEL } from "@/ui/surface";
 import { PageHeader } from "@/ui/workspace/page-header";
 import { candidatesCopy } from "./copy";
 import { DecisionForm } from "./decision-form";
 import type { DecisionAction } from "./decision-state";
-import { nameOf, referenceFor } from "./names";
 
 type Props = Readonly<{
   // The application form as this placement asks it.
@@ -27,8 +25,8 @@ type Props = Readonly<{
 
 function Beside({ candidate, action, sendingLabel }: Omit<Props, "form">) {
   const { application, contact, mayDecide } = candidate;
-  const { decisionMessage, status, version } = application;
-  const { contact: reach, decided, inactive, activity } = candidatesCopy;
+  const { status, version } = application;
+  const { inactive } = candidatesCopy;
   return (
     <aside className="grid h-fit gap-4 roomy:sticky roomy:top-6">
       <DecisionForm
@@ -38,20 +36,7 @@ function Beside({ candidate, action, sendingLabel }: Omit<Props, "form">) {
         sendingLabel={sendingLabel}
       />
       {!mayDecide && status === "submitted" && <p className={PADDED_PANEL}>{inactive}</p>}
-      {contact && (
-        <div className={PADDED_PANEL}>
-          <h2 className="mb-2 text-small font-semibold">{reach.title}</h2>
-          <HandoffLink
-            href={`mailto:${contact.email}`}
-            className="tap-target text-small text-link underline"
-          >
-            {contact.email}
-          </HandoffLink>
-          <p className="mt-1 text-caption">{reach.note}</p>
-        </div>
-      )}
-      {decisionMessage && <DecisionMessage title={decided} message={decisionMessage} />}
-      <ActivityCard application={application} words={activity} />
+      <ReaderRecord application={application} contact={contact} words={candidatesCopy} />
     </aside>
   );
 }

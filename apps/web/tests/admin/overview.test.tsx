@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 // Admin's overview, and the links of Admin's workspace.
-import type { Organisation, Role } from "@travelkind/core";
+import { linkStatus } from "../link-status-mock";
+import type { Role } from "@travelkind/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminWorkspace } from "@/features/admin/admin-frame";
+import { adminApplicationsCopy } from "@/features/admin-applications/copy";
 import { adminCopy } from "@/features/admin/copy";
 import { ADMIN_LINKS, SETTINGS_LINKS } from "@/features/admin/links";
-import { AdminOverview, NEWEST_SHOWN } from "@/features/admin/overview";
+import { NEWEST_SHOWN } from "@/features/admin/overview";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { feesCopy } from "@/features/fees/copy";
 import { directoryCopy } from "@/features/directory/copy";
@@ -13,51 +15,18 @@ import { reviewCopy } from "@/features/placement-review/copy";
 import { recordCopy } from "@/features/organisation/copy";
 import { AREAS } from "@/features/roles/areas";
 import { routes } from "@/features/site/routes";
+import { COUNTS, organisation, overview } from "./drawn";
 import { hrefs, render, texts, tones } from "../site/render";
 
 const visitor = vi.hoisted(() => vi.fn());
 const path = vi.hoisted(() => vi.fn());
 vi.mock("@/server/visitor", () => ({ currentVisitor: visitor }));
 vi.mock("next/navigation", () => ({ usePathname: path }));
-const linkStatus = vi.hoisted(() => vi.fn());
-vi.mock("next/link", async (actual) => ({
-  ...(await actual<typeof import("next/link")>()),
-  useLinkStatus: linkStatus,
-}));
 
 const countQueue = vi.hoisted(() => vi.fn());
 vi.mock("@/server/services", () => ({ getServices: () => ({ placements: { countQueue } }) }));
 
 const { statuses } = recordCopy;
-
-const organisation = (id: string, changes: Partial<Organisation> = {}): Organisation => ({
-  id,
-  version: 1,
-  status: "draft",
-  details: { organisation_name: `Trust ${id}` },
-  detailsFormVersion: 1,
-  memberIds: [],
-  ...changes,
-});
-
-const COUNTS = { active: 4, ready_to_sign: 2, draft: 7 };
-
-const overview = (
-  organisations: Organisation[] = [],
-  counts = COUNTS,
-  awaiting = 0,
-  signable = true,
-  feeSet = true,
-) =>
-  render(
-    <AdminOverview
-      counts={counts}
-      organisations={organisations}
-      awaiting={awaiting}
-      signable={signable}
-      feeSet={feeSet}
-    />,
-  );
 
 const signedIn = (...roles: Role[]) =>
   visitor.mockResolvedValue({
@@ -78,6 +47,7 @@ describe("the overview", () => {
     expect(texts(page, "h1")).toEqual([adminCopy.title]);
     expect(texts(page, "h2")).toEqual([
       adminCopy.next.title,
+      adminApplicationsCopy.recent.title,
       adminCopy.onboarding.title,
       adminCopy.settings,
     ]);
@@ -137,15 +107,17 @@ describe("the overview", () => {
   it("counts the organisations in each status, each count leading to them", async () => {
     const page = await overview();
     const counts = `ul[aria-label="${adminCopy.counts.label}"]`;
-    expect(texts(page, `${counts} strong`)).toEqual(["0", "4", "2", "7"]);
+    expect(texts(page, `${counts} strong`)).toEqual(["0", "0", "4", "2", "7"]);
     expect(texts(page, `${counts} strong + span`)).toEqual([
       reviewCopy.stat,
+      adminApplicationsCopy.stat,
       adminCopy.counts.active,
       statuses.ready_to_sign,
       statuses.draft,
     ]);
     expect(hrefs(page, `${counts} a`)).toEqual([
       "/admin/placements",
+      "/admin/applications",
       ...Array(3).fill("/admin/organisations"),
     ]);
   });
@@ -221,6 +193,11 @@ describe("the links of Admin's workspace", () => {
     signedIn("admin");
     const page = await open();
     expect(hrefs(page, "aside nav a")).toEqual(ADMIN_LINKS.map(({ href }) => href));
+    // Offered right after the placements to review, whatever else is added.
+    const hrefsOf = ADMIN_LINKS.map(({ href }) => href);
+    expect(hrefsOf.indexOf(routes.adminApplications)).toBe(
+      hrefsOf.indexOf(routes.adminPlacements) + 1,
+    );
     expect(page.querySelector("aside nav")?.getAttribute("aria-label")).toBe(AREAS.admin.eyebrow);
     expect(page.querySelector("#held")).not.toBeNull();
   });

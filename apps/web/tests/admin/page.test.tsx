@@ -4,16 +4,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminHome from "@/app/admin/page";
 import { conditionsCopy } from "@/features/conditions/copy";
 import { feesCopy } from "@/features/fees/copy";
+import { listed } from "../admin-applications/listed";
 import { render, texts } from "../site/render";
 
 const services = vi.hoisted(() => ({ counts: vi.fn(), list: vi.fn() }));
 const current = vi.hoisted(() => vi.fn());
 const fee = vi.hoisted(() => vi.fn());
 const queue = vi.hoisted(() => vi.fn());
+const sent = vi.hoisted(() => ({ countOverview: vi.fn(), overview: vi.fn() }));
 vi.mock("@/server/guard", async () => (await import("../admin-guard")).adminGuard);
 vi.mock("@/server/services", () => ({
   getServices: () => ({
-    directory: { organisations: services },
+    directory: { organisations: { ...services, named: async () => [] } },
+    applications: { read: sent },
     organisations: { conditions: { current } },
     fees: { current: fee },
     placements: { countQueue: queue },
@@ -33,15 +36,26 @@ beforeEach(() => {
   queue.mockResolvedValue({ submitted: 2, under_review: 1, published: 4 });
   current.mockResolvedValue({ outcome: "current" });
   fee.mockResolvedValue({ outcome: "current" });
+  sent.countOverview.mockResolvedValue({ submitted: 1, selected: 2 });
+  sent.overview.mockResolvedValue({
+    page: { items: [listed()], page: 1, hasMore: false },
+    placements: [listed().placement],
+  });
 });
 
 describe("Admin's first page", () => {
   it("shows how many organisations there are, and the newest", async () => {
     const page = await render(await AdminHome());
     // The placements waiting for review come first.
-    expect(texts(page, "strong")).toEqual(["3", "5", "3", "8"]);
+    expect(texts(page, "strong")).toEqual(["3", "3", "5", "3", "8"]);
     expect(page.textContent).toContain("Held Trust");
     expect(services.list).toHaveBeenCalledWith(expect.anything(), 1);
+  });
+
+  it("counts every application sent, and lists the latest", async () => {
+    const page = await render(await AdminHome());
+    expect(page.textContent).toContain("APP-005");
+    expect(sent.overview).toHaveBeenCalledWith(expect.anything(), 1);
   });
 
   it("says nothing of the conditions while there is a current version", async () => {
@@ -86,6 +100,8 @@ describe("Admin's first page", () => {
     ["counts", services.counts],
     ["list", services.list],
     ["queue", queue],
+    ["count of applications", sent.countOverview],
+    ["applications", sent.overview],
   ])("fails rather than show an overview with no %s", async (_, refused) => {
     refused.mockResolvedValue(undefined);
     await expect(AdminHome()).rejects.toThrow("refused to an Admin");

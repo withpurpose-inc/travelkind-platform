@@ -2,10 +2,11 @@
 // message to the Host, and the way to leave it, ask for changes or approve it.
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState } from "react";
 import { MessageBox } from "@/features/forms/message-box";
 import { FORM_CONTROL } from "@/features/forms/state";
 import { ACTION_STYLE, SECONDARY_STYLE } from "@/ui/action-style";
+import { Audience } from "@/ui/audience";
 import { DoneMessage } from "@/ui/form/done";
 import { FaultMessage } from "@/ui/form/fault";
 import { IntentButtons } from "@/ui/form/intent-buttons";
@@ -27,20 +28,6 @@ type Props = Readonly<{
   saved: Readonly<{ message?: string; note?: string }>;
   sendingLabel: string;
 }>;
-
-// Who reads a box, said beside it: what is written to be kept apart is told apart.
-function Audience({
-  tone,
-  children,
-}: Readonly<{ tone: "private" | "shared"; children: ReactNode }>) {
-  const look =
-    tone === "private" ? "bg-status-attention text-status-attention-ink" : "bg-accent text-link";
-  return (
-    <span className={`rounded-pill px-2.5 py-0.5 text-caption font-semibold ${look}`}>
-      {children}
-    </span>
-  );
-}
 
 export function DecisionForm({ action, recordVersion, saved, sendingLabel }: Props) {
   const [state, send] = useActionState(action, NOT_REVIEWED);

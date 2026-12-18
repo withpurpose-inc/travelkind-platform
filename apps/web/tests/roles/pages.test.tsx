@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { directoryCopy } from "@/features/directory/copy";
 import { wordingCopy } from "@/features/wording/copy";
+import { adminApplicationsCopy } from "@/features/admin-applications/copy";
+import { applicationsCopy } from "@/features/applications/copy";
 import { candidatesCopy } from "@/features/candidates/copy";
 import { myApplicationsCopy } from "@/features/my-applications/copy";
 import { conditionsCopy } from "@/features/conditions/copy";
@@ -93,6 +95,16 @@ vi.mock("@/server/services", () => ({
     applications: {
       read: {
         countCandidates: async () => ({}),
+        countOverview: async () => ({}),
+        overview: async () => ({
+          page: { items: [], page: 1, hasMore: false },
+          placements: [],
+        }),
+        forReview: async () => ({
+          application: { id: "o1", version: 1, number: 1, status: "submitted", answers: {} },
+          placement: { id: "o1", number: 1, organisationId: "o1", answers: {} },
+          notes: [],
+        }),
         candidateGroups: async () => [],
         countMine: async () => ({}),
         myApplications: async () => ({ items: [], page: 1, hasMore: false }),
@@ -159,7 +171,8 @@ const HEADINGS: Readonly<Record<string, string>> = {
   [routes.hostPlacementPreview]: placementsCopy.untitled,
   [routes.adminPlacement]: placementsCopy.untitled,
   // Headed by the candidate, who has given no name yet.
-  [routes.hostApplication]: candidatesCopy.unnamed,
+  [routes.hostApplication]: applicationsCopy.unnamed,
+  [routes.adminApplication]: applicationsCopy.unnamed,
 };
 
 // What a page that is not the start of its area is titled.
@@ -177,6 +190,8 @@ const OWN_TITLES: Readonly<Record<string, string>> = {
   [routes.hostPlacementEdit]: placementsCopy.editor.title,
   [routes.hostPlacementPreview]: placementsCopy.preview.eyebrow,
   [routes.adminPlacements]: reviewCopy.queue.title,
+  [routes.adminApplications]: adminApplicationsCopy.title,
+  [routes.adminApplication]: adminApplicationsCopy.eyebrow,
   [routes.adminPlacement]: reviewCopy.review.title,
   [routes.adminConditions]: conditionsCopy.admin.title,
   [routes.adminFees]: feesCopy.admin.title,

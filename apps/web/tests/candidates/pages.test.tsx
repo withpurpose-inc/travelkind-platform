@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import CandidatePage from "@/app/host/applications/[id]/page";
 import CandidatesPage from "@/app/host/applications/page";
 import HostDashboard from "@/app/host/page";
+import { applicationsCopy } from "@/features/applications/copy";
 import { candidatesCopy } from "@/features/candidates/copy";
 import { hrefs, panelOf, render, texts, tones } from "../site/render";
 import { held } from "../host/organisation";
@@ -93,12 +94,12 @@ describe("the list of candidates", () => {
     expect(page.textContent).toContain(candidatesCopy.tally(0, 1));
     expect(texts(page, "li > div > p:first-child")).toEqual([
       "Made-up Person",
-      candidatesCopy.unnamed,
+      applicationsCopy.unnamed,
       "Made-up Person",
     ]);
     expect(texts(page, "section li a")).toEqual([
       `${candidatesCopy.review}: Made-up Person→`,
-      `${candidatesCopy.view}: ${candidatesCopy.unnamed}→`,
+      `${candidatesCopy.view}: ${applicationsCopy.unnamed}→`,
       `${candidatesCopy.view}: Made-up Person→`,
     ]);
     expect(hrefs(page, "section li a")).toEqual([

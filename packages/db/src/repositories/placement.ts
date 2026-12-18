@@ -137,6 +137,13 @@ export const createPlacementRepository = (): PlacementRepository => ({
       .where(and(eq(placement.id, id), within(scope)));
     return row && toPlacement(row);
   },
+  async findMany(context, scope, ids) {
+    const rows = await sessionOf(context)
+      .select()
+      .from(placement)
+      .where(and(inArray(placement.id, [...ids]), within(scope)));
+    return rows.map(toPlacement);
+  },
   async list(context, scope, { statuses, alsoLive, limit, offset }) {
     const wanted = statuses && inArray(placement.status, [...statuses]);
     const rows = await sessionOf(context)
