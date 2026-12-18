@@ -19,7 +19,7 @@ export {
   type PlacementStatus,
 } from "./state";
 export { mayDevelopPlacements, mayReadOwnPlacements, mayReviewPlacements } from "./policy";
-export { referenceOf, slugFor } from "./reference";
+export { isSlug, referenceOf, slugFor } from "./reference";
 export { applicantQuestionOf, placementForm } from "./form";
 export {
   CRITERIA_TEXT_MAX,

@@ -84,7 +84,8 @@ test("is no page for what is not published: an address that is none, a draft's, 
   person,
 }) => {
   const { id, title, slug } = await published(page, { person, mail });
-  const missing = ["no-such-placement", "records-1", `${slug}-x`];
+  // Some the database can't hold at all, which are no page either, not a fault.
+  const missing = ["no-such-placement", "records-1", `${slug}-x`, "%00", `${slug}%00`];
   for (const address of missing) {
     expect((await page.goto(`/placements/${address}`))?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "[Page not found]" })).toBeVisible();

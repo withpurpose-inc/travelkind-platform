@@ -2,7 +2,7 @@
 // (docs/03 §3). A bookmark applies to nothing and tells no one.
 import type { Form } from "../content";
 import type { Actor } from "../identity";
-import { publicViews, type ListedPlacement, type PlacementRepository } from "../placement";
+import { isSlug, publicViews, type ListedPlacement, type PlacementRepository } from "../placement";
 import type { OrganisationRepository } from "../organisation";
 import {
   pageQuery,
@@ -48,7 +48,7 @@ export function savedPlacements({ transaction, saved, placements, organisations 
   return {
     async save(actor: Actor | undefined, slug: string): Promise<BookmarkResult> {
       const result = await asking<BookmarkResult>(actor, async (context, userId) => {
-        const found = await placements.findPublished(context, slug);
+        const found = isSlug(slug) ? await placements.findPublished(context, slug) : undefined;
         if (!found) return { outcome: "none" };
         await saved.add(context, userId, found.placement.id);
         return { outcome: "saved" };
@@ -57,13 +57,13 @@ export function savedPlacements({ transaction, saved, placements, organisations 
     },
     async remove(actor: Actor | undefined, slug: string): Promise<UnsaveResult> {
       const result = await asking<UnsaveResult>(actor, async (context, userId) => {
-        await saved.remove(context, userId, slug);
+        if (isSlug(slug)) await saved.remove(context, userId, slug);
         return { outcome: "removed" };
       });
       return result ?? { outcome: "denied" };
     },
     savedAmong: (actor: Actor | undefined, slugs: ReadonlyArray<string>) =>
-      asking(actor, (context, userId) => saved.savedAmong(context, userId, slugs)),
+      asking(actor, (context, userId) => saved.savedAmong(context, userId, slugs.filter(isSlug))),
     count: (actor: Actor | undefined) =>
       asking(actor, (context, userId) => saved.count(context, userId)),
     // The form says which answers of each are public.

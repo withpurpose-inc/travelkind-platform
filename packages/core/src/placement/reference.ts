@@ -5,6 +5,11 @@ const REFERENCE_DIGITS = 3;
 export const referenceOf = (number: number) =>
   `PLC-${String(number).padStart(REFERENCE_DIGITS, "0")}`;
 
+// Whether something could be a placement's address, which `slugFor` makes of
+// letters, digits and single dashes. Addresses come from the browser, which can
+// send anything, and the database fails on what it can't hold (as for an ID).
+export const isSlug = (value: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+
 // The title in plain letters, with the number to keep it the only one. A title
 // with none of those letters leaves the word "placement".
 export function slugFor(title: string, number: number): string {

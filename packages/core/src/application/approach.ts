@@ -1,7 +1,7 @@
 // Coming to a placement by its address, as one who might apply: whether they may,
 // and the application they have to it already.
 import type { Actor } from "../identity";
-import type { PlacementRepository, PublishedPlacement } from "../placement";
+import { isSlug, type PlacementRepository, type PublishedPlacement } from "../placement";
 import type { TransactionContext } from "../ports";
 import type { Application } from "./model";
 import type { ApplicationRepository } from "./repository";
@@ -29,7 +29,7 @@ export async function approachPlacement(
 ): Promise<Approach> {
   const within = asVolunteer(actor);
   if (!within) return { outcome: "denied" };
-  const found = await placements.findPublished(context, slug);
+  const found = isSlug(slug) ? await placements.findPublished(context, slug) : undefined;
   if (!found) return { outcome: "unavailable" };
   const { placement } = found;
   if (await isOwnPlacement(organisations, context, actor, placement.organisationId)) {

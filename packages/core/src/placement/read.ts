@@ -26,6 +26,7 @@ import { imagesOf } from "./images-of";
 import { mayReadOwnPlacements } from "./policy";
 import { publicView, type ListedPlacement } from "./public-view";
 import type { PlacementCounts, PlacementQuery, PlacementRepository } from "./repository";
+import { isSlug } from "./reference";
 import { QUEUED_STATUSES, type PlacementStatus } from "./state";
 import { asAdmin, asHost, type Organisations, type Within } from "./within";
 
@@ -123,7 +124,9 @@ export function readPlacements({
   return {
     published: (address: string, form: Form) =>
       transaction.run(async (context): Promise<PublicPlacement | undefined> => {
-        const found = await placements.findPublished(context, address);
+        const found = isSlug(address)
+          ? await placements.findPublished(context, address)
+          : undefined;
         if (!found) return undefined;
         const [held] = await organisations.findMany(context, [found.placement.organisationId]);
         const view = publicView(form, found, held);

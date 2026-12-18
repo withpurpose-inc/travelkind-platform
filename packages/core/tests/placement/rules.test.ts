@@ -5,6 +5,7 @@ import {
   mayReadOwnPlacements,
   mayReviewPlacements,
   PLACEMENT_STATUSES,
+  isSlug,
   QUEUED_STATUSES,
   referenceOf,
   slugFor,
@@ -107,5 +108,25 @@ describe("a placement's names", () => {
   it("keep a long title short, without ending on a dash", () => {
     expect(slugFor(`${"a".repeat(59)} b`, 7)).toBe(`${"a".repeat(59)}-7`);
     expect(slugFor("a".repeat(500), 7)).toBe(`${"a".repeat(60)}-7`);
+  });
+
+  it.each([
+    ["digital-records-7", true],
+    ["placement-1234", true],
+    [slugFor("../<script>", 7), true],
+    [slugFor("日本", 7), true],
+    ["", false],
+    ["-", false],
+    ["a--b", false],
+    ["-a", false],
+    ["a-", false],
+    ["Records-7", false],
+    ["a b", false],
+    ["a/b", false],
+    ["a%00b", false],
+    ["a\u0000b", false],
+    ["records-7\n", false],
+  ])("tell whether %j could be an address: %s", (address, held) => {
+    expect(isSlug(address)).toBe(held);
   });
 });
