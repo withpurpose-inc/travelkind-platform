@@ -114,6 +114,32 @@ describe("who may decide, and when", () => {
   });
 });
 
+describe("a placement that is taken down", () => {
+  async function submittedAndTakenDown() {
+    const app = applications();
+    const id = await app.submittedOne();
+    await app.review.archive(ADMIN, app.placementShown(await app.publishedPlacement()));
+    return { app, id };
+  }
+
+  it("cannot be offered: the Volunteer could not commit to it", async () => {
+    const { app, id } = await submittedAndTakenDown();
+    const told = app.messages.length;
+    await expect(app.decide.select(HOST, app.shown(id), "Yes")).resolves.toEqual({
+      outcome: "unavailable",
+    });
+    expect(app.current(id).status).toBe("submitted");
+    expect(app.messages).toHaveLength(told);
+  });
+
+  it("still lets the Host say that a Volunteer was not selected", async () => {
+    const { app, id } = await submittedAndTakenDown();
+    const result = await app.decide.notSelect(HOST, app.shown(id), "Not this time");
+    expect(result.outcome).toBe("decided");
+    expect(app.current(id).status).toBe("not_selected");
+  });
+});
+
 describe("a Volunteer answering an offer or withdrawing", () => {
   async function selectedOne() {
     const app = applications();

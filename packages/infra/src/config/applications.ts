@@ -41,11 +41,11 @@ export function applicationUseCases(given: Dependencies) {
   const audit = createAuditLog();
   const placements = createPlacementRepository();
   const users = createUserRepository();
-  const tell = tellOfApplication({ users, notifications, jobs, placements });
+  const tell = tellOfApplication({ users, notifications, jobs, placements, organisations });
   const fees = feeQuotes({ fees: createFeeRepository() });
   const dependencies = { transaction, applications, audit };
   const apply = applyToPlacements({ ...dependencies, organisations, placements, tell, maxActive });
-  const decide = decideOnApplications({ ...dependencies, organisations, tell });
+  const decide = decideOnApplications({ ...dependencies, organisations, placements, tell });
   const respond = respondToApplications({ ...dependencies, tell });
   // The Volunteer's, once selected: commit, which quotes the fee asked then.
   const { commit } = commitToPlacements({

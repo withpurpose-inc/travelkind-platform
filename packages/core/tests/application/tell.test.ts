@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { applicationReference } from "../../src";
 import { setting } from "../fee/memory";
-import { ADMIN, applications, HOST, VOLUNTEER } from "./memory";
+import { ADMIN, applications, HOST, idOf, VOLUNTEER } from "./memory";
 import { addressOf, ADMINS, LINKS, told } from "./told";
 
 type App = ReturnType<typeof applications>;
@@ -157,7 +157,7 @@ describe("someone whose account is gone", () => {
   it("is passed over, and the others are still told", async () => {
     const app = applications();
     const id = await app.submittedOne();
-    const rest = told(app.placementRepository, new Set([HOST.userId]));
+    const rest = told(app.placementRepository, app.organisations, new Set([HOST.userId]));
     await app.transaction.run((context) =>
       rest.tell(context, {
         event: "application.submitted",
@@ -168,10 +168,10 @@ describe("someone whose account is gone", () => {
     expect(rest.messages.map(({ role }) => role)).toEqual(["volunteer", "admin", "admin"]);
   });
 
-  it("is so too where the version applied to cannot be found", async () => {
+  it("is so too where the placement cannot be found", async () => {
     const app = applications();
     const id = await app.submittedOne();
-    const rest = told({ findSubmission: async () => undefined });
+    const rest = told({ find: async () => undefined }, app.organisations);
     await app.transaction.run((context) =>
       rest.tell(context, {
         event: "application.withdrawn",
@@ -180,5 +180,39 @@ describe("someone whose account is gone", () => {
       }),
     );
     expect(rest.messages.map(({ role }) => role)).toEqual(["admin", "admin"]);
+  });
+});
+
+describe("the Host's members", () => {
+  // The organisation of the placement, with these as its members.
+  const withMembers = (app: App, memberIds: string[]) => {
+    const [id, ours] = [...app.organisationsSaved.entries()][0];
+    app.organisationsSaved.set(id, { ...ours, memberIds });
+  };
+  const NEWCOMER = idOf(991);
+
+  it("are each told, not only whoever sent the placement", async () => {
+    const app = applications();
+    await app.publishedPlacement();
+    withMembers(app, [HOST.userId, NEWCOMER]);
+    await app.submittedOne();
+    expect(sentOf(app, "application.submitted")).toEqual([
+      toVolunteer(),
+      toHost("action"),
+      message("host_member", NEWCOMER, "action"),
+      ...toAdmins,
+    ]);
+  });
+
+  it("are told in place of one who sent the placement and has left", async () => {
+    const app = applications();
+    await app.publishedPlacement();
+    withMembers(app, [NEWCOMER]);
+    await app.submittedOne();
+    expect(sentOf(app, "application.submitted")).toEqual([
+      toVolunteer(),
+      message("host_member", NEWCOMER, "action"),
+      ...toAdmins,
+    ]);
   });
 });

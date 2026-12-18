@@ -43,6 +43,8 @@ export function applications(options: Options = {}) {
   const base = placements();
   const saved = new Map<string, Application>();
   const notes: SupportNote[] = [];
+  // What the repository was asked about the limit, in order.
+  const steps: string[] = [];
   let ticks = 0;
   const now = () => new Date(NOW.getTime() + ++ticks * 1000);
   const placementOf = (application: Application) => base.saved.get(application.placementId)!;
@@ -93,7 +95,11 @@ export function applications(options: Options = {}) {
         .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
         .slice(offset, offset + limit);
     },
+    async lockVolunteer(_, userId) {
+      steps.push(`lock ${userId}`);
+    },
     async countByStatus(_, scope): Promise<ApplicationCounts> {
+      steps.push("count");
       return countByStatus(saved, (one) => reaches(scope, one));
     },
     async countByPlacement(_, scope) {
@@ -125,7 +131,7 @@ export function applications(options: Options = {}) {
   };
 
   const { transaction, organisations, audit } = base;
-  const messages = told(base.repository);
+  const messages = told(base.repository, organisations);
   const { users, tell } = messages;
   const dependencies = { transaction, applications: repository, audit, now };
   const applying = applyToPlacements({
@@ -143,7 +149,12 @@ export function applications(options: Options = {}) {
     placements: base.repository,
     tell,
   });
-  const deciding = decideOnApplications({ ...dependencies, organisations, tell });
+  const deciding = decideOnApplications({
+    ...dependencies,
+    organisations,
+    placements: base.repository,
+    tell,
+  });
   const responding = respondToApplications({ ...dependencies, tell });
   // Every message leads somewhere the web app names: here, the same for all.
   const apply = {
@@ -259,6 +270,7 @@ export function applications(options: Options = {}) {
     read,
     saved,
     notes,
+    steps,
     current,
     shown,
     // The placement's, which the placement tests call `shown`.

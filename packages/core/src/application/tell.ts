@@ -9,6 +9,7 @@ import {
   type NotificationEvent,
   type NotificationRepository,
 } from "../notification";
+import type { OrganisationRepository } from "../organisation";
 import type { PlacementRepository } from "../placement";
 import type { JobQueue, TransactionContext } from "../ports";
 import type { Application } from "./model";
@@ -28,8 +29,13 @@ type Dependencies = Readonly<{
   users: Pick<UserRepository, "find" | "holding">;
   notifications: Pick<NotificationRepository<Role>, "add">;
   jobs: JobQueue;
-  placements: Pick<PlacementRepository, "findSubmission">;
+  placements: Pick<PlacementRepository, "find">;
+  organisations: Pick<OrganisationRepository, "find">;
 }>;
+
+// The Host is told of each application on its organisation's behalf, whoever of
+// the organisation is its member now: not read for a person, so by every scope.
+const EVERYONE = { kind: "admin" } as const;
 
 type Telling<Event extends ApplicationEvent> = Readonly<{
   event: Event;
@@ -40,7 +46,13 @@ type Telling<Event extends ApplicationEvent> = Readonly<{
   toVolunteer?: string;
 }>;
 
-export function tellOfApplication({ users, notifications, jobs, placements }: Dependencies) {
+export function tellOfApplication({
+  users,
+  notifications,
+  jobs,
+  placements,
+  organisations,
+}: Dependencies) {
   const one = async (context: TransactionContext, id: string) => {
     const user = await users.find(context, id);
     return user ? [user] : [];
@@ -52,11 +64,15 @@ export function tellOfApplication({ users, notifications, jobs, placements }: De
     >
   > = {
     volunteer: (context, { volunteerId }) => one(context, volunteerId),
-    // Whoever sent the version of the placement that was applied to: it is read
-    // by its ID, so that they are still told once it is taken down.
-    host_member: async (context, { placementSubmissionId }) => {
-      const submission = await placements.findSubmission(context, placementSubmissionId);
-      return submission ? one(context, submission.submittedBy) : [];
+    // Every member of the organisation the placement belongs to, as it is now:
+    // the placement is read whatever its state, so that they are still told once
+    // it is taken down.
+    host_member: async (context, { placementId }) => {
+      const placed = await placements.find(context, EVERYONE, placementId);
+      const host = placed && (await organisations.find(context, EVERYONE, placed.organisationId));
+      const members: User[] = [];
+      for (const id of host?.memberIds ?? []) members.push(...(await one(context, id)));
+      return members;
     },
     admin: (context) => users.holding(context, "admin"),
   };

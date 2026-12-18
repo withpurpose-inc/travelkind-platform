@@ -46,6 +46,15 @@ describe("searching by keyword", () => {
     expect((await found({ q: "train" })).ids).toEqual([id]);
   });
 
+  it("ignores a keyword of words the search ignores, rather than finding nothing", async () => {
+    const id = await listed({ text: "Records training" });
+    expect((await found({ q: "the" })).ids).toEqual([id]);
+    expect((await found({ q: "- !" })).ids).toEqual([id]);
+    // One that means something still narrows, as before.
+    await expect(found({ q: "zebra" })).resolves.toEqual({ ids: [], total: 0 });
+    await expect(found({ q: "the zebra" })).resolves.toEqual({ ids: [], total: 0 });
+  });
+
   it("finds nothing for a word that is not there, nor for words that only are apart", async () => {
     await listed({ text: "Records training" });
     await expect(found({ q: "zebra" })).resolves.toEqual({ ids: [], total: 0 });

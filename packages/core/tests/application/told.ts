@@ -2,6 +2,7 @@
 import {
   tellOfApplication,
   type NotificationDraft,
+  type OrganisationRepository,
   type PlacementRepository,
   type Role,
   type User,
@@ -26,7 +27,8 @@ export const NAMES: Readonly<Record<string, string>> = { [ADMINS[1]]: "Second Ad
 export const addressOf = (userId: string) => `${userId}@example.test`;
 
 export function told(
-  placements: Pick<PlacementRepository, "findSubmission">,
+  placements: Pick<PlacementRepository, "find">,
+  organisations: Pick<OrganisationRepository, "find">,
   // Accounts that are gone.
   gone: ReadonlySet<string> = new Set(),
 ) {
@@ -46,6 +48,7 @@ export function told(
   const tell = tellOfApplication({
     users,
     placements,
+    organisations,
     notifications: { add: async (_, draft) => `n${messages.push(draft)}` },
     jobs,
   });

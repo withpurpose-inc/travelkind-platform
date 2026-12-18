@@ -85,6 +85,7 @@ describe("a decision on a candidate", () => {
   it.each([
     ["stale", 1],
     ["locked", 0],
+    ["unavailable", 0],
   ])("says nothing was saved, keeping what was typed: %s", async (outcome, shownAfresh) => {
     decide.select.mockResolvedValue({ outcome });
     await expect(send()).resolves.toEqual({ stale: outcome, typed: "Made-up message." });

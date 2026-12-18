@@ -60,6 +60,9 @@ export interface ApplicationRepository {
     read: Application,
     change: ApplicationChange,
   ): Promise<Application>;
+  // Waits until no other transaction holds the lock for this Volunteer, and holds
+  // it until this one ends: so that two sends at once count each other.
+  lockVolunteer(context: TransactionContext, userId: string): Promise<void>;
   // Removes a draft. Refused as a stale write when it changed after it was read,
   // and never removes one that has been sent.
   discard(context: TransactionContext, read: Application): Promise<void>;

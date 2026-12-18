@@ -10,6 +10,7 @@ import {
   type SupportNote,
 } from "@travelkind/core";
 import { and, count, desc, eq, gte, inArray, lt, ne, type SQL } from "drizzle-orm";
+import { lockName } from "../lock";
 import { placement } from "../schema/placement";
 import { application, applicationSupportNote } from "../schema/application";
 import { sessionOf, type Session } from "../transaction";
@@ -131,6 +132,9 @@ export const createApplicationRepository = (): ApplicationRepository => ({
       values: { ...change, fieldSetVersion: formVersion },
     });
     return toApplication(row);
+  },
+  async lockVolunteer(context, userId) {
+    await lockName(context, `travelkind applications of ${userId}`);
   },
   async discard(context, read) {
     const removed = await sessionOf(context)

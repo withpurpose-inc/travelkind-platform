@@ -65,10 +65,18 @@ const live = and(isNotNull(placement.publishedSubmissionId), ne(placement.status
 // What a visitor asked for, of the live placements that have a listing. The
 // keyword is handed to the database as a value, and read as a web search is, so
 // that no input is an error or an operator.
+// A keyword made only of words the search ignores ("the", "-") makes an empty
+// query, which matches nothing: it is then no keyword, so that it does not empty
+// the list.
+const matching = (q: string) => sql`(
+  numnode(websearch_to_tsquery(${SEARCH_CONFIG}, ${q})) = 0
+  OR ${placementListing.search} @@ websearch_to_tsquery(${SEARCH_CONFIG}, ${q})
+)`;
+
 const asked = ({ q, mode, location, expertise }: PlacementCriteria) =>
   and(
     live,
-    q ? sql`${placementListing.search} @@ websearch_to_tsquery(${SEARCH_CONFIG}, ${q})` : undefined,
+    q ? matching(q) : undefined,
     mode ? eq(placementListing.mode, mode) : undefined,
     // A place is found within the words, whatever the capitals: no pattern is made.
     location

@@ -66,6 +66,8 @@ export const candidatesCopy = {
     stale: {
       stale: "[Nothing was saved: the application changed. Check it, then decide.]",
       locked: "[Nothing was saved: the application can no longer be decided on.]",
+      unavailable:
+        "[Nothing was saved: this placement is no longer published, so it cannot be offered.]",
     },
   },
   inactive: "[Your organisation cannot decide on applications as it now stands.]",

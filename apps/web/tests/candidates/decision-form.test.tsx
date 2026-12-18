@@ -52,7 +52,7 @@ describe("the candidate decision form", () => {
     expect(box(page).getAttribute("aria-describedby")).toContain("problem");
   });
 
-  it.each(["stale", "locked"] as const)(
+  it.each(["stale", "locked", "unavailable"] as const)(
     "says why nothing was saved and keeps what was typed: %s",
     async (stale) => {
       const { page } = await draw({ stale, typed: "Kept typing." });

@@ -2,6 +2,7 @@
 // does not, and says why (docs/03 §3).
 import { FIELD_TYPE_RULES, type Finding } from "../content";
 import type { Actor } from "../identity";
+import type { PlacementRepository } from "../placement";
 import {
   changeApplication,
   type ApplicationRefusal,
@@ -16,6 +17,7 @@ import { asHost, type Organisations } from "./within";
 type Dependencies = ChangeDependencies &
   Readonly<{
     organisations: Organisations;
+    placements: Pick<PlacementRepository, "findLive">;
     // Told, inside the same transaction, what was decided.
     tell: TellOfApplication;
   }>;
@@ -24,6 +26,8 @@ export type DecideResult =
   | Readonly<{ outcome: "decided"; application: Application }>
   // The message is missing, or longer than a message may be.
   | Readonly<{ outcome: "refused"; findings: ReadonlyArray<Finding> }>
+  // An offer of a placement that is no longer published: it could not be committed to.
+  | Readonly<{ outcome: "unavailable" }>
   | ApplicationRefusal;
 
 const rules = FIELD_TYPE_RULES.long_text;
@@ -33,7 +37,7 @@ const EVENTS = { select: "application.selected", not_select: "application.not_se
 type Decision = keyof typeof EVENTS;
 
 export function decideOnApplications(dependencies: Dependencies) {
-  const { organisations, tell, now = () => new Date() } = dependencies;
+  const { organisations, placements, tell, now = () => new Date() } = dependencies;
 
   // `typed` is what was in the box: an offer takes a message, and may go without.
   const decide =
@@ -58,8 +62,13 @@ export function decideOnApplications(dependencies: Dependencies) {
         actor,
         shown,
         action,
-        async make({ context, write }) {
+        async make({ context, application: sent, write }) {
           if (findings.length > 0) return { outcome: "refused", findings };
+          // Not selecting needs no placement: it is said to a Volunteer who is
+          // owed an answer whatever became of it.
+          if (action === "select" && !(await placements.findLive(context, sent.placementId))) {
+            return { outcome: "unavailable" };
+          }
           const application = await write({ decisionMessage: text, hostDecidedAt: now() });
           await tell(context, {
             event: EVENTS[action],

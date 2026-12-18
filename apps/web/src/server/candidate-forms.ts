@@ -35,7 +35,9 @@ export async function submitDecision(id: string, form: FormData): Promise<Decisi
   if (result.outcome === "none" || result.outcome === "denied") notFound();
   if (result.outcome === "refused") return { problem: result.findings[0]?.problem, typed };
   // Not shown afresh: that would take away what was typed.
-  if (result.outcome === "locked") return { stale: "locked", typed };
+  if (result.outcome === "locked" || result.outcome === "unavailable") {
+    return { stale: result.outcome, typed };
+  }
   refresh();
   return result.outcome === "stale" ? { stale: "stale", typed } : {};
 }

@@ -10,7 +10,7 @@ export type DecisionState = Readonly<{
   problem?: Problem | "required";
   // The application changed meanwhile, or can no longer be decided on: nothing
   // was saved.
-  stale?: "stale" | "locked";
+  stale?: "stale" | "locked" | "unavailable";
   // What was typed, to be shown again.
   typed?: string;
 }>;

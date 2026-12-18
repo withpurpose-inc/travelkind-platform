@@ -155,6 +155,7 @@ export function applyToPlacements(dependencies: Dependencies) {
             return { outcome: "question_changed" };
           }
           if (maxActive !== undefined) {
+            await applications.lockVolunteer(context, who.userId);
             const counts = await applications.countByStatus(context, {
               kind: "volunteer",
               userId: who.userId,

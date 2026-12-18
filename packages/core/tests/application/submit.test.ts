@@ -128,6 +128,19 @@ describe("the limit on applications at once", () => {
     expect(app.current(second).status).toBe("draft");
   });
 
+  it("is counted under a lock on the Volunteer, so that two sends at once count each other", async () => {
+    const app = applications({ maxActive: 2 });
+    const id = await app.drafted();
+    await app.apply.submit(VOLUNTEER, app.shown(id));
+    expect(app.steps).toEqual([`lock ${VOLUNTEER.userId}`, "count"]);
+  });
+
+  it("takes no lock where there is no limit", async () => {
+    const app = applications();
+    await app.submittedOne();
+    expect(app.steps).toEqual([]);
+  });
+
   it("lets a send through when the others are decided", async () => {
     const app = applications({ maxActive: 1 });
     const first = await app.submittedOne();
