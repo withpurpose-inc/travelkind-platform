@@ -30,7 +30,6 @@ the release step, then the web server and the worker.
 7. **First deploy.** Actions → Deploy staging → Run workflow, on `staging`.
 8. **First Admin.** In a terminal of the `web` container:
    `cd release && node dist/first-admin.js you@example.com`.
-   For made-up records to look at: `node dist/seed.js`, in the same folder.
 
 ## Settings
 

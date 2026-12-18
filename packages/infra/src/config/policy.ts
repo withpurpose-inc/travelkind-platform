@@ -8,8 +8,6 @@ export type Policy = Readonly<{
   secureTransport: boolean;
   // The secrets .env.example gives, which anyone can read.
   exampleSecretsAllowed: boolean;
-  // Made-up records may be put in the database.
-  fictionalRecords: boolean;
 }>;
 
 export const policyFor = (appEnv: AppEnv): Policy => ({
@@ -17,5 +15,4 @@ export const policyFor = (appEnv: AppEnv): Policy => ({
   // local and ci reach their database and mail catcher over a private network.
   secureTransport: appEnv === "staging" || appEnv === "production",
   exampleSecretsAllowed: appEnv === "local" || appEnv === "ci",
-  fictionalRecords: appEnv !== "production",
 });

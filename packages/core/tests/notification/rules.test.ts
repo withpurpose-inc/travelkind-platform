@@ -80,6 +80,6 @@ describe("the recipient rules", () => {
   });
 
   it("say nothing is carried by a template no event has", () => {
-    expect(carriedBy("seed.example")).toBeUndefined();
+    expect(carriedBy("unknown.example")).toBeUndefined();
   });
 });

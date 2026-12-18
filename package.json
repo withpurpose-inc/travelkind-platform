@@ -29,7 +29,6 @@
     "db:migrate": "pnpm --filter @travelkind/db migrate",
     "db:check": "node tools/check-migrations.mjs",
     "db:app-account": "pnpm --filter @travelkind/db app-account",
-    "db:seed": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra seed",
     "jobs:setup": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra setup-jobs",
     "content:publish": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra publish-content",
     "admin:first": "pnpm --filter @travelkind/infra build && pnpm --filter @travelkind/infra first-admin",

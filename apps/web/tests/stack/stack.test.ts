@@ -139,16 +139,6 @@ describe("the stack, started from nothing", () => {
     });
   });
 
-  it("takes the fictional records, signed in as the app", async () => {
-    const run = await stack.run("worker", "node", "release/dist/seed.js");
-    expect(run.stdout).toContain("fictional records are in place");
-    // Besides the first Admin, made above, who has nothing to do with them.
-    const { stdout } = await asTheApp(
-      `SELECT count(*) FROM "user" WHERE email <> '${FIRST_ADMIN}'`,
-    );
-    expect(stdout.trim()).toBe("3");
-  });
-
   it("releases again without harm", async () => {
     const { stdout } = await stack.run("release", "sh", "release.sh");
     expect(stdout).toContain("The wording is in place (0 added).");

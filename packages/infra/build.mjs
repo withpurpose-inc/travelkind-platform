@@ -10,7 +10,6 @@ await build({
     "bin/publish-content.ts",
     "bin/reset-second-step.ts",
     "bin/send-test-email.ts",
-    "bin/seed.ts",
     "bin/setup-jobs.ts",
   ],
   outdir: "dist",

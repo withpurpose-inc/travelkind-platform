@@ -23,7 +23,6 @@ export const START_UP = [
     "packages/infra/tests/integration/storage/prepare-command.test.ts",
     "dist/prepare-storage.js",
   ],
-  ["packages/infra/bin/seed.ts", TEST_APP, "dist/seed.js"],
   ["packages/infra/bin/first-admin.ts", STACK_TEST, "release/dist/first-admin.js"],
   ["packages/infra/bin/reset-second-step.ts", STACK_TEST, "release/dist/reset-second-step.js"],
 ];
