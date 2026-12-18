@@ -43,6 +43,7 @@ the release step, then the web server and the worker.
 | `SMTP_HOST`                  | `smtp.postmarkapp.com`                                    |
 | `SMTP_USER`, `SMTP_PASSWORD` | The Postmark server token, in both                        |
 | `SENTRY_DSN`                 | Optional                                                  |
+| `MAX_ACTIVE_APPLICATIONS`    | Optional: the most applications a Volunteer has open      |
 
 To keep uploaded files (placement images) in Cloudflare R2, set all of these, or
 none: without them the app runs and takes no uploads. The buckets need the rules

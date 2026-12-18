@@ -40,15 +40,20 @@ export async function fillsIn(page: Page, slug: string) {
   await expect(page).toHaveURL(/\/apply\/review$/);
 }
 
-// A Volunteer sends an application to the placement, and leaves.
-export async function applies(page: Page, visitor: Visitor, slug: string) {
-  const email = await join(visitor);
-  await fillsIn(page, slug);
+// The filled-in application sent, and the Volunteer gone.
+export async function sendsAndLeaves(page: Page, visitor: Visitor) {
   await button(page, review.submit).click();
   await expect(page.getByRole("heading", { name: sent.heading })).toBeVisible();
   // The public pages have no way out; the Volunteer's own do.
   await page.goto("/volunteer");
   await signOut(visitor);
+}
+
+// A Volunteer sends an application to the placement, and leaves.
+export async function applies(page: Page, visitor: Visitor, slug: string) {
+  const email = await join(visitor);
+  await fillsIn(page, slug);
+  await sendsAndLeaves(page, visitor);
   return email;
 }
 
@@ -65,7 +70,7 @@ export async function emailedPage(visitor: Visitor, to: string, area: "host" | "
 }
 
 // The Host signs in, selects the one who waits at this page, and leaves.
-async function hostSelects(page: Page, visitor: Visitor, host: string, at: string) {
+export async function hostSelects(page: Page, visitor: Visitor, host: string, at: string) {
   const { decision, status } = candidatesCopy;
   await signIn(visitor, host, "host_member");
   await page.goto(at);
