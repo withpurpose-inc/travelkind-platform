@@ -106,6 +106,10 @@ describe("the public page of a placement", () => {
     expect(page.textContent).not.toContain(placementsCopy.preview.edit);
     expect(page.textContent).not.toContain(placementsCopy.preview.intro);
     expect(texts(page, "main section h2, section h2")).toContain(preview.fee);
+    // Guidance is for the one filling the form in.
+    for (const { wording } of form.sections) {
+      if (wording.guidance) expect(page.textContent).not.toContain(wording.guidance);
+    }
   });
 
   it("says how applying works, and sends a visitor to sign up on the way to apply", async () => {
