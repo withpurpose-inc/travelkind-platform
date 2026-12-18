@@ -3,6 +3,7 @@
 import { RecipientNotAllowedError, type EmailMessage, type EmailSender } from "../ports";
 import { scrubText } from "../privacy";
 import type { Notification } from "./model";
+import { reasonOf } from "./reason";
 import { recordDelivery, type Records } from "./record";
 import { isAwaitingDelivery } from "./state";
 
@@ -32,7 +33,7 @@ export async function sendNotification(
       return;
     }
     // A mail server's refusal may name who the message was for.
-    const reason = scrubText(error instanceof Error ? error.message : String(error));
+    const reason = scrubText(reasonOf(error));
     await recordDelivery(sending, id, { status: "queued", error: reason });
     // So that the job is tried again.
     throw error;

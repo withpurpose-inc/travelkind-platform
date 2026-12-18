@@ -80,22 +80,45 @@ describe("sending a queued message", () => {
   it.each([
     ["an error", new Error("the server refused"), "the server refused"],
     ["anything else", "no answer", "no answer"],
+    [
+      "every address of the host refused",
+      new AggregateError([
+        new Error("connect ECONNREFUSED ::1:1025"),
+        new Error("connect ECONNREFUSED 127.0.0.1:1025"),
+      ]),
+      "connect ECONNREFUSED ::1:1025; connect ECONNREFUSED 127.0.0.1:1025",
+    ],
+    [
+      "an error that says nothing but what kind it is",
+      Object.assign(new Error(""), { code: "ETIMEDOUT" }),
+      "ETIMEDOUT",
+    ],
+    ["an error that says nothing at all", new TypeError(""), "TypeError"],
+    [
+      "an aggregate whose own words are not empty",
+      Object.assign(new AggregateError([new Error("inner")]), { message: "outer" }),
+      "outer",
+    ],
+    [
+      "an aggregate of an aggregate",
+      new AggregateError([new AggregateError([new Error("deep one"), new Error("deep two")])]),
+      "deep one; deep two",
+    ],
+    [
+      "a refusal naming who the message was for, which is not noted",
+      new Error("550 <someone@example.test>: no such user"),
+      "550 <[email]>: no such user",
+    ],
+    [
+      "an aggregate of refusals naming who it was for",
+      new AggregateError([new Error("550 <someone@example.test>: no such user")]),
+      "550 <[email]>: no such user",
+    ],
   ])("keeps it queued and fails, noting why, when sending throws %s", async (_, thrown, why) => {
     const { put, saved, sending } = setUp(() => Promise.reject(thrown));
     put("one");
     await expect(sendNotification(sending, "one")).rejects.toBe(thrown);
     expect(saved.get("one")?.delivery).toEqual({ status: "queued", error: why });
-  });
-
-  it("notes why without saying who the message was for", async () => {
-    const refused = new Error("550 <someone@example.test>: no such user");
-    const { put, saved, sending } = setUp(() => Promise.reject(refused));
-    put("one");
-    await expect(sendNotification(sending, "one")).rejects.toBe(refused);
-    expect(saved.get("one")?.delivery).toEqual({
-      status: "queued",
-      error: "550 <[email]>: no such user",
-    });
   });
 
   it("fails without noting anything sent when the words can't be made", async () => {
