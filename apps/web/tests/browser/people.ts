@@ -30,14 +30,17 @@ export async function signUpHere({ page, person, mail }: Visitor & { page: Page 
   return email;
 }
 
-// Gives a role that no page gives yet, and signs the person in again.
+// Gives the person a role and signs them in again. They are signed out first: with
+// the role changed under a page they hold open, its background requests are
+// answered as the new role (an Admin with no second step is sent to /second-step,
+// where the segment asked for is no page), and the browser logs a 404.
 export async function grant({ person, mail }: Visitor, email: string, role: Role) {
+  await person.signOut();
+  await person.signedOut();
   await query(
     process.env.E2E_DATABASE_URL!,
     `INSERT INTO user_role (user_id, role) SELECT id, '${role}' FROM "user" WHERE email = '${email}'`,
   );
-  await person.signOut();
-  await person.signedOut();
   await person.askToSignIn(email);
   await person.enter(await mail.nextCode(email));
 }
