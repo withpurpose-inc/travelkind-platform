@@ -1,5 +1,5 @@
 // The way out, among the header's links.
-import { NAV_BUTTON } from "@/ui/site-nav";
+import { NAV_BUTTON } from "@/ui/nav-styles";
 import { leave } from "./actions";
 import { accountCopy } from "./copy";
 

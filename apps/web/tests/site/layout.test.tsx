@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import AuthLayout from "@/app/(auth)/layout";
-import PublicLayout from "@/app/(public)/layout";
 import RootLayout, { metadata } from "@/app/layout";
 import { siteCopy } from "@/features/site/copy";
 import { SiteFrame } from "@/features/site/site-frame";
@@ -39,11 +38,8 @@ describe("document", () => {
     expect(body.props.children).toBe("page");
   });
 
-  it.each([
-    ["public", PublicLayout],
-    ["sign-in", AuthLayout],
-  ])("puts every %s page inside the shared frame", (_, Layout) => {
-    const element = Layout(props);
+  it("puts every sign-in page inside the shared frame", () => {
+    const element = AuthLayout(props);
     expect(element.type).toBe(SiteFrame);
     expect(element.props.children).toBe("page");
   });

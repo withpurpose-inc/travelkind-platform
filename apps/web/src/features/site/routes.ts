@@ -96,11 +96,18 @@ export const MAIN_ID = "main";
 
 const { links } = siteCopy;
 
-export const headerLinks: ReadonlyArray<NavItem> = [
+// The links every visitor has. A visitor who is not signed in is offered signing in
+// after them; on the public pages, which one signed in sees too, the header does
+// that (roles/public-account.tsx).
+export const publicLinks: ReadonlyArray<NavItem> = [
   { href: routes.placements, label: links.placements },
   { href: `${routes.home}#${homeSections.howItWorks}`, label: links.howItWorks },
   { href: `${routes.home}#${homeSections.about}`, label: links.about },
   { href: routes.forHosts, label: links.forHosts },
+];
+
+export const headerLinks: ReadonlyArray<NavItem> = [
+  ...publicLinks,
   { href: routes.signIn, label: links.signIn, emphasis: true },
 ];
 

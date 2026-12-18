@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, type ReactNode } from "react";
 import { WIDE_QUERY } from "./breakpoint";
+import { NAV_BUTTON, NAV_EMPHASIS, NAV_LINK } from "./nav-styles";
 import { PageLink } from "./page-link";
 
 export type NavItem = Readonly<{
@@ -44,20 +45,6 @@ const MENU = [
   "wide:border-0 wide:bg-transparent wide:p-0",
 ].join(" ");
 
-const LINK = [
-  "tap-target text-small",
-  "aria-[current=page]:text-link aria-[current=page]:underline",
-  "aria-[current=page]:underline-offset-5",
-].join(" ");
-
-const EMPHASIS = [
-  "gap-1 rounded-control border border-line-strong px-3 wide:px-5.5 wide:py-3.25",
-  "font-semibold text-secondary hover:bg-accent",
-].join(" ");
-
-// A button among the links.
-export const NAV_BUTTON = `${LINK} ${EMPHASIS} cursor-pointer justify-center`;
-
 // The Menu and Close buttons, which exist only below the wide breakpoint.
 const TOGGLE = `${NAV_BUTTON} wide:hidden`;
 
@@ -74,7 +61,7 @@ function NavList({ items, current, onFollow }: ListProps) {
             prefetch={item.prefetch}
             onClick={onFollow}
             aria-current={item.href === current ? "page" : undefined}
-            className={item.emphasis ? `${LINK} ${EMPHASIS}` : LINK}
+            className={item.emphasis ? `${NAV_LINK} ${NAV_EMPHASIS}` : NAV_LINK}
           >
             {item.label}
             {item.emphasis && <span aria-hidden="true">↗</span>}

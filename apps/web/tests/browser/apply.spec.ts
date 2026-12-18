@@ -57,6 +57,19 @@ for (const scripts of [true, false]) {
       await page.getByRole("link", { name: control.apply, exact: true }).click();
       const volunteer = await signUpHere({ page, person, mail });
       await expect(page).toHaveURL(at);
+      // The public header is made ahead of time, and the browser then asks who is
+      // applying: with scripts it has no offer to sign in; without them it keeps
+      // it. On a phone the links are in a menu that is closed, so they are found,
+      // not seen.
+      const header = page.getByRole("banner");
+      if (scripts) {
+        await expect(header.getByText(volunteer)).toBeVisible();
+        await expect(header.locator('nav a[href="/volunteer"]')).toHaveCount(1);
+        await expect(header.locator('nav form button[type="submit"]')).toHaveCount(1);
+        await expect(header.locator('nav a[href^="/sign-in"]')).toHaveCount(0);
+      } else {
+        await expect(header.locator('nav a[href^="/sign-in"]')).toHaveCount(1);
+      }
 
       await expect(page.getByRole("heading", { name: explain.heading })).toBeVisible();
       await check("apply-explain");
